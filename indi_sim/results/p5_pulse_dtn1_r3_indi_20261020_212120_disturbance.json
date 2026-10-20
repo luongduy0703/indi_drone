@@ -1,0 +1,241 @@
+{
+ "log": "p5_pulse_dtn1_r3_indi_20261020_212120",
+ "meta": {
+  "program": "pulse",
+  "mode": 1,
+  "world": "default",
+  "model": "x500",
+  "params": {
+   "MC_RATE_MODE": 1,
+   "MC_INDI_DTN_MAX": "1.0"
+  }
+ },
+ "events": [
+  {
+   "label": "roll_pulse_1",
+   "type": "pulse",
+   "att_err_max_deg": [
+    5.132546901702881,
+    0.10638846457004547,
+    0.17350728809833527
+   ],
+   "att_err_rms_deg": [
+    1.5829962491989136,
+    0.0617968775331974,
+    0.07233094424009323
+   ],
+   "recovery_s": 0.835999999999995,
+   "pos_dev_max_m": [
+    0.04306989163160324,
+    0.020114541053771973
+   ],
+   "yaw_sp_change_deg": 5.340576171875e-05,
+   "motor_sat_frac": 0.0,
+   "delta_limited": 0,
+   "fault": false
+  },
+  {
+   "label": "roll_pulse_1.75",
+   "type": "pulse",
+   "att_err_max_deg": [
+    10.30514907836914,
+    0.20730707049369812,
+    0.283753365278244
+   ],
+   "att_err_rms_deg": [
+    3.002570629119873,
+    0.12638269364833832,
+    0.19492988288402557
+   ],
+   "recovery_s": 1.0919999999999987,
+   "pos_dev_max_m": [
+    0.09393981844186783,
+    0.023369789123535156
+   ],
+   "yaw_sp_change_deg": 4.57763671875e-05,
+   "motor_sat_frac": 0.028197381671701913,
+   "delta_limited": 0,
+   "fault": false
+  },
+  {
+   "label": "roll_pulse_2.5",
+   "type": "pulse",
+   "att_err_max_deg": [
+    31.87662696838379,
+    0.30749842524528503,
+    1.156989574432373
+   ],
+   "att_err_rms_deg": [
+    9.455512046813965,
+    0.17722882330417633,
+    0.5546290278434753
+   ],
+   "recovery_s": 3.259999999999998,
+   "pos_dev_max_m": [
+    0.4389854371547699,
+    0.04335892200469971
+   ],
+   "yaw_sp_change_deg": 5.340576171875e-05,
+   "motor_sat_frac": 0.048,
+   "delta_limited": 0,
+   "fault": false
+  },
+  {
+   "label": "yaw_pulse_0.2",
+   "type": "pulse",
+   "att_err_max_deg": [
+    0.2376086562871933,
+    0.14459669589996338,
+    1.1948561668395996
+   ],
+   "att_err_rms_deg": [
+    0.1283254325389862,
+    0.08304738253355026,
+    0.34665557742118835
+   ],
+   "recovery_s": 0.28000000000000114,
+   "pos_dev_max_m": [
+    0.047904327511787415,
+    0.02720785140991211
+   ],
+   "yaw_sp_change_deg": 5.340576171875e-05,
+   "motor_sat_frac": 0.043,
+   "delta_limited": 0,
+   "fault": false
+  },
+  {
+   "label": "yaw_pulse_0.4",
+   "type": "pulse",
+   "att_err_max_deg": [
+    0.25247490406036377,
+    0.14420121908187866,
+    9.538939476013184
+   ],
+   "att_err_rms_deg": [
+    0.09363850206136703,
+    0.08124056458473206,
+    3.8762524127960205
+   ],
+   "recovery_s": 1.1720000000000041,
+   "pos_dev_max_m": [
+    0.08501412719488144,
+    0.04722321033477783
+   ],
+   "yaw_sp_change_deg": 3.814697265625e-05,
+   "motor_sat_frac": 0.0890890890890891,
+   "delta_limited": 0,
+   "fault": false
+  },
+  {
+   "label": "yaw_pulse_0.6",
+   "type": "pulse",
+   "att_err_max_deg": [
+    0.1928805708885193,
+    0.12121132016181946,
+    24.798242568969727
+   ],
+   "att_err_rms_deg": [
+    0.04595169425010681,
+    0.056708913296461105,
+    12.089325904846191
+   ],
+   "recovery_s": 1.6439999999999984,
+   "pos_dev_max_m": [
+    0.059791211038827896,
+    0.07985687255859375
+   ],
+   "yaw_sp_change_deg": 4.57763671875e-05,
+   "motor_sat_frac": 0.16316316316316315,
+   "delta_limited": 0,
+   "fault": false
+  },
+  {
+   "label": "force_n_10",
+   "type": "pulse",
+   "att_err_max_deg": [
+    12.583434104919434,
+    0.7968352437019348,
+    0.302444189786911
+   ],
+   "att_err_rms_deg": [
+    4.087160587310791,
+    0.27902719378471375,
+    0.15831957757472992
+   ],
+   "recovery_s": 3.0080000000000027,
+   "pos_dev_max_m": [
+    0.45152705907821655,
+    0.009625673294067383
+   ],
+   "yaw_sp_change_deg": 4.57763671875e-05,
+   "motor_sat_frac": 0.0,
+   "delta_limited": 0,
+   "fault": false
+  },
+  {
+   "label": "force_n_20",
+   "type": "pulse",
+   "att_err_max_deg": [
+    22.826597213745117,
+    1.7550784349441528,
+    0.5630670785903931
+   ],
+   "att_err_rms_deg": [
+    7.711588382720947,
+    0.6310633420944214,
+    0.268939346075058
+   ],
+   "recovery_s": 3.4440000000000026,
+   "pos_dev_max_m": [
+    0.9068138599395752,
+    0.05459928512573242
+   ],
+   "yaw_sp_change_deg": 4.57763671875e-05,
+   "motor_sat_frac": 0.0,
+   "delta_limited": 0,
+   "fault": false
+  },
+  {
+   "label": "force_n_30",
+   "type": "pulse",
+   "att_err_max_deg": [
+    30.559947967529297,
+    3.1145503520965576,
+    1.4292067289352417
+   ],
+   "att_err_rms_deg": [
+    10.93762493133545,
+    1.0482908487319946,
+    0.3528563976287842
+   ],
+   "recovery_s": 3.6240000000000094,
+   "pos_dev_max_m": [
+    1.4244991540908813,
+    0.12227988243103027
+   ],
+   "yaw_sp_change_deg": 5.340576171875e-05,
+   "motor_sat_frac": 0.0,
+   "delta_limited": 0,
+   "fault": false
+  }
+ ],
+ "fault": false,
+ "flight": {
+  "takeoff_att_err_max_deg": [
+   2.48,
+   0.99,
+   0.03
+  ],
+  "hold_release_after_liftoff_s": 0.244,
+  "takeoff_release_reason": "climb_rate",
+  "torque_sp_max_before_liftoff": [
+   0.0009,
+   0.0013,
+   0.0014
+  ],
+  "hover_window_s": [
+   15.08,
+   81.5
+  ]
+ }
+}

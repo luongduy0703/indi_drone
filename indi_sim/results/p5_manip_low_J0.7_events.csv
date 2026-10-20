@@ -1,0 +1,9 @@
+event,ctrl,n,att_err_max_deg_mean,att_err_max_deg_std,recovery_s_mean,recovery_s_std,recovery_missing,pos_dev_xy_m_mean,pos_dev_xy_m_std,delta_limited_mean,motor_sat_pct_mean
+manip_low_roll_step,indi,3,2.408,0.048,0.437,0.048,0,0.056,0.005,0.0,0.0
+manip_low_roll_ramp,indi,3,2.347,0.042,0.457,0.077,0,0.082,0.014,0.0,0.0
+manip_low_roll_sin0.5,indi,3,1.951,0.007,0.429,0.01,0,0.083,0.028,0.0,0.0
+manip_low_roll_sin1,indi,3,2.539,0.049,0.244,0.014,0,0.075,0.029,0.0,0.0
+manip_low_pitch_step,indi,3,2.399,0.038,0.467,0.035,0,0.058,0.018,0.0,0.0
+manip_low_pitch_ramp,indi,3,2.307,0.128,0.413,0.111,0,0.058,0.016,0.0,0.0
+manip_low_pitch_sin0.5,indi,3,1.976,0.023,0.464,0.038,0,0.076,0.021,0.0,0.0
+manip_low_pitch_sin1,indi,3,2.52,0.057,0.267,0.02,0,0.071,0.019,0.0,0.0

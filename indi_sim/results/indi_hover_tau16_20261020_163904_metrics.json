@@ -1,0 +1,90 @@
+{
+  "log": "indi_hover_tau16_20261020_163904",
+  "hover_window_s": [
+    13.86,
+    35.84
+  ],
+  "hover_att_err_rms_deg_roll": 0.0742584764957428,
+  "hover_att_err_max_deg_roll": 0.2658003568649292,
+  "hover_rate_err_rms_dps_roll": 0.06716904044151306,
+  "hover_att_err_rms_deg_pitch": 0.0982242301106453,
+  "hover_att_err_max_deg_pitch": 0.25891900062561035,
+  "hover_rate_err_rms_dps_pitch": 0.0678500086069107,
+  "hover_att_err_rms_deg_yaw": 0.03342501446604729,
+  "hover_att_err_max_deg_yaw": 0.07964000105857849,
+  "hover_rate_err_rms_dps_yaw": 0.04079900681972504,
+  "hover_motor_p2p": [
+    0.04316246509552002,
+    0.04210257530212402,
+    0.046442508697509766,
+    0.04391050338745117
+  ],
+  "hover_motor_diff_rms": [
+    0.006769630592316389,
+    0.006754528731107712,
+    0.006771987769752741,
+    0.006757006049156189
+  ],
+  "hover_motor_mean": [
+    0.7265705466270447,
+    0.7265796065330505,
+    0.7266146540641785,
+    0.7266184091567993
+  ],
+  "roll_steps": [],
+  "fault": false,
+  "delta_limited_events": {
+    "roll": 0,
+    "pitch": 0,
+    "yaw": 0
+  },
+  "delta_limited_samples": 0,
+  "hold_limited_samples": 20,
+  "actuator_age_us": [
+    4000
+  ],
+  "landed_hold_spans_s": [
+    [
+      0.0,
+      5.53
+    ],
+    [
+      40.37,
+      43.71
+    ]
+  ],
+  "mode_switches": [],
+  "seg_indi0_att_err_rms_deg_roll": 0.07620467990636826,
+  "seg_indi0_att_err_max_deg_roll": 0.2658003568649292,
+  "seg_indi0_rate_err_rms_dps_roll": 0.06787092238664627,
+  "seg_indi0_att_err_rms_deg_pitch": 0.09349817782640457,
+  "seg_indi0_att_err_max_deg_pitch": 0.25891900062561035,
+  "seg_indi0_rate_err_rms_dps_pitch": 0.0673775002360344,
+  "seg_indi0_att_err_rms_deg_yaw": 0.0328173004090786,
+  "seg_indi0_att_err_max_deg_yaw": 0.07454126328229904,
+  "seg_indi0_rate_err_rms_dps_yaw": 0.04095488414168358,
+  "seg_indi0_motor_p2p": [
+    0.04316246509552002,
+    0.04210257530212402,
+    0.046442508697509766,
+    0.04391050338745117
+  ],
+  "seg_indi0_motor_diff_rms": [
+    0.006754815112799406,
+    0.006740292999893427,
+    0.006757359951734543,
+    0.006737522315233946
+  ],
+  "seg_indi0_motor_mean": [
+    0.7266401052474976,
+    0.7266567945480347,
+    0.7267000079154968,
+    0.7267076373100281
+  ],
+  "takeoff_hold_release_s": 5.53,
+  "takeoff_att_err_max_deg": [
+    0.85,
+    0.19,
+    0.0
+  ]
+}

@@ -1,0 +1,58 @@
+{
+  "log": "indi_doublet_20261020_161114",
+  "best_transport_delay_samples": 2,
+  "best_transport_delay_ms": 8.0,
+  "best_tau_up_s": 0.006,
+  "residual_ratio": 0.737445437020773,
+  "separate_fit_tau_up_s": 0.006,
+  "separate_fit_tau_down_s": 0.0235,
+  "separate_fit_residual_ratio": 0.7329395880105896,
+  "separate_fit_residual_at_tau_down_2x": 0.737445437020773,
+  "scale_factor": 0.3068356251194559,
+  "residual_vs_delay_at_best_tau": {
+    "0": 0.7461477619768154,
+    "1": 0.7381730418653759,
+    "2": 0.737445437020773,
+    "3": 0.7451025942312874,
+    "4": 0.7569795925859548,
+    "5": 0.7747794759552057,
+    "6": 0.7942595783052887
+  },
+  "best_tau_vs_delay": {
+    "0": 0.0085,
+    "1": 0.006,
+    "2": 0.006,
+    "3": 0.006,
+    "4": 0.006,
+    "5": 0.006,
+    "6": 0.006
+  },
+  "residual_at_sdf_tau_0.0125": {
+    "0": 0.749226645021396,
+    "1": 0.7520733626317111,
+    "2": 0.7603678981216112,
+    "3": 0.7739793294491988,
+    "4": 0.7903123972890858,
+    "5": 0.8095637446908079,
+    "6": 0.8292077333674757
+  },
+  "xcorr_peak_lag_samples": {
+    "0": 2,
+    "1": 7
+  },
+  "yaw": {
+    "drag_only": {
+      "drag_scale": 0.7556058362470189,
+      "residual_ratio": 0.9894630848744942
+    },
+    "drag_and_rotor_inertia": {
+      "drag_scale": 0.7522623898558287,
+      "rotor_inertia": 5.010610310429821e-06,
+      "residual_ratio": 0.8572248640997524
+    },
+    "model_sdf_rotor_inertia": {
+      "rotor_inertia": 2.649858234714004e-06,
+      "scale": 1.5116347590951946
+    }
+  }
+}
