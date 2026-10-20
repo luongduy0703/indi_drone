@@ -3,7 +3,8 @@
 
     python3 phase5.py <program> --mode 0|1 [--tag T] [--gui] [--param NAME=VALUE ...]
 
-Programs (DISTURBANCES below): pulse, manip_low, manip_high, payload, wind, probe_roll, probe_yaw, probe_force.
+Programs (DISTURBANCES below): pulse, manip_low, manip_high, payload, wind, probe_roll, probe_yaw, probe_force,
+takeoff, takeoff_payload (no disturbance, only the takeoff).
 Gazebo is started by indi_sim (sitl.start_sitl_custom): original default world / x500, or the copies
 (gz/models/x500_payload, gz/models/x500_wind + gz/worlds/indi_windy.sdf). Disturbance wrenches come from the
 IndiDisturbance plugin (gz/plugins), their start / end on the simulation time = ULog time are saved to
@@ -67,6 +68,8 @@ DISTURBANCES = {
     "manip_high": lambda: manipulator("high", MANIP_HIGH),
     "payload": lambda: [],
     "wind": lambda: [],
+    "takeoff": lambda: [],          # takeoff hold release thresholds (run_phase5.sh g), x500
+    "takeoff_payload": lambda: [],  # same with the off-center payload
     "probe_roll": lambda: pulses("roll", (0.5, 1.0, 1.5, 2.0, 2.5, 3.0), gap=5.0),
     "probe_yaw": lambda: pulses("yaw", (0.1, 0.2, 0.3, 0.4, 0.6, 0.8), gap=5.0),
     "probe_force": lambda: pulses("north", (5.0, 10.0, 15.0, 20.0, 30.0), gap=5.0),
@@ -87,6 +90,7 @@ WIND = [
 
 SETUP = {  # program -> (world, model)
     "payload": ("default", "x500_payload"),
+    "takeoff_payload": ("default", "x500_payload"),
     "wind": ("windy", "x500_wind"),
 }
 

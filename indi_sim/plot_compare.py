@@ -94,7 +94,7 @@ def overlay(program, runs, out):
     axes[4].set_xlabel("time since the first disturbance [s]" if evs_first else "time in the payload hover window [s]")
     axes[4].set_ylim(-0.05, 1.05)
     axes[0].set_xlim(-3.0 if evs_first else 0.0, t_last if np.isfinite(t_last) else None)
-    fig.suptitle(f"Phase 5 {program}: PID (blue) vs INDI (red), {sum(len(v) for v in runs.values())} runs")
+    fig.suptitle(f"{ad.PREFIX} {program}: PID (blue) vs INDI (red), {sum(len(v) for v in runs.values())} runs")
     fig.tight_layout()
     fig.savefig(out, dpi=110)
     plt.close(fig)
@@ -149,7 +149,7 @@ def event_bars(program, results, out_png, out_csv):
     ax.set_xticks(x)
     ax.set_xticklabels(labels, rotation=45, ha="right", fontsize=8)
     ax.set_ylabel("max attitude error (any axis) [°]")
-    ax.set_title(f"Phase 5 {program}: max attitude error per event, mean ± std")
+    ax.set_title(f"{ad.PREFIX} {program}: max attitude error per event, mean ± std")
     ax.grid(axis="y", alpha=0.3)
     ax.legend()
     fig.tight_layout()
@@ -189,7 +189,7 @@ def variant_bars(program, results_by_group, out_png):
     ax.set_xticks(x)
     ax.set_xticklabels(labels, rotation=45, ha="right", fontsize=8)
     ax.set_ylabel("max attitude error (any axis) [°]")
-    ax.set_title(f"Phase 5 {program}: PID, INDI and INDI parameter variants, mean ± std")
+    ax.set_title(f"{ad.PREFIX} {program}: PID, INDI and INDI parameter variants, mean ± std")
     ax.grid(axis="y", alpha=0.3)
     ax.legend(fontsize=8)
     fig.tight_layout()
@@ -200,7 +200,9 @@ def variant_bars(program, results_by_group, out_png):
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("logs", nargs="+")
+    parser.add_argument("--prefix", default=ad.PREFIX, help="log tag prefix (campaign), also the output prefix")
     args = parser.parse_args()
+    ad.PREFIX = args.prefix
     groups = defaultdict(lambda: defaultdict(list))
     for path in sorted(args.logs):
         program, ctrl = ad.group_name(Path(path).stem)
@@ -210,16 +212,16 @@ def main():
     all_results = {}
     for program, by_ctrl in sorted(groups.items()):
         runs = {ctrl: [(p, load_run(p)) for p in paths] for ctrl, paths in by_ctrl.items()}
-        out = ad.RESULTS_DIR / f"p5_{program}_compare.png"
+        out = ad.RESULTS_DIR / f"{ad.PREFIX}_{program}_compare.png"
         overlay(program, runs, out)
         results = {ctrl: [ad.analyze(p) for p in paths] for ctrl, paths in by_ctrl.items()}
         all_results[program] = results
-        event_bars(program, results, ad.RESULTS_DIR / f"p5_{program}_events.png",
-                   ad.RESULTS_DIR / f"p5_{program}_events.csv")
+        event_bars(program, results, ad.RESULTS_DIR / f"{ad.PREFIX}_{program}_events.png",
+                   ad.RESULTS_DIR / f"{ad.PREFIX}_{program}_events.csv")
         print(out)
     for program in ("pulse", "manip_low", "manip_high"):
         if program in all_results:
-            out = ad.RESULTS_DIR / f"p5_{program}_variants.png"
+            out = ad.RESULTS_DIR / f"{ad.PREFIX}_{program}_variants.png"
             variant_bars(program, all_results, out)
             print(out)
 

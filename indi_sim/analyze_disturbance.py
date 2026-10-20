@@ -174,9 +174,12 @@ def fmt(values, digits=2):
     return f"{v.mean():.{digits}f} ± {v.std(ddof=1):.{digits}f}"
 
 
+PREFIX = "p5"  # campaign: p5 (first campaign), p5b (MC_INDI_DTN_MAX 1.0, fixed yaw setpoint)
+
+
 def group_name(log):
-    """p5_<program>[_<variant>]_r<i>_<pid|indi>_<date>_<time> -> (program[_variant], controller)"""
-    m = re.match(r"p5_(.+)_r\d+_(pid|indi)_\d{8}_\d{6}$", log)
+    """<prefix>_<program>[_<variant>]_r<i>_<pid|indi>_<date>_<time> -> (program[_variant], controller)"""
+    m = re.match(PREFIX + r"_(.+)_r\d+_(pid|indi)_\d{8}_\d{6}$", log)
     return (m.group(1), m.group(2)) if m else (log, "?")
 
 
@@ -252,10 +255,13 @@ def summarize(results):
 
 
 def main():
+    global PREFIX
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("logs", nargs="+")
     parser.add_argument("--out", default="phase5_summary")
+    parser.add_argument("--prefix", default=PREFIX, help="log tag prefix (campaign)")
     args = parser.parse_args()
+    PREFIX = args.prefix
     results = []
     for path in args.logs:
         r = analyze(path)
