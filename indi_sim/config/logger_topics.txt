@@ -1,0 +1,13 @@
+indi_status 0 0
+actuator_motors 0 0
+vehicle_angular_velocity 0 0
+vehicle_rates_setpoint 0 0
+vehicle_attitude 0 0
+vehicle_attitude_setpoint 0 0
+vehicle_torque_setpoint 0 0
+vehicle_thrust_setpoint 0 0
+sensor_gyro 0 0
+vehicle_land_detected 0 0
+vehicle_local_position 20 0
+vehicle_status 0 0
+hover_thrust_estimate 0 0
