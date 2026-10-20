@@ -1,0 +1,10 @@
+[16:00:32] starting SITL (headless, world default)
+[16:00:46] connected, waiting for position estimate
+[16:00:46] MC_RATE_MODE = 1 (INDI)
+[16:00:48] armed
+[16:00:48] takeoff to 2.0 m
+[16:01:02] at 1.93 m
+[16:01:02] hover 20 s
+[16:01:22] landing
+[16:01:28] disarmed
+[16:01:30] ULog: /home/luongduy/INDI_drone/indi_sim/logs/indi_hover_20261020_160130.ulg

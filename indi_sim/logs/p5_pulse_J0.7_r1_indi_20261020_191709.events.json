@@ -1,0 +1,91 @@
+[
+ {
+  "kind": "start",
+  "id": "roll_pulse_1#1",
+  "t_us": 34948000,
+  "label": "roll_pulse_1",
+  "type": "pulse",
+  "torque_frd": [
+   1.0,
+   0.0,
+   0.0
+  ],
+  "force_ned": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "duration": 0.2,
+  "ramp": 0.0,
+  "hold": 0.0,
+  "freq": 0.0
+ },
+ {
+  "kind": "end",
+  "id": "roll_pulse_1#1",
+  "t_us": 35148000
+ },
+ {
+  "kind": "start",
+  "id": "roll_pulse_1.75#2",
+  "t_us": 41192000,
+  "label": "roll_pulse_1.75",
+  "type": "pulse",
+  "torque_frd": [
+   1.75,
+   0.0,
+   0.0
+  ],
+  "force_ned": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "duration": 0.2,
+  "ramp": 0.0,
+  "hold": 0.0,
+  "freq": 0.0
+ },
+ {
+  "kind": "end",
+  "id": "roll_pulse_1.75#2",
+  "t_us": 41392000
+ },
+ {
+  "kind": "start",
+  "id": "roll_pulse_2.5#3",
+  "t_us": 47432000,
+  "label": "roll_pulse_2.5",
+  "type": "pulse",
+  "torque_frd": [
+   2.5,
+   0.0,
+   0.0
+  ],
+  "force_ned": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "duration": 0.2,
+  "ramp": 0.0,
+  "hold": 0.0,
+  "freq": 0.0
+ },
+ {
+  "kind": "end",
+  "id": "roll_pulse_2.5#3",
+  "t_us": 47636000
+ },
+ {
+  "kind": "wind",
+  "id": "abort",
+  "label": "abort",
+  "t_us": 47640000,
+  "velocity_ned": [
+   0.0,
+   0.0,
+   0.0
+  ]
+ }
+]

@@ -1,0 +1,9 @@
+{
+ "program": "probe_roll",
+ "mode": 0,
+ "world": "default",
+ "model": "x500",
+ "params": {
+  "MC_RATE_MODE": 0
+ }
+}

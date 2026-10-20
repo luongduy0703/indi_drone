@@ -1,0 +1,96 @@
+[18:10:12] starting SITL (headless, world default)
+[18:10:25] connected, waiting for position estimate
+[18:10:26] MC_RATE_MODE = 1 (INDI)
+[18:10:28] armed
+[18:10:28] takeoff to 2.0 m
+[18:10:41] at 1.94 m
+[18:10:41] hover 20 s
+[18:11:01] landing
+[18:11:08] disarmed
+[18:11:10] ULog: /home/luongduy/INDI_drone/indi_sim/logs/ab_k25_r1_indi_hover_20261020_181110.ulg
+[18:11:11] starting SITL (headless, world default)
+[18:11:26] connected, waiting for position estimate
+[18:11:26] MC_RATE_MODE = 1 (INDI)
+[18:11:28] armed
+[18:11:28] takeoff to 1.5 m
+[18:11:41] at 1.43 m
+[18:11:44] doublets +-5.0 deg roll at 1.48 m, hover thrust 0.729
+[18:11:54] hold
+[18:11:57] landing
+[18:12:03] disarmed
+[18:12:05] ULog: /home/luongduy/INDI_drone/indi_sim/logs/ab_k25_r1_indi_doublet_20261020_181205.ulg
+[18:12:06] starting SITL (headless, world default)
+[18:12:20] connected, waiting for position estimate
+[18:12:20] MC_RATE_MODE = 1 (INDI)
+[18:12:23] armed
+[18:12:23] takeoff to 1.5 m
+[18:12:35] at 1.46 m
+[18:12:38] doublets +-30.0 deg yaw at 1.47 m, hover thrust 0.729
+[18:12:53] hold
+[18:12:56] landing
+[18:13:03] disarmed
+[18:13:05] ULog: /home/luongduy/INDI_drone/indi_sim/logs/ab_k25_r1_indi_yaw_doublet_20261020_181305.ulg
+[18:13:06] starting SITL (headless, world default)
+[18:13:19] connected, waiting for position estimate
+[18:13:20] MC_RATE_MODE = 1 (INDI)
+[18:13:22] armed
+[18:13:22] takeoff to 2.0 m
+[18:13:35] at 1.95 m
+[18:13:35] hover 20 s
+[18:13:55] landing
+[18:14:02] disarmed
+[18:14:04] ULog: /home/luongduy/INDI_drone/indi_sim/logs/ab_k25_r2_indi_hover_20261020_181404.ulg
+[18:14:05] starting SITL (headless, world default)
+[18:14:19] connected, waiting for position estimate
+[18:14:20] MC_RATE_MODE = 1 (INDI)
+[18:14:22] armed
+[18:14:22] takeoff to 1.5 m
+[18:14:34] at 1.44 m
+[18:14:37] doublets +-5.0 deg roll at 1.49 m, hover thrust 0.729
+[18:14:47] hold
+[18:14:50] landing
+[18:14:57] disarmed
+[18:14:59] ULog: /home/luongduy/INDI_drone/indi_sim/logs/ab_k25_r2_indi_doublet_20261020_181459.ulg
+[18:15:00] starting SITL (headless, world default)
+[18:15:13] connected, waiting for position estimate
+[18:15:14] MC_RATE_MODE = 1 (INDI)
+[18:15:16] armed
+[18:15:16] takeoff to 1.5 m
+[18:15:28] at 1.45 m
+[18:15:31] doublets +-30.0 deg yaw at 1.48 m, hover thrust 0.729
+[18:15:46] hold
+[18:15:49] landing
+[18:15:56] disarmed
+[18:15:58] ULog: /home/luongduy/INDI_drone/indi_sim/logs/ab_k25_r2_indi_yaw_doublet_20261020_181558.ulg
+[18:15:59] starting SITL (headless, world default)
+[18:16:13] connected, waiting for position estimate
+[18:16:14] MC_RATE_MODE = 1 (INDI)
+[18:16:16] armed
+[18:16:16] takeoff to 2.0 m
+[18:16:28] at 1.93 m
+[18:16:28] hover 20 s
+[18:16:48] landing
+[18:16:56] disarmed
+[18:16:58] ULog: /home/luongduy/INDI_drone/indi_sim/logs/ab_k25_r3_indi_hover_20261020_181658.ulg
+[18:16:59] starting SITL (headless, world default)
+[18:17:13] connected, waiting for position estimate
+[18:17:14] MC_RATE_MODE = 1 (INDI)
+[18:17:16] armed
+[18:17:16] takeoff to 1.5 m
+[18:17:28] at 1.44 m
+[18:17:31] doublets +-5.0 deg roll at 1.47 m, hover thrust 0.729
+[18:17:42] hold
+[18:17:45] landing
+[18:17:51] disarmed
+[18:17:53] ULog: /home/luongduy/INDI_drone/indi_sim/logs/ab_k25_r3_indi_doublet_20261020_181753.ulg
+[18:17:54] starting SITL (headless, world default)
+[18:18:08] connected, waiting for position estimate
+[18:18:08] MC_RATE_MODE = 1 (INDI)
+[18:18:10] armed
+[18:18:10] takeoff to 1.5 m
+[18:18:23] at 1.45 m
+[18:18:26] doublets +-30.0 deg yaw at 1.48 m, hover thrust 0.729
+[18:18:41] hold
+[18:18:44] landing
+[18:18:51] disarmed
+[18:18:53] ULog: /home/luongduy/INDI_drone/indi_sim/logs/ab_k25_r3_indi_yaw_doublet_20261020_181853.ulg

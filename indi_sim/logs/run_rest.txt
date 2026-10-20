@@ -1,0 +1,46 @@
+=== switch --modes 0 1 0 1 --interval 10
+[16:03:05] starting SITL (headless, world default)
+[16:03:18] connected, waiting for position estimate
+[16:03:19] MC_RATE_MODE = 0 (PID)
+[16:03:21] armed
+[16:03:21] takeoff to 2.0 m
+[16:03:34] at 1.93 m
+[16:03:44] MC_RATE_MODE = 1 (INDI)
+[16:03:54] MC_RATE_MODE = 0 (PID)
+[16:04:04] MC_RATE_MODE = 1 (INDI)
+[16:04:14] landing
+[16:04:21] disarmed
+[16:04:23] ULog: /home/luongduy/INDI_drone/indi_sim/logs/switch_0101_20261020_160423.ulg
+=== doublet --mode 0
+[16:04:24] starting SITL (headless, world default)
+[16:04:38] connected, waiting for position estimate
+[16:04:39] MC_RATE_MODE = 0 (PID)
+[16:04:41] armed
+[16:04:41] takeoff to 2.0 m
+[16:04:53] at 1.95 m
+[16:04:56] doublets +-5.0 deg roll, hover thrust 0.729
+[16:05:01] hold
+[16:05:01] ABORT: altitude 2.51 m above 2.5 m
+[16:05:18] ULog: /home/luongduy/INDI_drone/indi_sim/logs/pid_doublet_20261020_160518.ulg
+=== doublet --mode 1
+[16:05:19] starting SITL (headless, world default)
+[16:05:33] connected, waiting for position estimate
+[16:05:34] MC_RATE_MODE = 1 (INDI)
+[16:05:36] armed
+[16:05:36] takeoff to 2.0 m
+[16:05:48] at 1.94 m
+[16:05:51] doublets +-5.0 deg roll, hover thrust 0.728
+[16:05:57] hold
+[16:05:57] ABORT: altitude 2.51 m above 2.5 m
+[16:06:14] ULog: /home/luongduy/INDI_drone/indi_sim/logs/indi_doublet_20261020_160614.ulg
+=== hover --mode 1 --param MC_INDI_FCUT=12 --tag indi_hover_fcut12
+[16:06:15] starting SITL (headless, world default)
+[16:06:29] connected, waiting for position estimate
+[16:06:29] MC_RATE_MODE = 1 (INDI)
+[16:06:31] armed
+[16:06:31] takeoff to 2.0 m
+[16:06:43] at 1.96 m
+[16:06:43] hover 20 s
+[16:07:03] landing
+[16:07:10] disarmed
+[16:07:12] ULog: /home/luongduy/INDI_drone/indi_sim/logs/indi_hover_fcut12_20261020_160712.ulg

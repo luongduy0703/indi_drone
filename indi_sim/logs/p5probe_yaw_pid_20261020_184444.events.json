@@ -1,0 +1,158 @@
+[
+ {
+  "kind": "start",
+  "id": "yaw_pulse_0.1#1",
+  "t_us": 29980000,
+  "label": "yaw_pulse_0.1",
+  "type": "pulse",
+  "torque_frd": [
+   0.0,
+   0.0,
+   0.1
+  ],
+  "force_ned": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "duration": 0.2,
+  "ramp": 0.0,
+  "hold": 0.0,
+  "freq": 0.0
+ },
+ {
+  "kind": "end",
+  "id": "yaw_pulse_0.1#1",
+  "t_us": 30184000
+ },
+ {
+  "kind": "start",
+  "id": "yaw_pulse_0.2#2",
+  "t_us": 35216000,
+  "label": "yaw_pulse_0.2",
+  "type": "pulse",
+  "torque_frd": [
+   0.0,
+   0.0,
+   0.2
+  ],
+  "force_ned": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "duration": 0.2,
+  "ramp": 0.0,
+  "hold": 0.0,
+  "freq": 0.0
+ },
+ {
+  "kind": "end",
+  "id": "yaw_pulse_0.2#2",
+  "t_us": 35420000
+ },
+ {
+  "kind": "start",
+  "id": "yaw_pulse_0.3#3",
+  "t_us": 40444000,
+  "label": "yaw_pulse_0.3",
+  "type": "pulse",
+  "torque_frd": [
+   0.0,
+   0.0,
+   0.3
+  ],
+  "force_ned": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "duration": 0.2,
+  "ramp": 0.0,
+  "hold": 0.0,
+  "freq": 0.0
+ },
+ {
+  "kind": "end",
+  "id": "yaw_pulse_0.3#3",
+  "t_us": 40648000
+ },
+ {
+  "kind": "start",
+  "id": "yaw_pulse_0.4#4",
+  "t_us": 45684000,
+  "label": "yaw_pulse_0.4",
+  "type": "pulse",
+  "torque_frd": [
+   0.0,
+   0.0,
+   0.4
+  ],
+  "force_ned": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "duration": 0.2,
+  "ramp": 0.0,
+  "hold": 0.0,
+  "freq": 0.0
+ },
+ {
+  "kind": "end",
+  "id": "yaw_pulse_0.4#4",
+  "t_us": 45884000
+ },
+ {
+  "kind": "start",
+  "id": "yaw_pulse_0.6#5",
+  "t_us": 50916000,
+  "label": "yaw_pulse_0.6",
+  "type": "pulse",
+  "torque_frd": [
+   0.0,
+   0.0,
+   0.6
+  ],
+  "force_ned": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "duration": 0.2,
+  "ramp": 0.0,
+  "hold": 0.0,
+  "freq": 0.0
+ },
+ {
+  "kind": "end",
+  "id": "yaw_pulse_0.6#5",
+  "t_us": 51116000
+ },
+ {
+  "kind": "start",
+  "id": "yaw_pulse_0.8#6",
+  "t_us": 56148000,
+  "label": "yaw_pulse_0.8",
+  "type": "pulse",
+  "torque_frd": [
+   0.0,
+   0.0,
+   0.8
+  ],
+  "force_ned": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "duration": 0.2,
+  "ramp": 0.0,
+  "hold": 0.0,
+  "freq": 0.0
+ },
+ {
+  "kind": "end",
+  "id": "yaw_pulse_0.8#6",
+  "t_us": 56352000
+ }
+]

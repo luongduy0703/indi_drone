@@ -1,0 +1,335 @@
+[17:23:28] starting SITL (headless, world default)
+[17:23:42] connected, waiting for position estimate
+[17:23:43] MC_RATE_MODE = 0 (PID)
+[17:23:45] armed
+[17:23:45] takeoff to 2.0 m
+[17:23:57] at 1.95 m
+[17:23:57] hover 20 s
+[17:24:17] landing
+[17:24:25] disarmed
+[17:24:27] ULog: /home/luongduy/INDI_drone/indi_sim/logs/p4_r1_pid_hover_20261020_172427.ulg
+[17:24:28] starting SITL (headless, world default)
+[17:24:42] connected, waiting for position estimate
+[17:24:42] MC_RATE_MODE = 1 (INDI)
+[17:24:44] armed
+[17:24:44] takeoff to 2.0 m
+[17:24:57] at 1.95 m
+[17:24:57] hover 20 s
+[17:25:17] landing
+[17:25:25] disarmed
+[17:25:27] ULog: /home/luongduy/INDI_drone/indi_sim/logs/p4_r1_indi_hover_20261020_172527.ulg
+[17:25:28] starting SITL (headless, world default)
+[17:25:42] connected, waiting for position estimate
+[17:25:42] MC_RATE_MODE = 0 (PID)
+[17:25:44] armed
+[17:25:44] takeoff to 2.0 m
+[17:25:57] at 1.95 m
+[17:26:07] MC_RATE_MODE = 1 (INDI)
+[17:26:17] MC_RATE_MODE = 0 (PID)
+[17:26:27] MC_RATE_MODE = 1 (INDI)
+[17:26:37] landing
+[17:26:44] disarmed
+[17:26:46] ULog: /home/luongduy/INDI_drone/indi_sim/logs/p4_r1_switch_0101_20261020_172646.ulg
+[17:26:47] starting SITL (headless, world default)
+[17:27:01] connected, waiting for position estimate
+[17:27:02] MC_RATE_MODE = 0 (PID)
+[17:27:04] armed
+[17:27:04] takeoff to 1.5 m
+[17:27:16] at 1.44 m
+[17:27:19] doublets +-5.0 deg roll at 1.50 m, hover thrust 0.729
+[17:27:29] hold
+[17:27:32] landing
+[17:27:39] disarmed
+[17:27:41] ULog: /home/luongduy/INDI_drone/indi_sim/logs/p4_r1_pid_doublet_20261020_172741.ulg
+[17:27:42] starting SITL (headless, world default)
+[17:27:55] connected, waiting for position estimate
+[17:27:56] MC_RATE_MODE = 1 (INDI)
+[17:27:58] armed
+[17:27:58] takeoff to 1.5 m
+[17:28:11] at 1.44 m
+[17:28:14] doublets +-5.0 deg roll at 1.48 m, hover thrust 0.729
+[17:28:24] hold
+[17:28:27] landing
+[17:28:33] disarmed
+[17:28:35] ULog: /home/luongduy/INDI_drone/indi_sim/logs/p4_r1_indi_doublet_20261020_172835.ulg
+[17:28:36] starting SITL (headless, world default)
+[17:28:50] connected, waiting for position estimate
+[17:28:51] MC_RATE_MODE = 0 (PID)
+[17:28:53] armed
+[17:28:53] takeoff to 1.5 m
+[17:29:05] at 1.45 m
+[17:29:08] doublets +-30.0 deg yaw at 1.50 m, hover thrust 0.729
+[17:29:23] hold
+[17:29:26] landing
+[17:29:33] disarmed
+[17:29:35] ULog: /home/luongduy/INDI_drone/indi_sim/logs/p4_r1_pid_yaw_doublet_20261020_172935.ulg
+[17:29:36] starting SITL (headless, world default)
+[17:29:50] connected, waiting for position estimate
+[17:29:51] MC_RATE_MODE = 1 (INDI)
+[17:29:53] armed
+[17:29:53] takeoff to 1.5 m
+[17:30:05] at 1.45 m
+[17:30:08] doublets +-30.0 deg yaw at 1.50 m, hover thrust 0.729
+[17:30:23] hold
+[17:30:26] landing
+[17:30:33] disarmed
+[17:30:35] ULog: /home/luongduy/INDI_drone/indi_sim/logs/p4_r1_indi_yaw_doublet_20261020_173035.ulg
+[17:30:36] starting SITL (headless, world default)
+[17:30:50] connected, waiting for position estimate
+[17:30:50] MC_RATE_MODE = 0 (PID)
+[17:30:52] armed
+[17:30:52] takeoff to 2.0 m
+[17:31:04] at 1.99 m
+[17:31:04] hover 20 s
+[17:31:24] landing
+[17:31:31] disarmed
+[17:31:33] ULog: /home/luongduy/INDI_drone/indi_sim/logs/p4_r2_pid_hover_20261020_173133.ulg
+[17:31:34] starting SITL (headless, world default)
+[17:31:48] connected, waiting for position estimate
+[17:31:49] MC_RATE_MODE = 1 (INDI)
+[17:31:51] armed
+[17:31:51] takeoff to 2.0 m
+[17:32:03] at 1.95 m
+[17:32:03] hover 20 s
+[17:32:23] landing
+[17:32:30] disarmed
+[17:32:32] ULog: /home/luongduy/INDI_drone/indi_sim/logs/p4_r2_indi_hover_20261020_173232.ulg
+[17:32:33] starting SITL (headless, world default)
+[17:32:47] connected, waiting for position estimate
+[17:32:48] MC_RATE_MODE = 0 (PID)
+[17:32:50] armed
+[17:32:50] takeoff to 2.0 m
+[17:33:02] at 1.96 m
+[17:33:12] MC_RATE_MODE = 1 (INDI)
+[17:33:22] MC_RATE_MODE = 0 (PID)
+[17:33:32] MC_RATE_MODE = 1 (INDI)
+[17:33:42] landing
+[17:33:50] disarmed
+[17:33:52] ULog: /home/luongduy/INDI_drone/indi_sim/logs/p4_r2_switch_0101_20261020_173352.ulg
+[17:33:53] starting SITL (headless, world default)
+[17:34:06] connected, waiting for position estimate
+[17:34:07] MC_RATE_MODE = 0 (PID)
+[17:34:09] armed
+[17:34:09] takeoff to 1.5 m
+[17:34:22] at 1.42 m
+[17:34:25] doublets +-5.0 deg roll at 1.46 m, hover thrust 0.729
+[17:34:35] hold
+[17:34:38] landing
+[17:34:44] disarmed
+[17:34:46] ULog: /home/luongduy/INDI_drone/indi_sim/logs/p4_r2_pid_doublet_20261020_173446.ulg
+[17:34:47] starting SITL (headless, world default)
+[17:35:01] connected, waiting for position estimate
+[17:35:02] MC_RATE_MODE = 1 (INDI)
+[17:35:04] armed
+[17:35:04] takeoff to 1.5 m
+[17:35:16] at 1.46 m
+[17:35:19] doublets +-5.0 deg roll at 1.50 m, hover thrust 0.729
+[17:35:29] hold
+[17:35:32] landing
+[17:35:39] disarmed
+[17:35:41] ULog: /home/luongduy/INDI_drone/indi_sim/logs/p4_r2_indi_doublet_20261020_173541.ulg
+[17:35:42] starting SITL (headless, world default)
+[17:35:56] connected, waiting for position estimate
+[17:35:56] MC_RATE_MODE = 0 (PID)
+[17:35:58] armed
+[17:35:58] takeoff to 1.5 m
+[17:36:11] at 1.42 m
+[17:36:14] doublets +-30.0 deg yaw at 1.47 m, hover thrust 0.729
+[17:36:29] hold
+[17:36:32] landing
+[17:36:39] disarmed
+[17:36:41] ULog: /home/luongduy/INDI_drone/indi_sim/logs/p4_r2_pid_yaw_doublet_20261020_173641.ulg
+[17:36:43] starting SITL (headless, world default)
+[17:36:57] connected, waiting for position estimate
+[17:36:57] MC_RATE_MODE = 1 (INDI)
+[17:36:59] armed
+[17:36:59] takeoff to 1.5 m
+[17:37:11] at 1.44 m
+[17:37:14] doublets +-30.0 deg yaw at 1.48 m, hover thrust 0.729
+[17:37:29] hold
+[17:37:33] landing
+[17:37:39] disarmed
+[17:37:41] ULog: /home/luongduy/INDI_drone/indi_sim/logs/p4_r2_indi_yaw_doublet_20261020_173741.ulg
+[17:37:42] starting SITL (headless, world default)
+[17:37:56] connected, waiting for position estimate
+[17:37:56] MC_RATE_MODE = 0 (PID)
+[17:37:58] armed
+[17:37:59] takeoff to 2.0 m
+[17:38:11] at 1.93 m
+[17:38:11] hover 20 s
+[17:38:31] landing
+[17:38:39] disarmed
+[17:38:41] ULog: /home/luongduy/INDI_drone/indi_sim/logs/p4_r3_pid_hover_20261020_173841.ulg
+[17:38:42] starting SITL (headless, world default)
+[17:38:56] connected, waiting for position estimate
+[17:38:56] MC_RATE_MODE = 1 (INDI)
+[17:38:58] armed
+[17:38:58] takeoff to 2.0 m
+[17:39:11] at 1.94 m
+[17:39:11] hover 20 s
+[17:39:31] landing
+[17:39:38] disarmed
+[17:39:40] ULog: /home/luongduy/INDI_drone/indi_sim/logs/p4_r3_indi_hover_20261020_173940.ulg
+[17:39:41] starting SITL (headless, world default)
+[17:39:55] connected, waiting for position estimate
+[17:39:56] MC_RATE_MODE = 0 (PID)
+[17:39:58] armed
+[17:39:58] takeoff to 2.0 m
+[17:40:10] at 1.97 m
+[17:40:20] MC_RATE_MODE = 1 (INDI)
+[17:40:30] MC_RATE_MODE = 0 (PID)
+[17:40:40] MC_RATE_MODE = 1 (INDI)
+[17:40:50] landing
+[17:40:58] disarmed
+[17:41:00] ULog: /home/luongduy/INDI_drone/indi_sim/logs/p4_r3_switch_0101_20261020_174100.ulg
+[17:41:01] starting SITL (headless, world default)
+[17:41:14] connected, waiting for position estimate
+[17:41:15] MC_RATE_MODE = 0 (PID)
+[17:41:17] armed
+[17:41:17] takeoff to 1.5 m
+[17:41:30] at 1.41 m
+[17:41:33] doublets +-5.0 deg roll at 1.44 m, hover thrust 0.729
+[17:41:43] hold
+[17:41:46] landing
+[17:41:52] disarmed
+[17:41:54] ULog: /home/luongduy/INDI_drone/indi_sim/logs/p4_r3_pid_doublet_20261020_174154.ulg
+[17:41:56] starting SITL (headless, world default)
+[17:42:09] connected, waiting for position estimate
+[17:42:10] MC_RATE_MODE = 1 (INDI)
+[17:42:12] armed
+[17:42:12] takeoff to 1.5 m
+[17:42:25] at 1.43 m
+[17:42:28] doublets +-5.0 deg roll at 1.47 m, hover thrust 0.729
+[17:42:38] hold
+[17:42:41] landing
+[17:42:48] disarmed
+[17:42:50] ULog: /home/luongduy/INDI_drone/indi_sim/logs/p4_r3_indi_doublet_20261020_174250.ulg
+[17:42:51] starting SITL (headless, world default)
+[17:43:05] connected, waiting for position estimate
+[17:43:05] MC_RATE_MODE = 0 (PID)
+[17:43:08] armed
+[17:43:08] takeoff to 1.5 m
+[17:43:20] at 1.43 m
+[17:43:23] doublets +-30.0 deg yaw at 1.49 m, hover thrust 0.729
+[17:43:38] hold
+[17:43:41] landing
+[17:43:47] disarmed
+[17:43:50] ULog: /home/luongduy/INDI_drone/indi_sim/logs/p4_r3_pid_yaw_doublet_20261020_174349.ulg
+[17:43:51] starting SITL (headless, world default)
+[17:44:05] connected, waiting for position estimate
+[17:44:05] MC_RATE_MODE = 1 (INDI)
+[17:44:07] armed
+[17:44:07] takeoff to 1.5 m
+[17:44:20] at 1.44 m
+[17:44:23] doublets +-30.0 deg yaw at 1.46 m, hover thrust 0.729
+[17:44:38] hold
+[17:44:41] landing
+[17:44:47] disarmed
+[17:44:49] ULog: /home/luongduy/INDI_drone/indi_sim/logs/p4_r3_indi_yaw_doublet_20261020_174449.ulg
+/home/luongduy/.local/lib/python3.10/site-packages/matplotlib/projections/__init__.py:63: UserWarning: Unable to import Axes3D. This may be due to multiple versions of Matplotlib being installed (e.g. as a system package and as a pip package). As a result, the 3D projection is not available.
+  warnings.warn("Unable to import Axes3D. This may be due to multiple versions of "
+/home/luongduy/.local/lib/python3.10/site-packages/matplotlib/projections/__init__.py:63: UserWarning: Unable to import Axes3D. This may be due to multiple versions of Matplotlib being installed (e.g. as a system package and as a pip package). As a result, the 3D projection is not available.
+  warnings.warn("Unable to import Axes3D. This may be due to multiple versions of "
+/home/luongduy/.local/lib/python3.10/site-packages/matplotlib/projections/__init__.py:63: UserWarning: Unable to import Axes3D. This may be due to multiple versions of Matplotlib being installed (e.g. as a system package and as a pip package). As a result, the 3D projection is not available.
+  warnings.warn("Unable to import Axes3D. This may be due to multiple versions of "
+/home/luongduy/.local/lib/python3.10/site-packages/matplotlib/projections/__init__.py:63: UserWarning: Unable to import Axes3D. This may be due to multiple versions of Matplotlib being installed (e.g. as a system package and as a pip package). As a result, the 3D projection is not available.
+  warnings.warn("Unable to import Axes3D. This may be due to multiple versions of "
+/home/luongduy/.local/lib/python3.10/site-packages/matplotlib/projections/__init__.py:63: UserWarning: Unable to import Axes3D. This may be due to multiple versions of Matplotlib being installed (e.g. as a system package and as a pip package). As a result, the 3D projection is not available.
+  warnings.warn("Unable to import Axes3D. This may be due to multiple versions of "
+/home/luongduy/.local/lib/python3.10/site-packages/matplotlib/projections/__init__.py:63: UserWarning: Unable to import Axes3D. This may be due to multiple versions of Matplotlib being installed (e.g. as a system package and as a pip package). As a result, the 3D projection is not available.
+  warnings.warn("Unable to import Axes3D. This may be due to multiple versions of "
+/home/luongduy/.local/lib/python3.10/site-packages/matplotlib/projections/__init__.py:63: UserWarning: Unable to import Axes3D. This may be due to multiple versions of Matplotlib being installed (e.g. as a system package and as a pip package). As a result, the 3D projection is not available.
+  warnings.warn("Unable to import Axes3D. This may be due to multiple versions of "
+/home/luongduy/.local/lib/python3.10/site-packages/matplotlib/projections/__init__.py:63: UserWarning: Unable to import Axes3D. This may be due to multiple versions of Matplotlib being installed (e.g. as a system package and as a pip package). As a result, the 3D projection is not available.
+  warnings.warn("Unable to import Axes3D. This may be due to multiple versions of "
+/home/luongduy/.local/lib/python3.10/site-packages/matplotlib/projections/__init__.py:63: UserWarning: Unable to import Axes3D. This may be due to multiple versions of Matplotlib being installed (e.g. as a system package and as a pip package). As a result, the 3D projection is not available.
+  warnings.warn("Unable to import Axes3D. This may be due to multiple versions of "
+/home/luongduy/.local/lib/python3.10/site-packages/matplotlib/projections/__init__.py:63: UserWarning: Unable to import Axes3D. This may be due to multiple versions of Matplotlib being installed (e.g. as a system package and as a pip package). As a result, the 3D projection is not available.
+  warnings.warn("Unable to import Axes3D. This may be due to multiple versions of "
+/home/luongduy/.local/lib/python3.10/site-packages/matplotlib/projections/__init__.py:63: UserWarning: Unable to import Axes3D. This may be due to multiple versions of Matplotlib being installed (e.g. as a system package and as a pip package). As a result, the 3D projection is not available.
+  warnings.warn("Unable to import Axes3D. This may be due to multiple versions of "
+/home/luongduy/.local/lib/python3.10/site-packages/matplotlib/projections/__init__.py:63: UserWarning: Unable to import Axes3D. This may be due to multiple versions of Matplotlib being installed (e.g. as a system package and as a pip package). As a result, the 3D projection is not available.
+  warnings.warn("Unable to import Axes3D. This may be due to multiple versions of "
+/home/luongduy/.local/lib/python3.10/site-packages/matplotlib/projections/__init__.py:63: UserWarning: Unable to import Axes3D. This may be due to multiple versions of Matplotlib being installed (e.g. as a system package and as a pip package). As a result, the 3D projection is not available.
+  warnings.warn("Unable to import Axes3D. This may be due to multiple versions of "
+## Hover / doublet: tracking and motors (mean ± std over runs)
+
+| scenario | n | att RMS r/p/y [°] | att max r/p/y [°] | rate RMS r/p/y [°/s] | motor diff RMS | diff RMS r/p/y/T (×1e-4) | motor p2p | delta_limited | fault |
+|---|---|---|---|---|---|---|---|---|---|
+| pid_hover | 3 | 0.08 ± 0.01 / 0.07 ± 0.00 / 0.06 ± 0.01 | 0.22 ± 0.04 / 0.20 ± 0.02 / 0.22 ± 0.06 | 0.06 ± 0.00 / 0.06 ± 0.00 / 0.14 ± 0.01 | 0.0002 ± 0.0000 | 4.3 ± 0.1 / 4.3 ± 0.1 / 0.4 ± 0.0 / 5.2 ± 0.2 | 0.008 ± 0.001 | 0.3 ± 0.6 | 0/3 |
+| indi_hover | 3 | 0.09 ± 0.01 / 0.07 ± 0.02 / 0.04 ± 0.01 | 0.22 ± 0.04 / 0.19 ± 0.04 / 0.12 ± 0.04 | 0.06 ± 0.00 / 0.06 ± 0.01 / 0.04 ± 0.00 | 0.0004 ± 0.0000 | 4.0 ± 0.1 / 4.0 ± 0.0 / 12.8 ± 0.4 / 5.5 ± 0.1 | 0.010 ± 0.001 | 0.0 ± 0.0 | 0/3 |
+| switch_0101 | 3 | 0.08 ± 0.00 / 0.07 ± 0.01 / 0.05 ± 0.00 | 0.21 ± 0.02 / 0.20 ± 0.02 / 0.20 ± 0.03 | 0.06 ± 0.00 / 0.06 ± 0.00 / 0.11 ± 0.02 | 0.0003 ± 0.0000 | 4.2 ± 0.1 / 4.2 ± 0.0 / 8.9 ± 0.1 / 3.9 ± 0.2 | 0.009 ± 0.001 | 0.0 ± 0.0 | 0/3 |
+| pid_doublet | 3 | 1.98 ± 0.05 / 0.06 ± 0.02 / 0.13 ± 0.05 | 9.30 ± 0.09 / 0.31 ± 0.17 / 0.48 ± 0.24 | 3.36 ± 0.05 / 0.08 ± 0.03 / 0.28 ± 0.09 | 0.0019 ± 0.0000 | 77.2 ± 1.0 / 4.5 ± 0.1 / 0.7 ± 0.2 / 6.4 ± 1.3 | 0.093 ± 0.002 | 0.0 ± 0.0 | 0/3 |
+| indi_doublet | 3 | 1.96 ± 0.06 / 0.05 ± 0.01 / 0.10 ± 0.03 | 9.32 ± 0.09 / 0.22 ± 0.04 / 0.44 ± 0.23 | 3.80 ± 0.01 / 0.08 ± 0.01 / 0.08 ± 0.01 | 0.0012 ± 0.0000 | 43.6 ± 0.4 / 4.0 ± 0.1 / 12.7 ± 0.3 / 9.7 ± 0.9 | 0.058 ± 0.001 | 0.7 ± 1.2 | 0/3 |
+| pid_yaw_doublet | 3 | 0.04 ± 0.02 / 0.05 ± 0.03 / 20.88 ± 0.69 | 0.26 ± 0.15 / 0.27 ± 0.20 / 62.84 ± 0.01 | 0.06 ± 0.03 / 0.08 ± 0.05 / 46.59 ± 1.08 | 0.0040 ± 0.0001 | 4.4 ± 0.1 / 4.5 ± 0.2 / 127.4 ± 2.6 / 60.6 ± 4.2 | 0.853 ± 0.009 | 208.7 ± 4.7 | 0/3 |
+| indi_yaw_doublet | 3 | 0.07 ± 0.03 / 0.06 ± 0.01 / 15.55 ± 0.22 | 0.53 ± 0.40 / 0.37 ± 0.23 / 56.93 ± 0.02 | 0.13 ± 0.08 / 0.10 ± 0.05 / 26.15 ± 0.24 | 0.0112 ± 0.0003 | 4.5 ± 0.0 / 4.5 ± 0.1 / 416.9 ± 9.2 / 133.2 ± 7.8 | 0.868 ± 0.001 | 267.7 ± 7.5 | 0/3 |
+
+## Takeoff (INDI landed / takeoff hold, liftoff from ground truth)
+
+| scenario | run | ground released [s] | liftoff [s] | liftoff − ground released [s] | hold release − liftoff [s] | release by | torque sp max before liftoff r/p/y | att err max around liftoff r/p [°] |
+|---|---|---|---|---|---|---|---|---|
+| pid_hover | 1 | 5.74 | 8.24 | 2.5 | 0.208 | climb_rate | 0.0013/0.0053/0.0001 | 2.58/3.42 |
+| pid_hover | 2 | 5.78 | 8.27 | 2.49 | 0.216 | climb_rate | 0.0016/0.0035/0.0002 | 0.64/2.60 |
+| pid_hover | 3 | 5.75 | 8.26 | 2.51 | 0.22 | climb_rate | 0.0017/0.0036/0.0001 | 1.97/1.85 |
+| indi_hover | 1 | 5.74 | 8.23 | 2.49 | 0.228 | climb_rate | 0.0009/0.0007/0.0016 | 1.17/2.75 |
+| indi_hover | 2 | 5.75 | 8.26 | 2.51 | 0.2 | climb_rate | 0.0010/0.0009/0.0014 | 2.10/2.18 |
+| indi_hover | 3 | 5.72 | 8.23 | 2.51 | 0.212 | climb_rate | 0.0016/0.0006/0.0015 | 2.19/2.55 |
+| switch_0101 | 1 | 5.76 | 8.25 | 2.49 | 0.236 | climb_rate | 0.0025/0.0018/0.0001 | 0.88/2.75 |
+| switch_0101 | 2 | 5.78 | 8.3 | 2.52 | 0.212 | climb_rate | 0.0071/0.0021/0.0002 | 2.15/1.64 |
+| switch_0101 | 3 | 5.76 | 8.28 | 2.52 | 0.208 | climb_rate | 0.0021/0.0032/0.0001 | 2.86/2.95 |
+| pid_doublet | 1 | 5.74 | 8.27 | 2.53 | 0.224 | climb_rate | 0.0047/0.0025/0.0003 | 3.91/3.59 |
+| pid_doublet | 2 | 5.76 | 8.29 | 2.53 | 0.22 | climb_rate | 0.0031/0.0042/0.0002 | 3.14/3.29 |
+| pid_doublet | 3 | 5.78 | 8.31 | 2.53 | 0.244 | climb_rate | 0.0064/0.0038/0.0005 | 3.72/2.60 |
+| indi_doublet | 1 | 5.73 | 8.24 | 2.51 | 0.236 | climb_rate | 0.0007/0.0011/0.0016 | 1.55/3.63 |
+| indi_doublet | 2 | 5.71 | 8.23 | 2.52 | 0.228 | climb_rate | 0.0013/0.0008/0.0015 | 3.10/0.71 |
+| indi_doublet | 3 | 5.75 | 8.26 | 2.51 | 0.22 | climb_rate | 0.0008/0.0010/0.0017 | 2.15/2.69 |
+| pid_yaw_doublet | 1 | 5.74 | 8.23 | 2.49 | 0.228 | climb_rate | 0.0064/0.0024/0.0004 | 3.85/2.78 |
+| pid_yaw_doublet | 2 | 5.73 | 8.29 | 2.56 | 0.22 | altitude | 0.0053/0.0014/0.0001 | 2.14/2.86 |
+| pid_yaw_doublet | 3 | 5.77 | 8.26 | 2.49 | 0.224 | climb_rate | 0.0018/0.0025/0.0001 | 2.24/2.48 |
+| indi_yaw_doublet | 1 | 5.77 | 8.29 | 2.52 | 0.224 | climb_rate | 0.0011/0.0007/0.0016 | 2.24/3.76 |
+| indi_yaw_doublet | 2 | 5.74 | 8.24 | 2.5 | 0.228 | climb_rate | 0.0008/0.0009/0.0016 | 2.60/2.45 |
+| indi_yaw_doublet | 3 | 5.76 | 8.26 | 2.5 | 0.228 | climb_rate | 0.0005/0.0015/0.0015 | 3.77/3.59 |
+
+| scenario | n | att err max around liftoff r/p [°] | torque sp max before liftoff r/p/y |
+|---|---|---|---|
+| pid_hover | 3 | 1.73 ± 0.99 / 2.62 ± 0.79 | 0.0015 ± 0.0002 / 0.0041 ± 0.0010 / 0.0001 ± 0.0001 |
+| indi_hover | 3 | 1.82 ± 0.56 / 2.49 ± 0.29 | 0.0012 ± 0.0004 / 0.0007 ± 0.0002 / 0.0015 ± 0.0001 |
+| switch_0101 | 3 | 1.96 ± 1.00 / 2.45 ± 0.71 | 0.0039 ± 0.0028 / 0.0024 ± 0.0007 / 0.0001 ± 0.0001 |
+| pid_doublet | 3 | 3.59 ± 0.40 / 3.16 ± 0.51 | 0.0047 ± 0.0017 / 0.0035 ± 0.0009 / 0.0003 ± 0.0002 |
+| indi_doublet | 3 | 2.27 ± 0.78 / 2.34 ± 1.49 | 0.0009 ± 0.0003 / 0.0010 ± 0.0002 / 0.0016 ± 0.0001 |
+| pid_yaw_doublet | 3 | 2.74 ± 0.96 / 2.71 ± 0.20 | 0.0045 ± 0.0024 / 0.0021 ± 0.0006 / 0.0002 ± 0.0002 |
+| indi_yaw_doublet | 3 | 2.87 ± 0.80 / 3.27 ± 0.71 | 0.0008 ± 0.0003 / 0.0010 ± 0.0004 / 0.0016 ± 0.0001 |
+
+## Mode switches in flight (switch_0101)
+
+| switch | to | n | att err max 2 s after r/p/y [°] | att err RMS 2 s before r/p/y [°] | motor jump max |
+|---|---|---|---|---|---|
+| 1 | INDI | 3 | 0.13 ± 0.03 / 0.12 ± 0.08 / 0.10 ± 0.06 | 0.05 ± 0.02 / 0.08 ± 0.03 / 0.04 ± 0.02 | 0.0013 ± 0.0003 |
+| 2 | PID | 3 | 0.13 ± 0.03 / 0.18 ± 0.04 / 0.14 ± 0.08 | 0.10 ± 0.02 / 0.07 ± 0.02 / 0.05 ± 0.03 | 0.0011 ± 0.0005 |
+| 3 | INDI | 3 | 0.12 ± 0.01 / 0.13 ± 0.03 / 0.05 ± 0.02 | 0.09 ± 0.03 / 0.07 ± 0.02 / 0.04 ± 0.01 | 0.0013 ± 0.0005 |
+
+| segment | att RMS r/p/y [°] | motor diff RMS |
+|---|---|---|
+| pid0 | 0.07 ± 0.01 / 0.08 ± 0.02 / 0.05 ± 0.00 | 0.0002 ± 0.0000 |
+| indi0 | 0.08 ± 0.01 / 0.07 ± 0.01 / 0.03 ± 0.01 | 0.0004 ± 0.0000 |
+| pid1 | 0.06 ± 0.01 / 0.06 ± 0.01 / 0.05 ± 0.02 | 0.0002 ± 0.0000 |
+| indi1 | 0.09 ± 0.03 / 0.06 ± 0.01 / 0.02 ± 0.01 | 0.0004 ± 0.0000 |
+
+## Doublets: step response and rate tracking
+
+| scenario | n | rise 10-90 [s] | overshoot max [%] | rate lag r/p/y [ms] | rate gain r/p/y |
+|---|---|---|---|---|---|
+| pid_doublet | 3 | 0.48 ± 0.00 | 0.2 ± 0.1 | 44 ± 0 / 48 ± 0 / – | 1.00 ± 0.00 / 1.04 ± 0.01 / – |
+| indi_doublet | 3 | 0.52 ± 0.03 | 3.2 ± 5.3 | 55 ± 2 / 50 ± 8 / – | 0.97 ± 0.01 / 1.01 ± 0.02 / – |
+| pid_yaw_doublet | 3 | 0.40 ± 0.00 | 37.8 ± 0.3 | 43 ± 9 / 49 ± 2 / 156 ± 0 | 0.95 ± 0.14 / 1.04 ± 0.01 / 0.71 ± 0.01 |
+| indi_yaw_doublet | 3 | 0.62 ± 0.01 | 0.0 ± 0.0 | 55 ± 2 / 55 ± 2 / 155 ± 2 | 1.02 ± 0.01 / 1.02 ± 0.01 / 0.67 ± 0.00 |
+
+## Actuator delay and effectiveness fit (raw gyro, measure_delay.py)
+
+| scenario | n | transport delay d [samples] | tau_up [ms] | roll/pitch scale | yaw drag scale | yaw I_r [1e-6 kg m²] | yaw residual |
+|---|---|---|---|---|---|---|---|
+| pid_doublet | 3 | 0.0 ± 0.0 | 16.0 ± 0.0 | 0.98 ± 0.04 | 0.97 ± 0.03 | 14.14 ± 4.84 | 1.00 ± 0.00 |
+| indi_doublet | 3 | 0.0 ± 0.0 | 16.8 ± 1.4 | 1.05 ± 0.02 | 1.13 ± 0.11 | 5.53 ± 0.26 | 0.99 ± 0.00 |
+| pid_yaw_doublet | 3 | 0.0 ± 0.0 | 14.3 ± 1.4 | 0.88 ± 0.08 | 0.98 ± 0.00 | 5.60 ± 0.10 | 0.04 ± 0.00 |
+| indi_yaw_doublet | 3 | 0.0 ± 0.0 | 17.7 ± 3.8 | 1.03 ± 0.03 | 1.01 ± 0.01 | 3.65 ± 0.18 | 0.04 ± 0.00 |
+

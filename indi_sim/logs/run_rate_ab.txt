@@ -1,0 +1,99 @@
+[18:25:04] starting SITL (headless, world default)
+[18:25:18] connected, waiting for position estimate
+[18:25:18] MC_RATE_MODE = 0 (PID)
+[18:25:20] armed
+[18:25:20] takeoff to 1.5 m
+[18:25:33] at 1.45 m
+[18:25:36] rate doublets +-45.0 deg/s roll, 0.3 s steps, at 1.50 m, hover thrust 0.729
+[18:25:46] hold
+[18:25:49] landing
+[18:25:56] disarmed
+[18:25:58] ULog: /home/luongduy/INDI_drone/indi_sim/logs/rab_r1_pid_rate_doublet_20261020_182558.ulg
+[18:25:59] starting SITL (headless, world default)
+[18:26:12] connected, waiting for position estimate
+[18:26:13] MC_RATE_MODE = 1 (INDI)
+[18:26:15] armed
+[18:26:15] takeoff to 1.5 m
+[18:26:27] at 1.44 m
+[18:26:30] rate doublets +-45.0 deg/s roll, 0.3 s steps, at 1.50 m, hover thrust 0.729
+[18:26:40] hold
+[18:26:43] landing
+[18:26:50] disarmed
+[18:26:52] ULog: /home/luongduy/INDI_drone/indi_sim/logs/rab_r1_indi_k20_rate_doublet_20261020_182652.ulg
+[18:26:53] starting SITL (headless, world default)
+[18:27:07] connected, waiting for position estimate
+[18:27:08] MC_RATE_MODE = 1 (INDI)
+[18:27:10] armed
+[18:27:10] takeoff to 1.5 m
+[18:27:22] at 1.46 m
+[18:27:25] rate doublets +-45.0 deg/s roll, 0.3 s steps, at 1.53 m, hover thrust 0.729
+[18:27:35] hold
+[18:27:38] landing
+[18:27:44] disarmed
+[18:27:46] ULog: /home/luongduy/INDI_drone/indi_sim/logs/rab_r1_indi_k25_rate_doublet_20261020_182746.ulg
+[18:27:47] starting SITL (headless, world default)
+[18:28:01] connected, waiting for position estimate
+[18:28:02] MC_RATE_MODE = 0 (PID)
+[18:28:04] armed
+[18:28:04] takeoff to 1.5 m
+[18:28:16] at 1.43 m
+[18:28:19] rate doublets +-45.0 deg/s roll, 0.3 s steps, at 1.46 m, hover thrust 0.729
+[18:28:29] hold
+[18:28:32] landing
+[18:28:39] disarmed
+[18:28:41] ULog: /home/luongduy/INDI_drone/indi_sim/logs/rab_r2_pid_rate_doublet_20261020_182841.ulg
+[18:28:42] starting SITL (headless, world default)
+[18:28:56] connected, waiting for position estimate
+[18:28:57] MC_RATE_MODE = 1 (INDI)
+[18:28:59] armed
+[18:28:59] takeoff to 1.5 m
+[18:29:11] at 1.43 m
+[18:29:14] rate doublets +-45.0 deg/s roll, 0.3 s steps, at 1.48 m, hover thrust 0.729
+[18:29:24] hold
+[18:29:27] landing
+[18:29:34] disarmed
+[18:29:36] ULog: /home/luongduy/INDI_drone/indi_sim/logs/rab_r2_indi_k20_rate_doublet_20261020_182936.ulg
+[18:29:37] starting SITL (headless, world default)
+[18:29:51] connected, waiting for position estimate
+[18:29:52] MC_RATE_MODE = 1 (INDI)
+[18:29:54] armed
+[18:29:54] takeoff to 1.5 m
+[18:30:06] at 1.45 m
+[18:30:09] rate doublets +-45.0 deg/s roll, 0.3 s steps, at 1.49 m, hover thrust 0.729
+[18:30:19] hold
+[18:30:22] landing
+[18:30:29] disarmed
+[18:30:31] ULog: /home/luongduy/INDI_drone/indi_sim/logs/rab_r2_indi_k25_rate_doublet_20261020_183031.ulg
+[18:30:32] starting SITL (headless, world default)
+[18:30:46] connected, waiting for position estimate
+[18:30:46] MC_RATE_MODE = 0 (PID)
+[18:30:48] armed
+[18:30:48] takeoff to 1.5 m
+[18:31:01] at 1.45 m
+[18:31:04] rate doublets +-45.0 deg/s roll, 0.3 s steps, at 1.48 m, hover thrust 0.729
+[18:31:14] hold
+[18:31:17] landing
+[18:31:23] disarmed
+[18:31:25] ULog: /home/luongduy/INDI_drone/indi_sim/logs/rab_r3_pid_rate_doublet_20261020_183125.ulg
+[18:31:27] starting SITL (headless, world default)
+[18:31:41] connected, waiting for position estimate
+[18:31:41] MC_RATE_MODE = 1 (INDI)
+[18:31:43] armed
+[18:31:43] takeoff to 1.5 m
+[18:31:56] at 1.43 m
+[18:31:59] rate doublets +-45.0 deg/s roll, 0.3 s steps, at 1.49 m, hover thrust 0.729
+[18:32:09] hold
+[18:32:12] landing
+[18:32:18] disarmed
+[18:32:20] ULog: /home/luongduy/INDI_drone/indi_sim/logs/rab_r3_indi_k20_rate_doublet_20261020_183220.ulg
+[18:32:21] starting SITL (headless, world default)
+[18:32:35] connected, waiting for position estimate
+[18:32:36] MC_RATE_MODE = 1 (INDI)
+[18:32:38] armed
+[18:32:38] takeoff to 1.5 m
+[18:32:51] at 1.44 m
+[18:32:54] rate doublets +-45.0 deg/s roll, 0.3 s steps, at 1.48 m, hover thrust 0.729
+[18:33:04] hold
+[18:33:07] landing
+[18:33:13] disarmed
+[18:33:15] ULog: /home/luongduy/INDI_drone/indi_sim/logs/rab_r3_indi_k25_rate_doublet_20261020_183315.ulg
