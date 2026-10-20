@@ -91,6 +91,22 @@ SETUP = {  # program -> (world, model)
 }
 
 
+async def hold_heading(drone):
+    """Reposition (DO_REPOSITION) to the current horizontal position, takeoff altitude and current heading.
+
+    In Hold the navigator triplet yaw is NaN, FlightTaskAuto then sets the yaw setpoint from MPC_YAW_MODE
+    (towards the waypoint, _set_heading_from_mode): it follows the heading after takeoff and points to the
+    waypoint again whenever a disturbance pushes the vehicle out of the acceptance radius. A finite triplet
+    yaw keeps the yaw setpoint fixed for the whole program.
+    """
+    pos = await anext(drone.telemetry.position())
+    home = await anext(drone.telemetry.home())
+    heading = (await anext(drone.telemetry.heading())).heading_deg
+    alt = home.absolute_altitude_m + (await drone.action.get_takeoff_altitude())
+    await drone.action.goto_location(pos.latitude_deg, pos.longitude_deg, alt, heading)
+    log(f"hold heading {heading:.1f} deg")
+
+
 async def run(args):
     world, model = SETUP.get(args.program, ("default", "x500"))
     params = {"MC_RATE_MODE": args.mode}
@@ -108,7 +124,7 @@ async def run(args):
     try:
         await set_rate_mode(drone, args.mode)
         await takeoff(flight, args.altitude)
-        # the yaw setpoint follows the heading until ~13 s after liftoff (takeoff -> hold), wait for the lock
+        await hold_heading(drone)
         await flight.wait(8.0)
         for label, kwargs, gap in DISTURBANCES[args.program]():
             log(f"disturbance {label}")
