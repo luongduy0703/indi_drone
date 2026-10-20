@@ -1,0 +1,14 @@
+# Flight logs (ULog, ~10 MB each) and console output
+logs/**/*.ulg
+logs/*.log
+logs/aborted/
+
+# Build output
+gz/plugins/build/
+__pycache__/
+*.pyc
+
+# Large / generated binaries
+*.so
+*.bag
+*.mp4
