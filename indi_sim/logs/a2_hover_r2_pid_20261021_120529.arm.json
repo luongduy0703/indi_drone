@@ -1,0 +1,11 @@
+[
+ {
+  "t_sim": 27.832,
+  "event": "hover",
+  "altitude": 1.253
+ },
+ {
+  "t_sim": 47.836,
+  "event": "land"
+ }
+]
