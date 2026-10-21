@@ -12,7 +12,7 @@ Steps:
   2. a box collision on every arm link without one (bounding box of its visual mesh), the finger boxes of the
      original are kept. Masses and inertias are not touched.
   3. URDF -> SDF with `gz sdf -p` (fixed joints lumped, mimic tags dropped: gz_ros2_control drives the mimic
-     joints like in the original Fortress setup).
+     joints like in the original Fortress setup). A contact sensor on every arm collision, all on one topic.
   4. model.sdf: x500_base (merge include, unchanged), mounting bracket, arm links posed relative to the
      arm_mount frame, the 4 x500 motor plugins with the configured motorConstant, gz_ros2_control.
   5. arm_x500.urdf (for robot_state_publisher / gz_ros2_control, meshes as file://), mass / CoM / inertia
@@ -35,6 +35,7 @@ HERE = Path(__file__).resolve().parent
 INDI_SIM = HERE.parents[1]
 PX4 = Path.home() / "INDI_drone" / "PX4-Autopilot"
 GZ_MODELS = PX4 / "Tools" / "simulation" / "gz" / "models"  # x500 / x500_base originals (read only)
+CONTACT_TOPIC = "/x500_arm/arm_contacts"  # read by contact_monitor.py
 OUT_DIR = INDI_SIM / "gz" / "models" / "x500_arm"  # generated, not in git (PX4_GZ_MODELS=indi_sim/gz/models)
 G = 9.80665
 
@@ -291,6 +292,17 @@ def main():
         ax = j.find("axis")
         if ax is not None and ax.find("mimic") is not None:
             ax.remove(ax.find("mimic"))
+    # contact sensors: one per arm collision (after the fixed joint lumping), all on one topic
+    n_sensors = 0
+    for l in arm_sdf.findall("link"):
+        for c in l.findall("collision"):
+            sen = ET.SubElement(l, "sensor", name=f"{c.get('name')}_contact", type="contact")
+            con = ET.SubElement(sen, "contact")
+            ET.SubElement(con, "collision").text = c.get("name")
+            ET.SubElement(con, "topic").text = CONTACT_TOPIC  # sensor/topic is ignored for contact sensors
+            ET.SubElement(sen, "always_on").text = "true"
+            ET.SubElement(sen, "update_rate").text = "250"
+            n_sensors += 1
 
     # 4. model.sdf
     sdf = ET.Element("sdf", version="1.9")
