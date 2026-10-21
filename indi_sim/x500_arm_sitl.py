@@ -3,7 +3,8 @@
 
 Source env/harmonic.sh first (gz_ros2_control overlay, ROS_DOMAIN_ID, GZ_PARTITION).
     python3 x500_arm_sitl.py hover --mode 1          # start, hover 1.5 m above the floor (1.33 m above the
-                                                     # stand, scenarios.py hover --attach), stop
+                                                     # stand, x500_arm_flight.py hover), stop
+    python3 x500_arm_sitl.py sweep --mode 1          # same, arm home -> extended -> home while hovering
     python3 x500_arm_sitl.py start [--gui]           # start only, stop with: python3 x500_arm_sitl.py stop
 """
 
@@ -93,9 +94,10 @@ def start(gui=False, params=None, stand=True):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("action", choices=["start", "stop", "hover"])
+    ap.add_argument("action", choices=["start", "stop", "hover", "sweep"])
     ap.add_argument("--mode", type=int, default=0, choices=[0, 1])
-    ap.add_argument("--altitude", type=float, default=1.5, help="hover height above the floor [m] (indoor: <= 1.5)")
+    ap.add_argument("--altitude", type=float, default=1.3,
+                    help="hover height above the floor [m]; indoor limit 1.5, 0.2 m kept for the height estimate error")
     ap.add_argument("--hover-time", type=float, default=20.0)
     ap.add_argument("--gui", action="store_true")
     ap.add_argument("--tag")
@@ -109,9 +111,9 @@ def main():
     if args.action == "start":
         return
     try:
-        code = subprocess.run([sys.executable, "scenarios.py", "hover", "--attach", "--mode", str(args.mode),
+        code = subprocess.run([sys.executable, "x500_arm_flight.py", args.action, "--mode", str(args.mode),
                                "--altitude", f"{args.altitude - STAND_HEIGHT:.3f}", "--hover-time", str(args.hover_time),
-                               "--tag", args.tag or f"x500_arm_hover_{'indi' if args.mode else 'pid'}"],
+                               "--tag", args.tag or f"x500_arm_{args.action}_{'indi' if args.mode else 'pid'}"],
                               cwd=sitl.SIM_DIR).returncode
     finally:
         stop()

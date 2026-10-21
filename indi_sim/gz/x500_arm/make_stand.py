@@ -9,10 +9,11 @@ Design: one trough per skid (flat pad + outer side wall + end walls), nothing in
     pad of the same side; the arm must stay above the pad top until the offset is small enough for the arm to
     fit inside the pad inner edge. That sets the minimum wall angle.
   - wall height: below the propeller plane with the drone seated (prop clearance); it sets the capture width.
-Writes gz/models/arm_stand/model.sdf, gz/worlds/indi_arm_stand.sdf (copy of PX4 default.sdf + the stand) and
+Writes gz/models/arm_stand/model.sdf (+ design.md / design.json), gz/worlds/indi_arm_stand.sdf (copy of PX4 default.sdf + the stand) and
 prints the design numbers (also in gz/models/arm_stand/design.md).
 """
 
+import json
 import math
 import xml.etree.ElementTree as ET
 from pathlib import Path
@@ -191,6 +192,10 @@ def main():
     ]
     text = "\n".join(lines) + "\n"
     (MODEL_DIR / "design.md").write_text(text)
+    keys = ("pad_height", "wall_height", "capture_x", "capture_y", "side_angle", "end_angle", "pad_inner_y",
+            "wall_foot_y", "offset_free", "y_out", "x_len")
+    (MODEL_DIR / "design.json").write_text(json.dumps(
+        {"world": WORLD_NAME, "pose": cfg["stand"]["pose"], **{k: round(float(d[k]), 5) for k in keys}}, indent=1) + "\n")
     print(text)
 
 

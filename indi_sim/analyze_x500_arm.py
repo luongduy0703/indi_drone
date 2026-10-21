@@ -3,7 +3,7 @@
 
     python3 analyze_x500_arm.py logs/a_x500_arm_hover_r*_pid_*.ulg logs/a_x500_arm_hover_r*_indi_*.ulg
 
-Hover window: from 2 s after reaching --altitude - 0.05 m to 1 s before the landing descent. Takeoff: liftoff (ground truth)
+Hover window: from 2 s after reaching the median hover altitude - 0.03 m to 1 s before the landing descent. Takeoff: liftoff (ground truth)
 to the hover window. Landing: ground truth position at the end of the log (on the test stand: z within 1 cm of
 the spawn height).
 """
@@ -21,8 +21,9 @@ SPAWN_Z = -0.157  # ground truth z of the model on the test stand (NED, base_lin
 
 def metrics(path, target):
     d = af.load(path)
-    t_reach = d["t_pos"][np.flatnonzero(d["alt"] > target - 0.05)[0]]
     hw = af.hover_window(d)
+    hover_alt = np.median(d["alt"][af.window_mask(d["t_pos"], hw)])  # PX4 holds a bit below the takeoff altitude
+    t_reach = d["t_pos"][np.flatnonzero(d["alt"] > hover_alt - 0.03)[0]]
     win = (t_reach + 2.0, hw[1])
     m = {}
     mot = d["motors"][:, af.window_mask(d["t_mot"], win)]
@@ -37,6 +38,7 @@ def metrics(path, target):
     m["xy_dev_max"] = float(np.hypot(*(xy - xy.mean(1, keepdims=True))).max())
     alt_gt = -(d["pos_gt"][2, gw] - d["pos_gt"][2, 0])
     m["alt_err_rms"] = float(np.sqrt(np.mean((alt_gt - target) ** 2)))
+    m["alt_gt_mean"] = float(alt_gt.mean())
     m["land_xy"] = float(np.hypot(*d["pos_gt"][:2, -1]))
     m["on_stand"] = bool(abs(d["pos_gt"][2, -1] - SPAWN_Z) < 0.01)
     if d["has_indi"]:
@@ -52,7 +54,8 @@ ROWS = [("u_hover", "hover motor command u", "{:.3f}"), ("att_rms_rp", "attitude
         ("att_max_rp", "attitude error max roll/pitch [deg]", "{:.2f}"),
         ("takeoff_tilt_max", "max tilt during takeoff [deg]", "{:.2f}"),
         ("xy_dev_max", "max xy deviation in hover [m]", "{:.3f}"),
-        ("alt_err_rms", "altitude error RMS (ground truth) [m]", "{:.3f}"),
+        ("alt_err_rms", "altitude error RMS (ground truth, to --altitude) [m]", "{:.3f}"),
+        ("alt_gt_mean", "mean hover altitude above the takeoff point (ground truth) [m]", "{:.3f}"),
         ("land_xy", "landing xy offset from the stand centre [m]", "{:.3f}"),
         ("delta_limited", "delta_limited samples, takeoff + hover", "{:.0f}"),
         ("delta_limited_land", "delta_limited samples, descent + touchdown", "{:.0f}"), ("fault", "INDI fault", "{:.0f}")]
