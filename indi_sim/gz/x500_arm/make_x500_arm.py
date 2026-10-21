@@ -368,7 +368,7 @@ def report(cfg, fk, mount_t, R_m, m_br, br_c, Ib, body_bottom, added, out):
              f"x500 alone: {m_x5:.3f} kg, J diag {np.round(np.diag(I_x5), 5).tolist()} kg m^2 "
              "(rotor inertia averaged over the blade angle).\n",
              "| pose | arm CoM in body frame [m] | arm CoM lateral offset from J1 axis [cm] | total mass [kg] | "
-             "total CoM [m] | Jxx | Jyy | Jzz | Jxy / Jxz / Jyz | static torque about total CoM r / p [N m] |",
+             "total CoM [m] | Jxx | Jyy | Jzz | Jxy / Jxz / Jyz | static arm torque about the rotor centre r / p [N m] |",
              "|---|---|---|---|---|---|---|---|---|---|"]
     j1_body = mount_t + R_m @ fk.joint_point("Revolute_Joint_1")
     results = {}
@@ -379,8 +379,7 @@ def report(cfg, fk, mount_t, R_m, m_br, br_c, Ib, body_bottom, added, out):
         allb = x5 + [(m_br, br_c, Ib)] + arm
         m, c, I = composite(allb)
         off = np.hypot(*(c_a - j1_body)[:2]) * 100
-        # static torque of the arm weight about the total CoM is zero by definition; the relevant number is
-        # the torque about the x500 CoM line (thrust centre): m_arm g * lateral offset of the arm CoM
+        # torque of the arm weight about the x500 CoM / rotor centre (the total CoM has none by definition)
         tq = m_a * G * (c_a[:2] - c_x5[:2])
         lines.append(f"| {label} | {np.round(c_a, 4).tolist()} | {off:.2f} | {m:.4f} | {np.round(c, 4).tolist()} | "
                      f"{I[0, 0]:.5f} | {I[1, 1]:.5f} | {I[2, 2]:.5f} | {I[0, 1]:.1e} / {I[0, 2]:.1e} / {I[1, 2]:.1e} | "
