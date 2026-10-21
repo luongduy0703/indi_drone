@@ -2,12 +2,14 @@
 """PX4 SITL with x500_arm (airframe 4022): Gazebo + test stand, ROS 2 side (launch/x500_arm_ros.launch.py), PX4.
 
 Source env/harmonic.sh first (gz_ros2_control overlay, ROS_DOMAIN_ID, GZ_PARTITION).
-    python3 x500_arm_sitl.py hover --mode 1          # start, hover 1.5 m (scenarios.py hover --attach), stop
+    python3 x500_arm_sitl.py hover --mode 1          # start, hover 1.5 m above the floor (1.33 m above the
+                                                     # stand, scenarios.py hover --attach), stop
     python3 x500_arm_sitl.py start [--gui]           # start only, stop with: python3 x500_arm_sitl.py stop
 """
 
 import argparse
 import os
+import signal
 import subprocess
 import sys
 import time
@@ -20,6 +22,7 @@ ROS_LAUNCH = sitl.SIM_DIR / "launch" / "x500_arm_ros.launch.py"
 OVERLAY_PLUGINS = sitl.SIM_DIR.parent / "gz_harmonic_ws" / "install" / "gz_ros2_control" / "lib"
 # stand top 0.17 m, x500 skid bottom 0.013 m above the model origin: the drone starts on the stand
 SPAWN_POSE = "0,0,0.159,0,0,0"
+STAND_HEIGHT = 0.17  # takeoff altitude (PX4 relative altitude 0) is the stand top, --altitude is above the floor
 
 
 def env():
@@ -30,9 +33,19 @@ def env():
     return e
 
 
+ROS_PGID = sitl.LOG_DIR / "ros_launch.pgid"
+
+
 def stop():
-    subprocess.run(["pkill", "-f", "[x]500_arm_ros.launch.py"], check=False)
-    subprocess.run(["pkill", "-f", "[r]obot_state_publisher.*arm_x500|[p]arameter_bridge /clock"], check=False)
+    # the ROS side runs in its own process group (ros2 launch + robot_state_publisher, bridge, spawners)
+    try:
+        pgid = int(ROS_PGID.read_text())
+        for sig in (signal.SIGINT, signal.SIGKILL):
+            os.killpg(pgid, sig)
+            time.sleep(2.0)
+    except (FileNotFoundError, ValueError, ProcessLookupError):
+        pass
+    ROS_PGID.unlink(missing_ok=True)
     sitl.stop_sitl()
 
 
@@ -59,8 +72,10 @@ def start(gui=False, params=None, stand=True):
         subprocess.Popen(["gz", "sim", "-g"], env=e, stdout=subprocess.DEVNULL, stderr=subprocess.STDOUT,
                          start_new_session=True)
     # ROS side first: the gz_ros2_control plugin waits for robot_state_publisher when PX4 spawns the model
-    subprocess.Popen(["ros2", "launch", str(ROS_LAUNCH)], env=e, stdout=open(sitl.LOG_DIR / "ros_console.log", "w"),
-                     stderr=subprocess.STDOUT, start_new_session=True)
+    ros = subprocess.Popen(["ros2", "launch", str(ROS_LAUNCH)], env=e,
+                           stdout=open(sitl.LOG_DIR / "ros_console.log", "w"), stderr=subprocess.STDOUT,
+                           start_new_session=True)
+    ROS_PGID.write_text(str(ros.pid))
     px4_env = {**e, "PX4_SYS_AUTOSTART": "4022", "PX4_SIM_MODEL": "gz_x500_arm", "PX4_GZ_WORLD": "default",
                "PX4_GZ_MODELS": str(sitl.PX4_GZ / "models"), "PX4_GZ_MODEL_POSE": SPAWN_POSE if stand else "0,0,0"}
     return sitl.start_sitl(world="default", gui=gui, params=params, extra_env=px4_env, keep_running=True)
@@ -70,7 +85,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("action", choices=["start", "stop", "hover"])
     ap.add_argument("--mode", type=int, default=0, choices=[0, 1])
-    ap.add_argument("--altitude", type=float, default=1.5)
+    ap.add_argument("--altitude", type=float, default=1.5, help="hover height above the floor [m] (indoor: <= 1.5)")
     ap.add_argument("--hover-time", type=float, default=20.0)
     ap.add_argument("--gui", action="store_true")
     ap.add_argument("--tag")
@@ -85,7 +100,7 @@ def main():
         return
     try:
         code = subprocess.run([sys.executable, "scenarios.py", "hover", "--attach", "--mode", str(args.mode),
-                               "--altitude", str(args.altitude), "--hover-time", str(args.hover_time),
+                               "--altitude", f"{args.altitude - STAND_HEIGHT:.3f}", "--hover-time", str(args.hover_time),
                                "--tag", args.tag or f"x500_arm_hover_{'indi' if args.mode else 'pid'}"],
                               cwd=sitl.SIM_DIR).returncode
     finally:
