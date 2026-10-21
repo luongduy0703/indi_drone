@@ -26,7 +26,7 @@ def main():
     ap.add_argument("--out", default=str(gen.INDI_SIM / "results" / "phase6a_x500_arm_geometry.png"))
     args = ap.parse_args()
     cfg = yaml.safe_load(open(gen.INDI_SIM / "config" / "x500_arm.yaml"))
-    model = gen.GZ_MODELS / "x500_arm"
+    model = gen.OUT_DIR
     root = ET.parse(model / "arm_x500.urdf").getroot()
     fk = gen.ArmFK(root, model / "meshes", cfg["arm"]["base_link_name"])
     sdf = ET.parse(model / "model.sdf").getroot()

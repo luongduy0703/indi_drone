@@ -16,7 +16,8 @@ import time
 
 import sitl
 
-MODEL_DIR = sitl.PX4_GZ / "models" / "x500_arm"
+MODEL_DIR = sitl.GZ_DIR / "models" / "x500_arm"  # generated (gz/x500_arm/make_x500_arm.py), not in git
+GENERATOR = sitl.GZ_DIR / "x500_arm" / "make_x500_arm.py"
 STAND = sitl.GZ_DIR / "x500_arm" / "test_stand.sdf"
 ROS_LAUNCH = sitl.SIM_DIR / "launch" / "x500_arm_ros.launch.py"
 OVERLAY_PLUGINS = sitl.SIM_DIR.parent / "gz_harmonic_ws" / "install" / "gz_ros2_control" / "lib"
@@ -49,8 +50,17 @@ def stop():
     sitl.stop_sitl()
 
 
+def generate_if_needed():
+    sources = [GENERATOR, sitl.SIM_DIR / "config" / "x500_arm.yaml", *GENERATOR.parent.glob("*.xacro"),
+               GENERATOR.parent / "controllers.yaml"]
+    sdf = MODEL_DIR / "model.sdf"
+    if not sdf.exists() or sdf.stat().st_mtime < max(f.stat().st_mtime for f in sources):
+        subprocess.run([sys.executable, str(GENERATOR)], check=True, stdout=subprocess.DEVNULL)
+
+
 def start(gui=False, params=None, stand=True):
     stop()
+    generate_if_needed()
     e = env()
     world = sitl.WORLDS["default"]
     sitl.LOG_DIR.mkdir(parents=True, exist_ok=True)
@@ -77,7 +87,7 @@ def start(gui=False, params=None, stand=True):
                            start_new_session=True)
     ROS_PGID.write_text(str(ros.pid))
     px4_env = {**e, "PX4_SYS_AUTOSTART": "4022", "PX4_SIM_MODEL": "gz_x500_arm", "PX4_GZ_WORLD": "default",
-               "PX4_GZ_MODELS": str(sitl.PX4_GZ / "models"), "PX4_GZ_MODEL_POSE": SPAWN_POSE if stand else "0,0,0"}
+               "PX4_GZ_MODELS": str(MODEL_DIR.parent), "PX4_GZ_MODEL_POSE": SPAWN_POSE if stand else "0,0,0"}
     return sitl.start_sitl(world="default", gui=gui, params=params, extra_env=px4_env, keep_running=True)
 
 

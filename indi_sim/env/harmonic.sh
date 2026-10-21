@@ -24,3 +24,6 @@ export GZ_IP=127.0.0.1
 
 # gz_ros2_control system plugin (overlay) for x500_arm; PX4's gz_env.sh appends its own paths to these
 export GZ_SIM_SYSTEM_PLUGIN_PATH="$HOME/INDI_drone/gz_harmonic_ws/install/gz_ros2_control/lib${GZ_SIM_SYSTEM_PLUGIN_PATH:+:$GZ_SIM_SYSTEM_PLUGIN_PATH}"
+# models for manual runs (x500_arm_sitl.py sets its own): indi_sim copies (x500_arm, generated) and PX4 originals
+# (x500_base). PX4 spawns from $PX4_GZ_MODELS only if Gazebo is already running (px4-rc.gzsim), see README.
+export GZ_SIM_RESOURCE_PATH="$HOME/INDI_drone/indi_sim/gz/models:$HOME/INDI_drone/PX4-Autopilot/Tools/simulation/gz/models${GZ_SIM_RESOURCE_PATH:+:$GZ_SIM_RESOURCE_PATH}"

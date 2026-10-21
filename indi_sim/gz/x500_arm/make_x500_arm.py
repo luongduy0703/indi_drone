@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
 """Generate the x500_arm Gazebo model: x500 + assarm hanging under the body (copies, originals untouched).
 
-    python3 gz/x500_arm/make_x500_arm.py [--config config/x500_arm.yaml] [--out <PX4>/Tools/simulation/gz/models/x500_arm]
+    python3 gz/x500_arm/make_x500_arm.py [--config config/x500_arm.yaml] [--out gz/models/x500_arm]
+
+The output (model, URDF, meshes copied from the arm project) is generated, not in git; PX4 spawns it with
+PX4_GZ_MODELS=indi_sim/gz/models (used by px4-rc.gzsim when Gazebo is already running).
 
 Steps:
   1. xacro of the original assarm.xacro + the drone ros2_control copy (assarm_x500.*.xacro), home pose as
@@ -31,7 +34,8 @@ import yaml
 HERE = Path(__file__).resolve().parent
 INDI_SIM = HERE.parents[1]
 PX4 = Path.home() / "INDI_drone" / "PX4-Autopilot"
-GZ_MODELS = PX4 / "Tools" / "simulation" / "gz" / "models"
+GZ_MODELS = PX4 / "Tools" / "simulation" / "gz" / "models"  # x500 / x500_base originals (read only)
+OUT_DIR = INDI_SIM / "gz" / "models" / "x500_arm"  # generated, not in git (PX4_GZ_MODELS=indi_sim/gz/models)
 G = 9.80665
 
 
@@ -246,7 +250,7 @@ def motor_plugins(motor_constant):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--config", default=str(INDI_SIM / "config" / "x500_arm.yaml"))
-    ap.add_argument("--out", default=str(GZ_MODELS / "x500_arm"))
+    ap.add_argument("--out", default=str(OUT_DIR))
     args = ap.parse_args()
     cfg = yaml.safe_load(open(args.config))
     desc_dir = Path(os.path.expanduser(cfg["arm"]["description_dir"]))
