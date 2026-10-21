@@ -1,14 +1,16 @@
 #!/usr/bin/env python3
-"""PX4 SITL with x500_arm (airframe 4022): Gazebo + test stand, ROS 2 side (launch/x500_arm_ros.launch.py), PX4.
+"""PX4 SITL with x500_arm (airframe 4022): Gazebo + stand, ROS 2 side (launch/x500_arm_ros.launch.py), PX4.
 
 Source env/harmonic.sh first (gz_ros2_control overlay, ROS_DOMAIN_ID, GZ_PARTITION).
-    python3 x500_arm_sitl.py hover --mode 1          # start, hover 1.5 m above the floor (1.33 m above the
-                                                     # stand, x500_arm_flight.py hover), stop
+    python3 x500_arm_sitl.py hover --mode 1          # start, hover 1.3 m above the floor (x500_arm_flight.py
+                                                     # hover, altitude relative to the stand top), stop
     python3 x500_arm_sitl.py sweep --mode 1          # same, arm home -> extended -> home while hovering
+    python3 x500_arm_sitl.py cycle --mode 1 [--land-offset 0 0.05]   # A1 takeoff / landing on the stand
     python3 x500_arm_sitl.py start [--gui]           # start only, stop with: python3 x500_arm_sitl.py stop
 """
 
 import argparse
+import json
 import os
 import signal
 import subprocess
@@ -19,13 +21,13 @@ import sitl
 
 MODEL_DIR = sitl.GZ_DIR / "models" / "x500_arm"  # generated (gz/x500_arm/make_x500_arm.py), not in git
 GENERATOR = sitl.GZ_DIR / "x500_arm" / "make_x500_arm.py"
-STAND = sitl.GZ_DIR / "x500_arm" / "test_stand.sdf"
+TEST_STAND = sitl.GZ_DIR / "x500_arm" / "test_stand.sdf"  # Part A only: two narrow rails, 0.17 m
+STAND_GENERATOR = sitl.GZ_DIR / "x500_arm" / "make_stand.py"
+STAND_DESIGN = sitl.GZ_DIR / "models" / "arm_stand" / "design.json"
+STAND_WORLD = sitl.GZ_DIR / "worlds" / "indi_arm_stand.sdf"
 ROS_LAUNCH = sitl.SIM_DIR / "launch" / "x500_arm_ros.launch.py"
 OVERLAY_PLUGINS = sitl.SIM_DIR.parent / "gz_harmonic_ws" / "install" / "gz_ros2_control" / "lib"
-# stand top 0.17 m, x500 skid bottom 0.013 m above the model origin: the drone starts on the stand
-SPAWN_POSE = "0,0,0.159,0,0,0"
-STAND_HEIGHT = 0.17  # takeoff altitude (PX4 relative altitude 0) is the stand top, --altitude is above the floor
-
+SKID_BOTTOM = 0.013  # x500 skid bottom above the model origin
 
 def env():
     if os.environ.get("INDI_ENV") != "harmonic":
@@ -59,25 +61,40 @@ def generate_if_needed():
         subprocess.run([sys.executable, str(GENERATOR)], check=True, stdout=subprocess.DEVNULL)
 
 
-def start(gui=False, params=None, stand=True):
+def stand_setup(stand):
+    """world file, world name, spawn pose, takeoff height above the floor"""
+    if stand == "a1":
+        cfg = sitl.SIM_DIR / "config" / "arm_stand.yaml"
+        if not STAND_DESIGN.exists() or STAND_DESIGN.stat().st_mtime < max(cfg.stat().st_mtime,
+                                                                           STAND_GENERATOR.stat().st_mtime):
+            subprocess.run([sys.executable, str(STAND_GENERATOR)], check=True, stdout=subprocess.DEVNULL)
+        d = json.loads(STAND_DESIGN.read_text())
+        x, y, yaw = d["pose"]
+        return STAND_WORLD, d["world"], f"{x},{y},{d['pad_height'] - SKID_BOTTOM + 0.002},0,0,{yaw}", d["pad_height"]
+    if stand == "test":
+        return sitl.WORLDS["default"], "default", f"0,0,{0.17 - SKID_BOTTOM + 0.002},0,0,0", 0.17
+    return sitl.WORLDS["default"], "default", "0,0,0,0,0,0", 0.0
+
+
+def start(gui=False, params=None, stand="a1"):
     stop()
     generate_if_needed()
+    world, world_name, spawn_pose, _ = stand_setup(stand)
     e = env()
-    world = sitl.WORLDS["default"]
     sitl.LOG_DIR.mkdir(parents=True, exist_ok=True)
     subprocess.Popen(["gz", "sim", "--verbose=2", "-r", "-s", str(world)], env=e,
                      stdout=open(sitl.LOG_DIR / "gz_console.log", "w"), stderr=subprocess.STDOUT,
                      start_new_session=True)
     t0 = time.time()
-    while "/world/default/clock" not in subprocess.run(["gz", "topic", "-l"], env=e, capture_output=True,
+    while f"/world/{world_name}/clock" not in subprocess.run(["gz", "topic", "-l"], env=e, capture_output=True,
                                                          text=True).stdout:
         if time.time() - t0 > 30:
             raise RuntimeError("gz sim did not start, see logs/gz_console.log")
         time.sleep(0.5)
-    if stand:
+    if stand == "test":
         subprocess.run(["gz", "service", "-s", "/world/default/create", "--reqtype", "gz.msgs.EntityFactory",
                         "--reptype", "gz.msgs.Boolean", "--timeout", "5000", "--req",
-                        f'sdf_filename: "{STAND}" name: "arm_test_stand"'], env=e, check=True,
+                        f'sdf_filename: "{TEST_STAND}" name: "arm_test_stand"'], env=e, check=True,
                        capture_output=True)
     if gui:
         subprocess.Popen(["gz", "sim", "-g"], env=e, stdout=subprocess.DEVNULL, stderr=subprocess.STDOUT,
@@ -87,18 +104,22 @@ def start(gui=False, params=None, stand=True):
                            stdout=open(sitl.LOG_DIR / "ros_console.log", "w"), stderr=subprocess.STDOUT,
                            start_new_session=True)
     ROS_PGID.write_text(str(ros.pid))
-    px4_env = {**e, "PX4_SYS_AUTOSTART": "4022", "PX4_SIM_MODEL": "gz_x500_arm", "PX4_GZ_WORLD": "default",
-               "PX4_GZ_MODELS": str(MODEL_DIR.parent), "PX4_GZ_MODEL_POSE": SPAWN_POSE if stand else "0,0,0"}
-    return sitl.start_sitl(world="default", gui=gui, params=params, extra_env=px4_env, keep_running=True)
+    px4_env = {**e, "PX4_SYS_AUTOSTART": "4022", "PX4_SIM_MODEL": "gz_x500_arm", "PX4_GZ_WORLD": world_name,
+               "PX4_GZ_MODELS": str(MODEL_DIR.parent), "PX4_GZ_MODEL_POSE": spawn_pose}
+    return sitl.start_sitl(world=world_name, gui=gui, params=params, extra_env=px4_env, keep_running=True)
 
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("action", choices=["start", "stop", "hover", "sweep"])
+    ap.add_argument("action", choices=["start", "stop", "hover", "sweep", "cycle"])
+    ap.add_argument("--stand", default="a1", choices=["a1", "test", "none"],
+                    help="a1: landing stand world (default), test: Part A rails, none: on the floor")
     ap.add_argument("--mode", type=int, default=0, choices=[0, 1])
     ap.add_argument("--altitude", type=float, default=1.3,
                     help="hover height above the floor [m]; indoor limit 1.5, 0.2 m kept for the height estimate error")
     ap.add_argument("--hover-time", type=float, default=20.0)
+    ap.add_argument("--land-offset", type=float, nargs=2, default=[0.0, 0.0], metavar=("X", "Y"),
+                    help="cycle: landing setpoint offset in the stand frame [m]")
     ap.add_argument("--gui", action="store_true")
     ap.add_argument("--tag")
     ap.add_argument("--param", action="append", default=[], metavar="NAME=VALUE")
@@ -107,12 +128,14 @@ def main():
         return stop()
     params = dict(p.split("=", 1) for p in args.param)
     params.setdefault("MC_RATE_MODE", args.mode)
-    start(args.gui, params)
+    start(args.gui, params, args.stand)
     if args.action == "start":
         return
+    takeoff_height = stand_setup(args.stand)[3]  # PX4 relative altitude 0 = takeoff point
     try:
         code = subprocess.run([sys.executable, "x500_arm_flight.py", args.action, "--mode", str(args.mode),
-                               "--altitude", f"{args.altitude - STAND_HEIGHT:.3f}", "--hover-time", str(args.hover_time),
+                               "--altitude", f"{args.altitude - takeoff_height:.3f}", "--hover-time", str(args.hover_time),
+                               "--land-offset", *map(str, args.land_offset),
                                "--tag", args.tag or f"x500_arm_{args.action}_{'indi' if args.mode else 'pid'}"],
                               cwd=sitl.SIM_DIR).returncode
     finally:
