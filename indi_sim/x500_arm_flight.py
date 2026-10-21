@@ -12,20 +12,24 @@
 Arm, sequence and contact events (sim time = ULog time) go next to the ULog: logs/<tag>_<date>.arm.json.
 """
 
-import argparse
-import asyncio
-import json
-import math
 import os
-import subprocess
-import time
 
-import yaml
+# gz-msgs10 python (contact sensors) needs the pure python protobuf; must be set before any protobuf import
+os.environ["PROTOCOL_BUFFERS_PYTHON_IMPLEMENTATION"] = "python"
 
-import sitl
-from arm_client import ArmClient
-from manip_sequence import Sequencer
-from scenarios import Abort, Flight, OffboardError, connect, land, log, set_rate_mode, takeoff
+import argparse  # noqa: E402
+import asyncio  # noqa: E402
+import json  # noqa: E402
+import math  # noqa: E402
+import subprocess  # noqa: E402
+import time  # noqa: E402
+
+import yaml  # noqa: E402
+
+import sitl  # noqa: E402
+from arm_client import ArmClient  # noqa: E402
+from manip_sequence import Sequencer  # noqa: E402
+from scenarios import Abort, Flight, OffboardError, connect, land, log, set_rate_mode, takeoff  # noqa: E402
 
 try:
     from mavsdk_grpc.offboard import PositionNedYaw
@@ -60,9 +64,9 @@ def log_transitions(seq, _done=[0]):
 
 
 def takeoff_released(mode, flight):
-    """INDI: takeoff hold released (indi_status.landed_hold 0); PID: in the air"""
+    """INDI: landed hold and takeoff hold both released (indi_status, listener prints True / False); PID: in air"""
     if mode == 1:
-        return sitl.listener_value("indi_status", "landed_hold") == 0
+        return all(sitl.listener_value("indi_status", f) == "False" for f in ("landed_hold", "takeoff_hold"))
     return flight.in_air
 
 
@@ -95,7 +99,12 @@ async def cycle(flight, arm, args):
                     commit_margin=lc["commit_margin"], arm_home_tolerance=lc["arm_home_tolerance"],
                     arm_unlock_margin=lc["arm_unlock_margin"])
     tel = Telemetry(drone)
-    heading = flight.attitude[2]
+    # landing heading = heading on the stand before takeoff (same estimator heading bias as on the stand);
+    # read from the stream, flight.attitude can still be the (0, 0, 0) default right after connecting
+    async for a in drone.telemetry.attitude_euler():
+        heading = a.yaw_deg
+        break
+    log(f"heading on the stand {heading:.1f} deg (landing heading)")
     released = [False]
 
     async def poll_release():
@@ -162,7 +171,8 @@ async def cycle(flight, arm, args):
     finally:
         poller.cancel()
         tel.stop()
-    return {"sequence": seq.events, "land_offset_stand": [ox, oy], "stand_setpoint_ne": [n_off, e_off]}
+    return {"sequence": seq.events, "land_offset_stand": [ox, oy], "stand_setpoint_ne": [n_off, e_off],
+            "landing_heading_deg": round(heading, 2)}
 
 
 async def run(args):
