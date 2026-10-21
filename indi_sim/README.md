@@ -90,20 +90,30 @@ PX4 + `IndiDisturbance` + WindEffects k = 0.15), world / model gốc của PX4 k
 | `payload` | default / `gz/models/x500_payload` | 0.3 kg gắn cứng tại (+10, 0, −5) cm, hover 20 s |
 | `wind` | `gz/worlds/indi_windy.sdf` / `gz/models/x500_wind` | gió Bắc 3 m/s, giật 7 m/s (2 lần), giật ngang (3, 5) m/s, về 0 |
 | `probe_roll`, `probe_yaw`, `probe_force` | default / x500 | tăng dần biên độ xung, chọn mức lớn nhất PID còn giữ được |
+| `takeoff`, `takeoff_payload` | default / x500, x500_payload | chỉ cất cánh, hover 8 s, hạ cánh (sweep ngưỡng nhả takeoff hold) |
 
 ```bash
 python3 phase5.py pulse --mode 1                       # 1 chuyến (0 = PID, 1 = INDI), thêm --gui để xem
 python3 phase5.py manip_high --mode 0 --param MC_INDI_JXX=0.0167
-./run_phase5.sh --repeats 3                            # cả chiến dịch (a–f, xem đầu file), ~2 giờ
+./run_phase5.sh --repeats 3                            # chiến dịch đầu (p5, a–f, xem đầu file), ~2 giờ
+./run_phase5.sh --prefix p5b                           # chiến dịch p5b (DTN_MAX 1.0, yaw cố định, a–g), ~3 giờ
 ./run_phase5.sh --repeats 3 --only b                   # chỉ manipulator
+./run_phase5.sh --prefix p5b --only g                  # chỉ sweep ngưỡng nhả takeoff hold
 python3 analyze_disturbance.py logs/p5_*_r*_*.ulg      # results/phase5_summary.md, <log>_disturbance.json
 python3 plot_compare.py logs/p5_*_r*_*.ulg             # results/p5_<chương trình>_compare.png, _events.png/.csv
+python3 analyze_disturbance.py logs/p5b_*_r*_*.ulg --prefix p5b --out phase5b_summary
+python3 plot_compare.py logs/p5b_*_r*_*.ulg --prefix p5b   # results/p5b_*.png
 ```
 
 Nhiễu tay trên SITL đang chạy: `gz topic -t /indi_sim/disturbance -m gz.msgs.StringMsg -p
 'data: "type=pulse id=x tx=1.0 ty=0 tz=0 fn=0 fe=0 fd=0 duration=0.2"'` (torque body FRD [N·m], lực world NED [N];
 `type=ramp ... ramp=2 hold=3`, `type=sine ... freq=1 duration=6`, `type=clear`). Thời điểm bắt đầu / kết thúc
 (sim time = thời gian ULog) được publish trên `/indi_sim/disturbance/events` và lưu vào `logs/<ulog>.events.json`.
+
+Yaw setpoint: `phase5.py` gửi reposition (MAVSDK `goto_location`) tại vị trí hiện tại với heading hiện tại ngay
+sau khi cất cánh. Ở Hold, yaw của triplet là NaN và `FlightTaskAuto` (MPC_YAW_MODE 0) quay yaw setpoint về phía
+waypoint mỗi khi nhiễu đẩy drone ra khỏi bán kính chấp nhận; yaw cố định của triplet tắt cơ chế này. Cột
+"yaw sp moved" trong bảng vẫn kiểm tra (> 1°).
 
 Chỉ số mỗi event (`analyze_disturbance.py`, mean ± std theo các lần chạy): lệch attitude lớn nhất (setpoint vs
 thực), thời gian phục hồi về ±0.5° (step/ramp: "on" trong lúc nhiễu, "off" sau khi bỏ nhiễu), lệch vị trí lớn
@@ -125,5 +135,5 @@ tỉ lệ motor bão hòa, fault.
 | `MC_INDI_IR` | 3.6e-6 kg·m² | quán tính rotor, số hạng G2 (phản lực khi tăng/giảm tốc rotor), chiếm phần lớn hiệu suất yaw tần số cao | 0 tắt; tune bằng A/B rung yaw / doublet yaw, fit (`measure_delay.py`) nhận dạng kém |
 | `MC_INDI_WMIN`, `WMAX` | 150 / 1000 rad/s | map tuyến tính lệnh motor → tốc độ rotor | theo ESC / motor thật |
 | `MC_INDI_RPM_FB` | 0 | dùng rpm đo được (esc_status) thay mô hình motor | 0 trong SITL (gz_bridge publish tốc độ lệnh) |
-| `MC_INDI_DTN_MAX` | 0.25 | giới hạn Δτ chuẩn hóa mỗi bước so với τn_f (đã lọc) | thấp: an toàn với nhiễu đo, nhưng chậm bão hòa khi nhiễu lớn (Phase 5) |
-| `MC_INDI_TO_DZ`, `TO_VZ`, `TO_TMO` | 0.15 m, 0.3 m/s, 5 s | giữ landed hold (không tích lũy) đến khi lên 0.15 m / 0.3 m/s / timeout | TO_TMO phải dài hơn thời gian spool up trên mặt đất |
+| `MC_INDI_DTN_MAX` | 1.0 | giới hạn Δτ chuẩn hóa mỗi bước so với τn_f (đã lọc); **chặn lỗi số** (gyro / rpm glitch), không phải để định hình đáp ứng | không được hoạt động khi bay bình thường kể cả nhiễu lớn; 0.25 (default cũ) làm chậm bão hòa motor ~80 ms, xung roll 2.5 N·m 57° thay vì 32°. Định hình đáp ứng bằng KR/KP/KY |
+| `MC_INDI_TO_DZ`, `TO_VZ`, `TO_TMO` | 0.15 m, 0.3 m/s, 5 s | giữ landed hold (không tích lũy) đến khi lên 0.15 m / 0.3 m/s / timeout | TO_TMO phải dài hơn thời gian spool up trên mặt đất. Hạ xuống 0.08 m / 0.1 m/s không giảm lệch pitch lúc cất cánh với payload lệch tâm (lệch có sẵn trước liftoff) và nhả hold trước liftoff 27 ms do nhiễu vz: giữ default (PHASE5_REPORT mục 2.4) |

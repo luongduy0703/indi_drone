@@ -1,0 +1,101 @@
+[
+ {
+  "kind": "wind",
+  "id": "wind_calm",
+  "label": "wind_calm",
+  "t_us": 36564000,
+  "velocity_ned": [
+   0.0,
+   0.0,
+   0.0
+  ]
+ },
+ {
+  "kind": "wind",
+  "id": "wind_steady_3",
+  "label": "wind_steady_3",
+  "t_us": 39612000,
+  "velocity_ned": [
+   3.0,
+   0.0,
+   0.0
+  ]
+ },
+ {
+  "kind": "wind",
+  "id": "wind_gust_7a",
+  "label": "wind_gust_7a",
+  "t_us": 49612000,
+  "velocity_ned": [
+   7.0,
+   0.0,
+   0.0
+  ]
+ },
+ {
+  "kind": "wind",
+  "id": "wind_steady_3b",
+  "label": "wind_steady_3b",
+  "t_us": 51648000,
+  "velocity_ned": [
+   3.0,
+   0.0,
+   0.0
+  ]
+ },
+ {
+  "kind": "wind",
+  "id": "wind_gust_7b",
+  "label": "wind_gust_7b",
+  "t_us": 56680000,
+  "velocity_ned": [
+   7.0,
+   0.0,
+   0.0
+  ]
+ },
+ {
+  "kind": "wind",
+  "id": "wind_steady_3c",
+  "label": "wind_steady_3c",
+  "t_us": 58712000,
+  "velocity_ned": [
+   3.0,
+   0.0,
+   0.0
+  ]
+ },
+ {
+  "kind": "wind",
+  "id": "wind_gust_side",
+  "label": "wind_gust_side",
+  "t_us": 63744000,
+  "velocity_ned": [
+   3.0,
+   5.0,
+   0.0
+  ]
+ },
+ {
+  "kind": "wind",
+  "id": "wind_steady_3d",
+  "label": "wind_steady_3d",
+  "t_us": 65776000,
+  "velocity_ned": [
+   3.0,
+   0.0,
+   0.0
+  ]
+ },
+ {
+  "kind": "wind",
+  "id": "wind_calm_end",
+  "label": "wind_calm_end",
+  "t_us": 70804000,
+  "velocity_ned": [
+   0.0,
+   0.0,
+   0.0
+  ]
+ }
+]

@@ -1,0 +1,236 @@
+[
+ {
+  "kind": "start",
+  "id": "roll_pulse_1#1",
+  "t_us": 36616000,
+  "label": "roll_pulse_1",
+  "type": "pulse",
+  "torque_frd": [
+   1.0,
+   0.0,
+   0.0
+  ],
+  "force_ned": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "duration": 0.2,
+  "ramp": 0.0,
+  "hold": 0.0,
+  "freq": 0.0
+ },
+ {
+  "kind": "end",
+  "id": "roll_pulse_1#1",
+  "t_us": 36816000
+ },
+ {
+  "kind": "start",
+  "id": "roll_pulse_1.75#2",
+  "t_us": 42864000,
+  "label": "roll_pulse_1.75",
+  "type": "pulse",
+  "torque_frd": [
+   1.75,
+   0.0,
+   0.0
+  ],
+  "force_ned": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "duration": 0.2,
+  "ramp": 0.0,
+  "hold": 0.0,
+  "freq": 0.0
+ },
+ {
+  "kind": "end",
+  "id": "roll_pulse_1.75#2",
+  "t_us": 43064000
+ },
+ {
+  "kind": "start",
+  "id": "roll_pulse_2.5#3",
+  "t_us": 49116000,
+  "label": "roll_pulse_2.5",
+  "type": "pulse",
+  "torque_frd": [
+   2.5,
+   0.0,
+   0.0
+  ],
+  "force_ned": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "duration": 0.2,
+  "ramp": 0.0,
+  "hold": 0.0,
+  "freq": 0.0
+ },
+ {
+  "kind": "end",
+  "id": "roll_pulse_2.5#3",
+  "t_us": 49316000
+ },
+ {
+  "kind": "start",
+  "id": "yaw_pulse_0.2#4",
+  "t_us": 55368000,
+  "label": "yaw_pulse_0.2",
+  "type": "pulse",
+  "torque_frd": [
+   0.0,
+   0.0,
+   0.2
+  ],
+  "force_ned": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "duration": 0.2,
+  "ramp": 0.0,
+  "hold": 0.0,
+  "freq": 0.0
+ },
+ {
+  "kind": "end",
+  "id": "yaw_pulse_0.2#4",
+  "t_us": 55572000
+ },
+ {
+  "kind": "start",
+  "id": "yaw_pulse_0.4#5",
+  "t_us": 61616000,
+  "label": "yaw_pulse_0.4",
+  "type": "pulse",
+  "torque_frd": [
+   0.0,
+   0.0,
+   0.4
+  ],
+  "force_ned": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "duration": 0.2,
+  "ramp": 0.0,
+  "hold": 0.0,
+  "freq": 0.0
+ },
+ {
+  "kind": "end",
+  "id": "yaw_pulse_0.4#5",
+  "t_us": 61816000
+ },
+ {
+  "kind": "start",
+  "id": "yaw_pulse_0.6#6",
+  "t_us": 67872000,
+  "label": "yaw_pulse_0.6",
+  "type": "pulse",
+  "torque_frd": [
+   0.0,
+   0.0,
+   0.6
+  ],
+  "force_ned": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "duration": 0.2,
+  "ramp": 0.0,
+  "hold": 0.0,
+  "freq": 0.0
+ },
+ {
+  "kind": "end",
+  "id": "yaw_pulse_0.6#6",
+  "t_us": 68072000
+ },
+ {
+  "kind": "start",
+  "id": "force_n_10#7",
+  "t_us": 74112000,
+  "label": "force_n_10",
+  "type": "pulse",
+  "torque_frd": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "force_ned": [
+   10.0,
+   0.0,
+   0.0
+  ],
+  "duration": 0.2,
+  "ramp": 0.0,
+  "hold": 0.0,
+  "freq": 0.0
+ },
+ {
+  "kind": "end",
+  "id": "force_n_10#7",
+  "t_us": 74312000
+ },
+ {
+  "kind": "start",
+  "id": "force_n_20#8",
+  "t_us": 80360000,
+  "label": "force_n_20",
+  "type": "pulse",
+  "torque_frd": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "force_ned": [
+   20.0,
+   0.0,
+   0.0
+  ],
+  "duration": 0.2,
+  "ramp": 0.0,
+  "hold": 0.0,
+  "freq": 0.0
+ },
+ {
+  "kind": "end",
+  "id": "force_n_20#8",
+  "t_us": 80560000
+ },
+ {
+  "kind": "start",
+  "id": "force_n_30#9",
+  "t_us": 86604000,
+  "label": "force_n_30",
+  "type": "pulse",
+  "torque_frd": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "force_ned": [
+   30.0,
+   0.0,
+   0.0
+  ],
+  "duration": 0.2,
+  "ramp": 0.0,
+  "hold": 0.0,
+  "freq": 0.0
+ },
+ {
+  "kind": "end",
+  "id": "force_n_30#9",
+  "t_us": 86804000
+ }
+]

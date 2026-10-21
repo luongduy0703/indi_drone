@@ -1,0 +1,24 @@
+{
+ "log": "p5b_hover_r1_pid_20261021_011544",
+ "meta": {},
+ "events": [],
+ "fault": false,
+ "flight": {
+  "takeoff_att_err_max_deg": [
+   2.92,
+   1.2,
+   0.03
+  ],
+  "hold_release_after_liftoff_s": 0.212,
+  "takeoff_release_reason": "climb_rate",
+  "torque_sp_max_before_liftoff": [
+   0.0057,
+   0.0026,
+   0.0004
+  ],
+  "hover_window_s": [
+   14.08,
+   36.0
+  ]
+ }
+}

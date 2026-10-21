@@ -1,0 +1,24 @@
+{
+ "log": "p5b_hover_r3_indi_20261021_023252",
+ "meta": {},
+ "events": [],
+ "fault": false,
+ "flight": {
+  "takeoff_att_err_max_deg": [
+   2.18,
+   1.29,
+   0.02
+  ],
+  "hold_release_after_liftoff_s": 0.232,
+  "takeoff_release_reason": "climb_rate",
+  "torque_sp_max_before_liftoff": [
+   0.0013,
+   0.0026,
+   0.0017
+  ],
+  "hover_window_s": [
+   14.0,
+   35.86
+  ]
+ }
+}

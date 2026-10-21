@@ -1,0 +1,10 @@
+event,ctrl,n,att_err_max_deg_mean,att_err_max_deg_std,recovery_s_mean,recovery_s_std,recovery_missing,pos_dev_xy_m_mean,pos_dev_xy_m_std,delta_limited_mean,motor_sat_pct_mean
+roll_pulse_1,indi,3,8.005,0.023,0.941,0.056,0,0.066,0.002,0.0,0.0
+roll_pulse_1.75,indi,3,15.516,0.091,1.145,0.01,0,0.107,0.014,0.0,3.6
+roll_pulse_2.5,indi,3,38.637,0.102,3.372,0.014,0,0.464,0.014,0.0,5.65
+yaw_pulse_0.2,indi,3,1.187,0.007,0.277,0.002,0,0.061,0.003,0.0,4.18
+yaw_pulse_0.4,indi,3,9.21,0.008,1.159,0.002,0,0.063,0.009,0.0,9.07
+yaw_pulse_0.6,indi,3,24.824,0.021,1.644,0.0,0,0.043,0.012,0.0,15.48
+force_n_10,indi,3,12.642,0.093,3.215,0.104,0,0.416,0.02,0.0,0.0
+force_n_20,indi,3,23.055,0.093,3.483,0.055,0,0.898,0.023,0.0,0.0
+force_n_30,indi,3,30.975,0.033,3.653,0.013,0,1.395,0.015,0.0,0.0
