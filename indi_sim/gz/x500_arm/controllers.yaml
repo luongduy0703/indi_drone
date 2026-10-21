@@ -1,0 +1,42 @@
+# Copy of assarm_description/config/controllers.yaml (unchanged controllers), used by gz_ros2_control in x500_arm.
+# Shared by Gazebo (gz_ros2_control) and, later, the real PCA9685 hardware on the Pi.
+controller_manager:
+  ros__parameters:
+    update_rate: 100  # Hz
+
+    joint_state_broadcaster:
+      type: joint_state_broadcaster/JointStateBroadcaster
+
+    arm_controller:
+      type: joint_trajectory_controller/JointTrajectoryController
+
+    gripper_controller:
+      type: joint_trajectory_controller/JointTrajectoryController
+
+arm_controller:
+  ros__parameters:
+    joints:
+      - Revolute_Joint_1
+      - Revolute_Joint_2
+      - Revolute_Joint_3
+      - Revolute_Joint_4
+    command_interfaces:
+      - position
+    state_interfaces:
+      - position
+    # Servos give no feedback on the real arm, so do not abort goals on tracking error.
+    constraints:
+      goal_time: 0.0
+      stopped_velocity_tolerance: 0.0
+
+gripper_controller:
+  ros__parameters:
+    joints:
+      - Revolute_Joint_Active
+    command_interfaces:
+      - position
+    state_interfaces:
+      - position
+    constraints:
+      goal_time: 0.0
+      stopped_velocity_tolerance: 0.0

@@ -1,0 +1,417 @@
+#!/usr/bin/env python3
+"""Generate the x500_arm Gazebo model: x500 + assarm hanging under the body (copies, originals untouched).
+
+    python3 gz/x500_arm/make_x500_arm.py [--config config/x500_arm.yaml] [--out <PX4>/Tools/simulation/gz/models/x500_arm]
+
+Steps:
+  1. xacro of the original assarm.xacro + the drone ros2_control copy (assarm_x500.*.xacro), home pose as
+     initial positions; base_link renamed to arm_base_link (the x500 has a base_link).
+  2. a box collision on every arm link without one (bounding box of its visual mesh), the finger boxes of the
+     original are kept. Masses and inertias are not touched.
+  3. URDF -> SDF with `gz sdf -p` (fixed joints lumped, mimic tags dropped: gz_ros2_control drives the mimic
+     joints like in the original Fortress setup).
+  4. model.sdf: x500_base (merge include, unchanged), mounting bracket, arm links posed relative to the
+     arm_mount frame, the 4 x500 motor plugins with the configured motorConstant, gz_ros2_control.
+  5. arm_x500.urdf (for robot_state_publisher / gz_ros2_control, meshes as file://), mass / CoM / inertia
+     report (x500_arm_inertia.md) for the configured poses.
+"""
+
+import argparse
+import copy
+import os
+import shutil
+import struct
+import subprocess
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+import numpy as np
+import yaml
+
+HERE = Path(__file__).resolve().parent
+INDI_SIM = HERE.parents[1]
+PX4 = Path.home() / "INDI_drone" / "PX4-Autopilot"
+GZ_MODELS = PX4 / "Tools" / "simulation" / "gz" / "models"
+G = 9.80665
+
+
+def vec(s):
+    return np.array([float(v) for v in s.split()])
+
+
+def fmt(v):
+    return " ".join(f"{x:.9g}" for x in v)
+
+
+def rot_axis(axis, q):
+    a = np.asarray(axis, float) / np.linalg.norm(axis)
+    K = np.array([[0, -a[2], a[1]], [a[2], 0, -a[0]], [-a[1], a[0], 0]])
+    return np.eye(3) + np.sin(q) * K + (1 - np.cos(q)) * K @ K
+
+
+def rpy_matrix(rpy):
+    r, p, y = rpy
+    return rot_axis([0, 0, 1], y) @ rot_axis([0, 1, 0], p) @ rot_axis([1, 0, 0], r)
+
+
+def stl_points(path):
+    data = path.read_bytes()
+    n = struct.unpack("<I", data[80:84])[0]
+    if len(data) == 84 + 50 * n:
+        arr = np.frombuffer(data[84:84 + 50 * n], dtype=np.dtype([("n", "<3f4"), ("v", "<9f4"), ("a", "<u2")]))
+        return arr["v"].reshape(-1, 3).astype(float)
+    return np.array([list(map(float, l.split()[1:4])) for l in data.decode(errors="ignore").splitlines()
+                     if l.strip().startswith("vertex")])
+
+
+# ---------------------------------------------------------------------------------------------- URDF
+def expand_xacro(cfg, desc_dir):
+    home = cfg["arm"]["home"]
+    args = [f"description_dir:={desc_dir}",
+            f"q1:={home['Revolute_Joint_1']}", f"q2:={home['Revolute_Joint_2']}",
+            f"q3:={home['Revolute_Joint_3']}", f"q4:={home['Revolute_Joint_4']}",
+            f"q_gripper:={home['Revolute_Joint_Active']}"]
+    # assarm.xacro includes $(find assarm_description)/urdf/materials.xacro: the package must be found
+    ws_install = desc_dir.parents[1] / "install"
+    cmd = (f"source /opt/ros/humble/setup.bash && source {ws_install}/setup.bash && "
+           f"xacro {HERE / 'assarm_x500.urdf.xacro'} " + " ".join(args))
+    return subprocess.run(["bash", "-c", cmd], check=True, capture_output=True, text=True).stdout
+
+
+def rename_link(root, old, new):
+    for l in root.findall("link"):
+        if l.get("name") == old:
+            l.set("name", new)
+    for j in root.findall("joint"):
+        for tag in ("parent", "child"):
+            e = j.find(tag)
+            if e.get("link") == old:
+                e.set("link", new)
+
+
+def add_collisions(root, mesh_dir):
+    """box collision = bounding box of the visual mesh, for links without a collision"""
+    added = []
+    for l in root.findall("link"):
+        if l.find("collision") is not None:
+            continue
+        v = l.find("visual")
+        if v is None:
+            continue
+        m = v.find("geometry/mesh")
+        scale = vec(m.get("scale", "1 1 1"))
+        pts = stl_points(mesh_dir / m.get("filename").split("/")[-1]) * scale
+        o = v.find("origin")
+        R = rpy_matrix(vec(o.get("rpy", "0 0 0"))) if o is not None else np.eye(3)
+        t = vec(o.get("xyz", "0 0 0")) if o is not None else np.zeros(3)
+        pts = pts @ R.T + t
+        lo, hi = pts.min(0), pts.max(0)
+        size = np.maximum(hi - lo, 0.002)
+        c = ET.SubElement(l, "collision", name=f"{l.get('name')}_box")
+        ET.SubElement(c, "origin", xyz=fmt((lo + hi) / 2), rpy="0 0 0")
+        g = ET.SubElement(c, "geometry")
+        ET.SubElement(g, "box", size=fmt(size))
+        added.append((l.get("name"), size))
+    return added
+
+
+def set_mesh_uris(root, prefix):
+    for m in root.iter("mesh"):
+        m.set("filename", prefix + m.get("filename").split("/")[-1])
+
+
+# ------------------------------------------------------------------------------------------ geometry
+class ArmFK:
+    """forward kinematics of the URDF tree (link frames, inertials, visual meshes)"""
+
+    def __init__(self, root, mesh_dir, base):
+        self.links = {l.get("name"): l for l in root.findall("link")}
+        self.children = {}
+        for j in root.findall("joint"):
+            self.children.setdefault(j.find("parent").get("link"), []).append(j)
+        self.mesh_dir = mesh_dir
+        self.base = base
+        self.meshes = {}
+
+    def frames(self, q):
+        T = {self.base: (np.eye(3), np.zeros(3))}
+        stack = [self.base]
+        while stack:
+            p = stack.pop()
+            R0, t0 = T[p]
+            for j in self.children.get(p, []):
+                o = j.find("origin")
+                t = t0 + R0 @ vec(o.get("xyz", "0 0 0"))
+                R = R0 @ rpy_matrix(vec(o.get("rpy", "0 0 0")))
+                if j.get("type") == "revolute":
+                    mim = j.find("mimic")
+                    qq = q.get(mim.get("joint"), 0.0) * float(mim.get("multiplier", 1)) if mim is not None \
+                        else q.get(j.get("name"), 0.0)
+                    R = R @ rot_axis(vec(j.find("axis").get("xyz")), qq)
+                c = j.find("child").get("link")
+                T[c] = (R, t)
+                stack.append(c)
+        return T
+
+    def bodies(self, q):
+        """[(mass, com, inertia about the com)] in the arm base frame"""
+        out = []
+        for name, (R, t) in self.frames(q).items():
+            i = self.links[name].find("inertial")
+            if i is None:
+                continue
+            o = i.find("origin")
+            c = t + R @ vec(o.get("xyz", "0 0 0"))
+            Ro = R @ rpy_matrix(vec(o.get("rpy", "0 0 0")))
+            a = i.find("inertia").attrib
+            I = np.array([[float(a["ixx"]), float(a["ixy"]), float(a["ixz"])],
+                          [float(a["ixy"]), float(a["iyy"]), float(a["iyz"])],
+                          [float(a["ixz"]), float(a["iyz"]), float(a["izz"])]])
+            out.append((float(i.find("mass").get("value")), c, Ro @ I @ Ro.T))
+        return out
+
+    def mesh_points(self, q):
+        pts = []
+        for name, (R, t) in self.frames(q).items():
+            v = self.links[name].find("visual")
+            if v is None:
+                continue
+            m = v.find("geometry/mesh")
+            f = m.get("filename").split("/")[-1]
+            if f not in self.meshes:
+                self.meshes[f] = stl_points(self.mesh_dir / f) * vec(m.get("scale", "1 1 1"))
+            o = v.find("origin")
+            pts.append(t + R @ vec(o.get("xyz", "0 0 0")) + self.meshes[f] @ R.T)
+        return np.vstack(pts)
+
+    def joint_point(self, name, q=None):
+        for c, (R, t) in self.frames(q or {}).items():
+            j = next((j for js in self.children.values() for j in js if j.find("child").get("link") == c), None)
+            if j is not None and j.get("name") == name:
+                return t
+        raise KeyError(name)
+
+
+def composite(bodies):
+    m = sum(b[0] for b in bodies)
+    com = sum(b[0] * b[1] for b in bodies) / m
+    I = np.zeros((3, 3))
+    for mi, c, Ic in bodies:
+        d = c - com
+        I += Ic + mi * (np.dot(d, d) * np.eye(3) - np.outer(d, d))
+    return m, com, I
+
+
+def x500_bodies():
+    """x500_base links in the base_link frame (rotor inertia averaged over the blade angle)"""
+    r = ET.parse(GZ_MODELS / "x500_base" / "model.sdf").getroot()
+    out = []
+    for l in r.iter("link"):
+        p = l.find("pose")
+        t = vec(p.text)[:3] if p is not None else np.zeros(3)
+        i = l.find("inertial")
+        I = np.diag([float(i.find(f"inertia/{k}").text) for k in ("ixx", "iyy", "izz")])
+        if l.get("name").startswith("rotor"):
+            I[0, 0] = I[1, 1] = (I[0, 0] + I[1, 1]) / 2
+        out.append((float(i.find("mass").text), t, I))
+    return out
+
+
+def box_inertia(m, size):
+    x, y, z = size
+    return np.diag([m * (y * y + z * z), m * (x * x + z * z), m * (x * x + y * y)]) / 12
+
+
+# ------------------------------------------------------------------------------------------- SDF
+def urdf_to_sdf(urdf_text, tmp):
+    p = tmp / "arm_model_uri.urdf"
+    p.write_text(urdf_text)
+    out = subprocess.run(["gz", "sdf", "-p", str(p)], check=True, capture_output=True, text=True).stdout
+    return ET.fromstring(out).find("model")
+
+
+def motor_plugins(motor_constant):
+    """the 4 MulticopterMotorModel plugins (and MotorFailure) of the original x500, motorConstant replaced"""
+    r = ET.parse(GZ_MODELS / "x500" / "model.sdf").getroot().find("model")
+    out = []
+    for p in r.findall("plugin"):
+        p = copy.deepcopy(p)
+        mc = p.find("motorConstant")
+        if mc is not None:
+            mc.text = f"{motor_constant:.6g}"
+        out.append(p)
+    return out
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--config", default=str(INDI_SIM / "config" / "x500_arm.yaml"))
+    ap.add_argument("--out", default=str(GZ_MODELS / "x500_arm"))
+    args = ap.parse_args()
+    cfg = yaml.safe_load(open(args.config))
+    desc_dir = Path(os.path.expanduser(cfg["arm"]["description_dir"]))
+    out = Path(args.out)
+    tmp = out / ".gen"
+    shutil.rmtree(out, ignore_errors=True)
+    (out / "meshes").mkdir(parents=True)
+    tmp.mkdir()
+    for f in (desc_dir / "meshes").glob("*.stl"):
+        shutil.copy(f, out / "meshes" / f.name)
+    shutil.copy(HERE / "controllers.yaml", out / "controllers.yaml")
+
+    # 1-2. URDF copy
+    root = ET.fromstring(expand_xacro(cfg, desc_dir))
+    base = cfg["arm"]["base_link_name"]
+    rename_link(root, "base_link", base)
+    added = add_collisions(root, desc_dir / "meshes")
+    fk = ArmFK(root, desc_dir / "meshes", base)
+
+    # mount: arm base frame (arm_mount) in the x500 base_link frame
+    mcfg = cfg["mount"]
+    yaw = float(mcfg["yaw"])
+    R_m = rot_axis([0, 0, 1], yaw)
+    base_pts = fk.mesh_points({})
+    plate = stl_points(desc_dir / "meshes" / "base_link.stl") * 0.001  # mounting plate (base_link visual, origin 0)
+    plate_top = plate[:, 2].max()
+    j1 = fk.joint_point("Revolute_Joint_1")
+    body_bottom = float(cfg["x500"]["body_bottom_z"])
+    t_br = float(mcfg["bracket_thickness"])
+    xy = np.array(mcfg["j1_offset_xy"], float) - (R_m @ np.array([j1[0], j1[1], 0.0]))[:2]
+    mount_t = np.array([xy[0], xy[1], body_bottom - t_br - plate_top])
+
+    # 3. SDF of the arm
+    urdf_model = copy.deepcopy(root)
+    set_mesh_uris(urdf_model, "model://x500_arm/meshes/")
+    arm_sdf = urdf_to_sdf(ET.tostring(urdf_model, encoding="unicode"), tmp)
+    for j in arm_sdf.iter("joint"):
+        ax = j.find("axis")
+        if ax is not None and ax.find("mimic") is not None:
+            ax.remove(ax.find("mimic"))
+
+    # 4. model.sdf
+    sdf = ET.Element("sdf", version="1.9")
+    model = ET.SubElement(sdf, "model", name="x500_arm")
+    inc = ET.SubElement(model, "include", merge="true")
+    ET.SubElement(inc, "uri").text = "model://x500_base"
+    fr = ET.SubElement(model, "frame", name="arm_mount", attached_to="base_link")
+    ET.SubElement(fr, "pose", relative_to="base_link").text = fmt(list(mount_t) + [0, 0, yaw])
+    # bracket
+    m_br = float(mcfg["bracket_mass"])
+    size_br = list(mcfg["bracket_size_xy"]) + [max(t_br, 0.002)]
+    br_c = np.array([mount_t[0] + (R_m @ np.array([j1[0], j1[1], 0]))[0],
+                     mount_t[1] + (R_m @ np.array([j1[0], j1[1], 0]))[1], body_bottom - size_br[2] / 2])
+    link = ET.SubElement(model, "link", name="arm_mount_bracket")
+    ET.SubElement(link, "pose", relative_to="base_link").text = fmt(list(br_c) + [0, 0, 0])
+    inertial = ET.SubElement(link, "inertial")
+    ET.SubElement(inertial, "mass").text = f"{m_br:.6g}"
+    Ib = box_inertia(m_br, size_br)
+    it = ET.SubElement(inertial, "inertia")
+    for k, v in (("ixx", Ib[0, 0]), ("ixy", 0), ("ixz", 0), ("iyy", Ib[1, 1]), ("iyz", 0), ("izz", Ib[2, 2])):
+        ET.SubElement(it, k).text = f"{v:.6g}"
+    for kind in ("visual", "collision"):
+        e = ET.SubElement(link, kind, name=f"arm_mount_bracket_{kind}")
+        ET.SubElement(ET.SubElement(e, "geometry"), "box").append(ET.Element("size"))
+        e.find("geometry/box/size").text = fmt(size_br)
+    j = ET.SubElement(model, "joint", name="arm_mount_bracket_joint", type="fixed")
+    ET.SubElement(j, "parent").text = "base_link"
+    ET.SubElement(j, "child").text = "arm_mount_bracket"
+    # arm links / joints
+    for l in arm_sdf.findall("link"):
+        # gz sdf -p poses child links relative to their joint frame: only the root link (model frame) is moved
+        p = l.find("pose")
+        if p is None:
+            p = ET.Element("pose")
+            p.text = "0 0 0 0 0 0"
+            l.insert(0, p)
+        if p.get("relative_to", "__model__") == "__model__":
+            p.attrib = {"relative_to": "arm_mount"}
+        model.append(l)
+    for jt in arm_sdf.findall("joint"):
+        model.append(jt)
+    j = ET.SubElement(model, "joint", name="arm_mount_joint", type="fixed")
+    ET.SubElement(j, "parent").text = "base_link"
+    ET.SubElement(j, "child").text = base
+    for p in motor_plugins(float(cfg["x500"]["motor_constant"])):
+        model.append(p)
+    pl = ET.SubElement(model, "plugin", filename="gz_ros2_control-system",
+                       name="gz_ros2_control::GazeboSimROS2ControlPlugin")
+    ET.SubElement(pl, "parameters").text = str((out / "controllers.yaml").resolve())
+    ET.SubElement(pl, "robot_param_node").text = "robot_state_publisher"
+    ET.indent(sdf)
+    header = ("<?xml version='1.0'?>\n<!-- GENERATED by indi_sim/gz/x500_arm/make_x500_arm.py from "
+              "config/x500_arm.yaml, do not edit.\n     x500 + assarm (copies). gz_ros2_control needs "
+              "robot_state_publisher with arm_x500.urdf (the plugin waits for it). -->\n")
+    (out / "model.sdf").write_text(header + ET.tostring(sdf, encoding="unicode") + "\n")
+    (out / "model.config").write_text(
+        "<?xml version='1.0'?>\n<model>\n  <name>x500_arm</name>\n  <version>1.0</version>\n"
+        "  <sdf version='1.9'>model.sdf</sdf>\n  <description>x500 with the assarm manipulator under the body "
+        "(indi_sim, generated)</description>\n</model>\n")
+
+    # 5. URDF for robot_state_publisher / gz_ros2_control, meshes from the model directory
+    rsp = copy.deepcopy(root)
+    set_mesh_uris(rsp, f"file://{(out / 'meshes').resolve()}/")
+    ET.indent(rsp)
+    (out / "arm_x500.urdf").write_text("<?xml version='1.0'?>\n<!-- GENERATED by make_x500_arm.py -->\n"
+                                       + ET.tostring(rsp, encoding="unicode") + "\n")
+    shutil.rmtree(tmp)
+    report(cfg, fk, mount_t, R_m, m_br, br_c, Ib, body_bottom, added, out)
+
+
+def report(cfg, fk, mount_t, R_m, m_br, br_c, Ib, body_bottom, added, out):
+    x5 = x500_bodies()
+    m_x5, c_x5, I_x5 = composite(x5)
+    kf = float(cfg["x500"]["motor_constant"])
+    w_max, w_min, arm_y = 1000.0, 150.0, 0.174
+    lines = ["# x500_arm: mass, CoM and inertia (generated by make_x500_arm.py)\n",
+             f"Mount: arm base frame at {np.round(mount_t, 4).tolist()} m in the x500 base_link frame, yaw "
+             f"{np.degrees(float(cfg['mount']['yaw'])):.0f} deg; bracket {m_br * 1000:.0f} g. "
+             f"x500 alone: {m_x5:.3f} kg, J diag {np.round(np.diag(I_x5), 5).tolist()} kg m^2 "
+             "(rotor inertia averaged over the blade angle).\n",
+             "| pose | arm CoM in body frame [m] | arm CoM lateral offset from J1 axis [cm] | total mass [kg] | "
+             "total CoM [m] | Jxx | Jyy | Jzz | Jxy / Jxz / Jyz | static torque about total CoM r / p [N m] |",
+             "|---|---|---|---|---|---|---|---|---|---|"]
+    j1_body = mount_t + R_m @ fk.joint_point("Revolute_Joint_1")
+    results = {}
+    for label, q in cfg["arm"]["report_poses"].items():
+        q = {k: float(v) for k, v in (q or {}).items()}
+        arm = [(m, mount_t + R_m @ c, R_m @ I @ R_m.T) for m, c, I in fk.bodies(q)]
+        m_a, c_a, _ = composite(arm)
+        allb = x5 + [(m_br, br_c, Ib)] + arm
+        m, c, I = composite(allb)
+        off = np.hypot(*(c_a - j1_body)[:2]) * 100
+        # static torque of the arm weight about the total CoM is zero by definition; the relevant number is
+        # the torque about the x500 CoM line (thrust centre): m_arm g * lateral offset of the arm CoM
+        tq = m_a * G * (c_a[:2] - c_x5[:2])
+        lines.append(f"| {label} | {np.round(c_a, 4).tolist()} | {off:.2f} | {m:.4f} | {np.round(c, 4).tolist()} | "
+                     f"{I[0, 0]:.5f} | {I[1, 1]:.5f} | {I[2, 2]:.5f} | {I[0, 1]:.1e} / {I[0, 2]:.1e} / {I[1, 2]:.1e} | "
+                     f"{-tq[1]:+.3f} / {tq[0]:+.3f} |")
+        results[label] = (m, c, I)
+    m_tot = next(iter(results.values()))[0]
+    t_max = kf * w_max ** 2
+    t_hover = m_tot * G / 4
+    w_h = np.sqrt(t_hover / kf)
+    lines += ["",
+              f"Motors: motorConstant {kf:.4g} (x500 8.54858e-06), T_max/rotor {t_max:.2f} N. "
+              f"T/W = {4 * t_max / (m_tot * G):.3f}. Hover: {t_hover:.2f} N/rotor, {w_h:.0f} rad/s, "
+              f"command u = (w - {w_min:.0f}) / {w_max - w_min:.0f} = {(w_h - w_min) / (w_max - w_min):.3f}. "
+              f"Max roll / pitch torque at hover thrust: 4 x {arm_y} x (T_max - T_hover) = "
+              f"{4 * arm_y * (t_max - t_hover):.2f} N m; yaw: 2 km (T_max - (2 T_h - T_max)) = "
+              f"{0.016 * 2 * (t_max - (2 * t_hover - t_max)):.3f} N m.",
+              "",
+              "Arm collision boxes added (link, size [m]): " +
+              ", ".join(f"{n} {np.round(s, 3).tolist()}" for n, s in added),
+              "",
+              f"Lowest arm point (mesh) per pose, body frame z [m] (x500 body bottom {body_bottom}, skids bottom "
+              f"-0.227):"]
+    for label, q in cfg["arm"]["report_poses"].items():
+        q = {k: float(v) for k, v in (q or {}).items()}
+        pts = fk.mesh_points(q) @ R_m.T + mount_t
+        lo, hi = pts.min(0), pts.max(0)
+        lines.append(f"- {label}: z_min {lo[2]:.4f}, x [{lo[0]:.3f}, {hi[0]:.3f}], y [{lo[1]:.3f}, {hi[1]:.3f}]")
+    text = "\n".join(lines) + "\n"
+    (out / "x500_arm_inertia.md").write_text(text)
+    print(text)
+
+
+if __name__ == "__main__":
+    main()
