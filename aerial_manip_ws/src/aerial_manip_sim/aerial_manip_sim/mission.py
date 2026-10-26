@@ -55,7 +55,7 @@ class Mission(Node):
         self.pub_sp = self.create_publisher(TrajectorySetpoint, "/manip/setpoint", 10)
         self.px4_sp = None  # what the bridge sends to PX4
         self.create_subscription(TrajectorySetpoint, px4_topic(TrajectorySetpoint, "/fmu/in/trajectory_setpoint"),
-                                 lambda m: setattr(self, "px4_sp", m), 10)
+                                 lambda m: setattr(self, "px4_sp", m), PX4_QOS)  # the bridge publishes best effort
 
     def _on_state(self, m):
         if m.data != self.state:
