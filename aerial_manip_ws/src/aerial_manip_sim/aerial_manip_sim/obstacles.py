@@ -1,0 +1,81 @@
+"""Clearance between the moving arm and the drone (landing gear, body), numpy only (Phase 6 B, decision 2).
+
+The arm boxes are the <collision><box> of the URDF (arm_x500.urdf, make_x500_arm.py), sampled on a grid
+(`samples` points per edge, volume included); the drone boxes come from config/x500_obstacles.yaml (base_link
+frame). Distance 0 = overlap. Links fixed to the arm base (mount plate, first servo) do not move relative to the
+drone and are skipped.
+
+    obs = DroneObstacles(urdf_xml, cfg, frame_offset)   # urdf_xml rooted at the arm base or at a "world" link
+    obs(q) -> (distance m, arm link, drone part)        # q: dict joint -> rad
+frame_offset: arm base origin in the URDF root frame (task_manager "world": TASK_BASE_OFFSET), None = root is the
+arm base.
+"""
+
+import itertools
+import xml.etree.ElementTree as ET
+
+import numpy as np
+
+from aerial_manip_sim.arm_model import ArmModel, _vec, rot_axis, rpy_matrix
+
+
+class DroneObstacles:
+    def __init__(self, urdf_xml, cfg, frame_offset=None, samples=4):
+        self.model = ArmModel(urdf_xml)
+        root = ET.fromstring(urdf_xml)
+        mount = cfg["arm_mount"]
+        Rm, tm = rot_axis([0, 0, 1], mount[3]), np.asarray(mount[:3], float)
+        off = np.zeros(3) if frame_offset is None else np.asarray(frame_offset, float)
+        self.min_clearance = float(cfg.get("min_clearance", 0.01))
+        # drone boxes in the URDF root frame: p_root = Rm^T (p_base_link - tm) + off
+        self.boxes = []
+        for name, b in cfg["boxes"].items():
+            R = rpy_matrix(b["rpy"])
+            self.boxes.append((name, Rm.T @ (np.asarray(b["xyz"], float) - tm) + off, Rm.T @ R,
+                               np.asarray(b["size"], float)))
+        fixed = self._fixed_to_base(root)
+        self.arm = []  # (link, local sample points)
+        for link in root.findall("link"):
+            if link.get("name") in fixed:
+                continue
+            for c in link.findall("collision"):
+                box = c.find("geometry/box")
+                if box is None:
+                    continue
+                o = c.find("origin")
+                size = _vec(box.get("size"))
+                Ro = rpy_matrix(_vec(o.get("rpy") if o is not None else None))
+                to = _vec(o.get("xyz") if o is not None else None)
+                g = np.array(list(itertools.product(*[np.linspace(-s / 2, s / 2, samples) for s in size])))
+                self.arm.append((link.get("name"), to + g @ Ro.T))
+
+    def _fixed_to_base(self, root):
+        """links rigidly attached to the arm base (no revolute joint on the way), the root links included"""
+        m = self.model
+        fixed, stack = {m.root}, [m.root]
+        while stack:
+            p = stack.pop()
+            for j in m.children.get(p, []):
+                if j.get("type") == "fixed":
+                    c = j.find("child").get("link")
+                    fixed.add(c)
+                    stack.append(c)
+        return fixed
+
+    def points(self, q):
+        """{link: sample points in the root frame}"""
+        T = self.model.frames(q)
+        out = {}
+        for link, pts in self.arm:
+            R, t = T[link]
+            out.setdefault(link, []).append(t + pts @ R.T)
+        return {k: np.vstack(v) for k, v in out.items()}
+
+    def __call__(self, q):
+        best = (np.inf, "", "")
+        for link, p in self.points(q).items():
+            for part, c, R, size in self.boxes:
+                d = np.linalg.norm(np.maximum(np.abs((p - c) @ R) - size / 2, 0.0), axis=1).min()
+                if d < best[0]:
+                    best = (float(d), link, part)
+        return best
