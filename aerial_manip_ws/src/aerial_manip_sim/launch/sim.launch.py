@@ -1,0 +1,157 @@
+"""Phase 6 B: PX4 SITL + Gazebo (GUI) + ros_gz bridge + uXRCE-DDS agent + aerial_manip_sim nodes in one command.
+
+    source ~/INDI_drone/indi_sim/env/harmonic.sh
+    ros2 launch aerial_manip_sim sim.launch.py [mode:=script|pipeline|idle] [rate_mode:=0|1] [gui:=true]
+        [scenario:=reach_slow] [pose_source:=estimate|groundtruth] [bag:=true] [tag:=b_test]
+
+mode script: world with the landing stand, arm_motion plays config/arm_scenarios.yaml on ~/run.
+mode pipeline: world indi_pick_place (stand + table setup of the arm project, make_pick_world.py), the arm
+  project's perception (perception.launch.py, unchanged) and task_manager (task.yaml, unchanged; only its two
+  inputs are remapped to arm_motion's relay). Needs the arm project overlay (harmonic.sh sources it).
+Flight: ros2 service call /offboard_bridge/takeoff std_srvs/srv/Trigger, then setpoints on /manip/setpoint,
+  /offboard_bridge/land (stand landing sequence). The drone is spawned on the stand (A1).
+Logs: ULog in PX4 (indi_sim/logs is collected by the flight scripts), rosbag in indi_sim/logs/bags/<tag>_<date>.
+Reuses indi_sim (x500_arm_sitl.py / sitl.py): model and world generation, Gazebo and PX4 environment.
+"""
+
+import os
+import sys
+import time
+from pathlib import Path
+
+from launch import LaunchDescription
+from launch.actions import (DeclareLaunchArgument, ExecuteProcess, IncludeLaunchDescription, OpaqueFunction,
+                            SetEnvironmentVariable)
+from launch.launch_description_sources import PythonLaunchDescriptionSource
+from launch_ros.actions import Node
+
+SIM = Path.home() / "INDI_drone" / "indi_sim"
+ARM_PROJECT = Path.home() / "realtime-object-detection-for-robotic-arm-applications" / "ros2_ws" / "src"
+BAG_TOPICS = ["/joint_states", "/arm/com", "/arm/com_offset", "/arm/home_error", "/arm/events", "/manip/state",
+              "/manip/setpoint", "/manip/arm_unlocked", "/manip/stand", "/fmu/out/indi_status",
+              "/fmu/out/vehicle_odometry", "/fmu/out/vehicle_local_position", "/fmu/out/vehicle_status",
+              "/fmu/in/trajectory_setpoint", "/task/state", "/task/object_position", "/object/position",
+              "/perception/camera_pose", "/clock"]
+
+
+def bag_topics():
+    """versioned PX4 topics carry _v<MESSAGE_VERSION> (aerial_manip_sim.px4_topics)"""
+    from px4_msgs import msg
+
+    from aerial_manip_sim.px4_topics import px4_topic
+    out = []
+    for t in BAG_TOPICS:
+        if t.startswith("/fmu/"):
+            cls = getattr(msg, "".join(w.capitalize() for w in t.split("/")[-1].split("_")))
+            t = px4_topic(cls, t)
+        out.append(t)
+    return out
+
+
+def setup(context):
+    a = lambda n: context.launch_configurations[n]  # noqa: E731
+    sys.path.insert(0, str(SIM))
+    import json
+    import subprocess
+
+    import sitl
+    import x500_arm_sitl as xs
+    if os.environ.get("INDI_ENV") != "harmonic":
+        raise RuntimeError("source ~/INDI_drone/indi_sim/env/harmonic.sh first")
+    pipeline = a("mode") == "pipeline"
+    xs.stop()  # no other SITL / Gazebo / ROS side of indi_sim (same ROS domain)
+    xs.generate_if_needed()
+    world, world_name, spawn_pose, pad = xs.stand_setup("a1")
+    table_pose = [0.0, 0.0, 0.0, 0.0]
+    if pipeline:
+        subprocess.run([sys.executable, str(SIM / "gz" / "x500_arm" / "make_pick_world.py")], check=True,
+                       stdout=subprocess.DEVNULL)
+        world = SIM / "gz" / "worlds" / "indi_pick_place.sdf"
+        info = json.loads(world.with_suffix(".json").read_text())
+        world_name, table_pose = info["world"], info["table_pose"]
+    e = xs.env()
+    e["GZ_SIM_RESOURCE_PATH"] += f":{ARM_PROJECT / 'assarm_description' / 'models'}"
+    for f in sitl.ROOTFS.glob("parameters*.bson"):  # fresh parameters every run
+        f.unlink()
+    sitl.install_logger_topics()
+    design = json.loads(xs.STAND_DESIGN.read_text())
+    sx, sy, _ = (float(v) for v in spawn_pose.split(",")[:3])
+    spawn_enu = [sx, sy, float(spawn_pose.split(",")[2])]
+    px4_env = {**e, "PX4_SYS_AUTOSTART": "4022", "PX4_SIM_MODEL": "gz_x500_arm", "PX4_GZ_WORLD": world_name,
+               "PX4_GZ_MODELS": str(xs.MODEL_DIR.parent), "PX4_GZ_MODEL_POSE": spawn_pose, "HEADLESS": "1",
+               "PX4_PARAM_MC_RATE_MODE": a("rate_mode")}
+    sim_time = {"use_sim_time": True}
+    actions = [SetEnvironmentVariable(k, v) for k, v in e.items() if os.environ.get(k) != v]
+    actions += [
+        ExecuteProcess(cmd=["gz", "sim", "--verbose=2", "-r", "-s", str(world)], env=e, output="log",
+                       sigterm_timeout="5"),
+        # PX4 once the world runs (px4-rc.gzsim then spawns the model into the running Gazebo)
+        ExecuteProcess(cmd=["bash", "-c", f"until gz topic -l | grep -q /world/{world_name}/clock; do sleep 0.5; "
+                                          "done; exec ./bin/px4 -d"],
+                       cwd=str(sitl.BUILD_DIR), env=px4_env, output="log", sigterm_timeout="5"),
+        ExecuteProcess(cmd=["MicroXRCEAgent", "udp4", "-p", "8888"], output="log"),
+        IncludeLaunchDescription(PythonLaunchDescriptionSource(str(xs.ROS_LAUNCH))),
+        Node(package="aerial_manip_sim", executable="stand_publisher", parameters=[sim_time], output="screen"),
+        Node(package="aerial_manip_sim", executable="offboard_bridge", output="screen",
+             parameters=[sim_time, {"spawn_enu": spawn_enu, "stand_wall_top": design["wall_height"],
+                                    "hover_height": float(a("hover_height"))}, _landing_params()]),
+        Node(package="aerial_manip_sim", executable="arm_motion", output="screen",
+             additional_env={"PROTOCOL_BUFFERS_PYTHON_IMPLEMENTATION": "python"},
+             parameters=[sim_time, {"mode": a("mode"), "scenario": a("scenario"), "pose_source": a("pose_source"),
+                                    "scenarios_file": str(_share() / "config" / "arm_scenarios.yaml"),
+                                    "spawn_enu": spawn_enu, "table_pose": table_pose, "gz_world": world_name}]),
+    ]
+    if a("gui") == "true":
+        actions.append(ExecuteProcess(cmd=["gz", "sim", "-g"], env=e, output="log"))
+    if pipeline:
+        from ament_index_python.packages import PackageNotFoundError, get_package_share_directory
+        try:
+            task_share = Path(get_package_share_directory("assarm_task"))
+            perception_share = Path(get_package_share_directory("assarm_perception"))
+        except PackageNotFoundError as err:
+            raise RuntimeError("arm project packages not found: source its install/local_setup.bash "
+                               "(harmonic.sh does it)") from err
+        actions += [
+            Node(package="ros_gz_bridge", executable="parameter_bridge", output="screen",
+                 arguments=["/camera/image@sensor_msgs/msg/Image[gz.msgs.Image",
+                            "/camera/camera_info@sensor_msgs/msg/CameraInfo[gz.msgs.CameraInfo"],
+                 remappings=[("/camera/image", "/camera/image_raw")]),
+            IncludeLaunchDescription(PythonLaunchDescriptionSource(str(perception_share / "launch" /
+                                                                       "perception.launch.py")),
+                                     launch_arguments={"use_sim_time": "true"}.items()),
+            Node(package="assarm_task", executable="task_manager", output="screen",
+                 parameters=[str(task_share / "config" / "task.yaml"), sim_time],
+                 remappings=[("robot_description", "/task/robot_description"),
+                             ("object/position", "/task/object_position")]),
+        ]
+    if a("bag") == "true":
+        out = SIM / "logs" / "bags" / f"{a('tag')}_{time.strftime('%Y%m%d_%H%M%S')}"
+        out.parent.mkdir(parents=True, exist_ok=True)
+        actions.append(ExecuteProcess(cmd=["ros2", "bag", "record", "--use-sim-time", "-o", str(out), *bag_topics()],
+                                      output="log"))
+    return actions
+
+
+def _share():
+    from ament_index_python.packages import get_package_share_directory
+    return Path(get_package_share_directory("aerial_manip_sim"))
+
+
+def _landing_params():
+    import yaml
+    lc = yaml.safe_load(open(SIM / "config" / "arm_stand.yaml"))["landing"]
+    return {f"landing.{k}": v for k, v in lc.items()}
+
+
+def generate_launch_description():
+    return LaunchDescription([
+        DeclareLaunchArgument("mode", default_value="script", description="script | pipeline | idle"),
+        DeclareLaunchArgument("rate_mode", default_value="1", description="MC_RATE_MODE at boot: 0 PID, 1 INDI"),
+        DeclareLaunchArgument("gui", default_value="true"),
+        DeclareLaunchArgument("scenario", default_value="reach_slow"),
+        DeclareLaunchArgument("pose_source", default_value="estimate", description="estimate | groundtruth"),
+        DeclareLaunchArgument("hover_height", default_value="1.3", description="m above the floor"),
+        DeclareLaunchArgument("bag", default_value="true"),
+        DeclareLaunchArgument("tag", default_value="b_sim"),
+        OpaqueFunction(function=setup),
+    ])

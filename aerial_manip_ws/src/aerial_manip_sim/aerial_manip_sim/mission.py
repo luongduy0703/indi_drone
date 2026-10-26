@@ -1,0 +1,272 @@
+"""mission: scripted test flights through offboard_bridge / arm_motion (stands in for the "mighty" planner).
+
+    ros2 run aerial_manip_sim mission cycle  [--hover 20]          takeoff from the stand, hover, land on it
+    ros2 run aerial_manip_sim mission script [--scenario reach_slow]  ... + one arm_motion scenario in the hover
+    ros2 run aerial_manip_sim mission pick   [--ball X Y]          fly to the table, move the ball off the home point
+                                                                   (Gazebo set_pose), wait for task_manager to put it
+                                                                   back, fly back, land on the stand
+    [--indi | --pid]  MC_RATE_MODE through offboard_bridge before the takeoff
+Prints a JSON summary (events with sim time) at the end; exit code 0 = landed on the stand.
+"""
+
+import argparse
+import json
+import math
+import re
+import subprocess
+import sys
+import time
+
+import rclpy
+from geometry_msgs.msg import PoseStamped
+from px4_msgs.msg import IndiStatus, TrajectorySetpoint, VehicleLocalPosition
+from rcl_interfaces.srv import SetParameters
+from rclpy.node import Node
+from rclpy.parameter import Parameter
+from rclpy.qos import DurabilityPolicy, HistoryPolicy, QoSProfile, ReliabilityPolicy
+from std_msgs.msg import String
+from std_srvs.srv import SetBool, Trigger
+
+from aerial_manip_sim.px4_topics import px4_topic
+
+PX4_QOS = QoSProfile(reliability=ReliabilityPolicy.BEST_EFFORT, durability=DurabilityPolicy.TRANSIENT_LOCAL,
+                     history=HistoryPolicy.KEEP_LAST, depth=1)
+LATCHED = QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL)
+NAN = float("nan")
+
+
+class Mission(Node):
+    def __init__(self):
+        super().__init__("mission", parameter_overrides=[Parameter("use_sim_time", value=True)])
+        self.state = ""
+        self.task_state = ""
+        self.pos = None
+        self.stand = None
+        self.events = []
+        self.create_subscription(String, "/manip/state", self._on_state, LATCHED)
+        self.create_subscription(String, "/task/state", self._on_task, 10)
+        self.create_subscription(String, "/arm/events", lambda m: self.events.append(json.loads(m.data)), 50)
+        self.create_subscription(VehicleLocalPosition, px4_topic(VehicleLocalPosition, "/fmu/out/vehicle_local_position"),
+                                 lambda m: setattr(self, "pos", m), PX4_QOS)
+        self.indi = None
+        self.create_subscription(IndiStatus, px4_topic(IndiStatus, "/fmu/out/indi_status"),
+                                 lambda m: setattr(self, "indi", m), PX4_QOS)
+        self.create_subscription(PoseStamped, "/manip/stand", lambda m: setattr(self, "stand", m), LATCHED)
+        self.pub_sp = self.create_publisher(TrajectorySetpoint, "/manip/setpoint", 10)
+        self.px4_sp = None  # what the bridge sends to PX4
+        self.create_subscription(TrajectorySetpoint, px4_topic(TrajectorySetpoint, "/fmu/in/trajectory_setpoint"),
+                                 lambda m: setattr(self, "px4_sp", m), 10)
+
+    def _on_state(self, m):
+        if m.data != self.state:
+            self.log(f"bridge: {m.data}")
+        self.state = m.data
+
+    def _on_task(self, m):
+        if m.data != self.task_state:
+            self.log(f"task_manager: {m.data}")
+            self.event("task_state", state=m.data)
+        self.task_state = m.data
+
+    def now(self):
+        return self.get_clock().now().nanoseconds * 1e-9
+
+    def log(self, text):
+        print(f"[{time.strftime('%H:%M:%S')} | sim {self.now():7.2f}] {text}", flush=True)
+
+    def event(self, kind, **info):
+        self.events.append({"t": round(self.now(), 3), "event": kind, **info})
+
+    def spin_for(self, seconds, every=None):
+        t_end = time.time() + seconds
+        while time.time() < t_end:
+            rclpy.spin_once(self, timeout_sec=0.05)
+            if every:
+                every()
+
+    def wait(self, cond, timeout, what, every=None):
+        t_end = time.time() + timeout
+        while not cond():
+            if time.time() > t_end:
+                raise TimeoutError(f"timeout waiting for {what} (bridge {self.state}, task {self.task_state})")
+            rclpy.spin_once(self, timeout_sec=0.05)
+            if every:
+                every()
+
+    def call(self, srv_type, name, req=None, timeout=10.0):
+        cli = self.create_client(srv_type, name)
+        if not cli.wait_for_service(timeout_sec=timeout):
+            raise TimeoutError(f"service {name} not available")
+        fut = cli.call_async(req or srv_type.Request())
+        rclpy.spin_until_future_complete(self, fut, timeout_sec=timeout)
+        res = fut.result()
+        self.log(f"{name}: {getattr(res, 'message', '')}")
+        self.event("service", name=name, ok=bool(getattr(res, "success", True)))
+        if res is None or not getattr(res, "success", True):
+            raise RuntimeError(f"{name} failed: {getattr(res, 'message', '')}")
+        return res
+
+    # ------------------------------------------------------------------ flight pieces
+    def setup(self, rate_mode):
+        self.wait(lambda: self.pos is not None and self.stand is not None and self.state.startswith("IDLE"), 180,
+                  "PX4 position, stand pose and offboard_bridge")
+        self.wait(lambda: self.pos.xy_valid and self.pos.z_valid, 120, "position estimate")
+        if rate_mode is not None:
+            self.call(SetBool, "/offboard_bridge/set_indi", SetBool.Request(data=rate_mode == 1))
+            self.wait(lambda: self.indi is not None and self.indi.mode_requested == rate_mode, 20,
+                      f"indi_status.mode_requested == {rate_mode}")
+        self.event("rate_mode", value=rate_mode)
+
+    def takeoff(self):
+        for attempt in range(30):
+            try:
+                self.call(Trigger, "/offboard_bridge/takeoff")
+                break
+            except RuntimeError:
+                if attempt == 29:
+                    raise
+                self.spin_for(2.0)
+        self.wait(lambda: self.state.startswith("FOLLOW"), 60, "takeoff")
+        self.wait(lambda: self.state == "FOLLOW / AIRBORNE", 30, "arm unlock")
+        self.event("airborne")
+        self.settle_z()
+
+    def settle_z(self, tol=0.03, hold=2.0, timeout=30.0):
+        """the bridge switches to FOLLOW 0.1 m short of the hover height; wait for |z - setpoint| < tol for hold sim s
+        (estimate) so the arm scenarios start from a settled hover"""
+        t_in = [None]
+
+        def settled():
+            if self.px4_sp is None or math.isnan(self.px4_sp.position[2]):
+                return False
+            if abs(self.pos.z - self.px4_sp.position[2]) > tol:
+                t_in[0] = None
+                return False
+            t_in[0] = t_in[0] or self.now()
+            return self.now() - t_in[0] >= hold
+        try:
+            self.wait(settled, timeout, "altitude settled")
+            self.event("hover_settled")
+        except TimeoutError as e:
+            self.log(f"{e}: going on")
+            self.event("hover_not_settled")
+
+    def land(self):
+        self.call(Trigger, "/offboard_bridge/land")
+        self.wait(lambda: self.state.startswith("IDLE") or "ABORTED" in self.state, 240, "landing")
+        self.event("landed" if self.state.startswith("IDLE") else "landing_aborted")
+        return self.state.startswith("IDLE")
+
+    def fly_to(self, n, e, d, speed=0.3, settle=3.0):
+        """straight line at `speed`, setpoints at 20 Hz through /manip/setpoint, then hold `settle` s there"""
+        p0 = (self.pos.x, self.pos.y, self.pos.z)
+        dist = math.dist(p0, (n, e, d))
+        t0 = time.time()
+        dur = dist / speed
+
+        def send():
+            s = min(1.0, (time.time() - t0) / dur) if dur > 0 else 1.0
+            sp = TrajectorySetpoint()
+            sp.position = [p0[0] + (n - p0[0]) * s, p0[1] + (e - p0[1]) * s, p0[2] + (d - p0[2]) * s]
+            sp.velocity = [NAN] * 3
+            sp.acceleration = [NAN] * 3
+            sp.yaw = NAN
+            sp.yawspeed = NAN
+            self.pub_sp.publish(sp)
+        self.spin_for(dur + settle, every=send)
+        self._hold = send
+        return send
+
+    def world_to_ned(self, x, y, h):
+        """world ENU point, height above the floor -> local NED (origin = spawn point on the stand)"""
+        sp = self.stand.pose.position
+        return y - sp.y, x - sp.x, -(h - sp.z)
+
+
+def gz_set_pose(world, name, x, y, z):
+    req = f'name: "{name}", position: {{x: {x}, y: {y}, z: {z}}}'
+    out = subprocess.run(["gz", "service", "-s", f"/world/{world}/set_pose", "--reqtype", "gz.msgs.Pose",
+                          "--reptype", "gz.msgs.Boolean", "--timeout", "3000", "--req", req],
+                         capture_output=True, text=True)
+    return "true" in out.stdout
+
+
+def gz_get_xyz(name):
+    """world position of a model (gz model -p), None if not found"""
+    out = subprocess.run(["gz", "model", "-m", name, "-p"], capture_output=True, text=True, timeout=20).stdout
+    m = re.search(r"Pose[^\n]*\n\s*\[([^\]]+)\]", out)
+    return [float(v) for v in m.group(1).split()] if m else None
+
+
+def world_to_table(T, x, y):
+    """world xy -> table frame xy (T = table_pose x, y, z, yaw)"""
+    c, s = math.cos(T[3]), math.sin(T[3])
+    dx, dy = x - T[0], y - T[1]
+    return c * dx + s * dy, -s * dx + c * dy
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("what", choices=["cycle", "script", "pick"])
+    g = ap.add_mutually_exclusive_group()
+    g.add_argument("--indi", action="store_const", const=1, dest="rate_mode")
+    g.add_argument("--pid", action="store_const", const=0, dest="rate_mode")
+    ap.add_argument("--hover", type=float, default=10.0, help="s of hover (cycle)")
+    ap.add_argument("--scenario", default="reach_slow")
+    ap.add_argument("--ball", type=float, nargs=2, default=[0.10, -0.05], help="table frame x y")
+    ap.add_argument("--pick-timeout", type=float, default=120.0)
+    ap.add_argument("--out", help="write the JSON summary here")
+    args = ap.parse_args(sys.argv[1:] if len(sys.argv) > 1 else None)
+    rclpy.init()
+    m = Mission()
+    summary = {"what": args.what, "rate_mode": args.rate_mode}
+    ok = False
+    try:
+        m.setup(args.rate_mode)
+        m.takeoff()
+        if args.what == "cycle":
+            m.spin_for(args.hover)
+        elif args.what == "script":
+            req = SetParameters.Request(parameters=[Parameter("scenario", value=args.scenario).to_parameter_msg()])
+            m.call(SetParameters, "/arm_motion/set_parameters", req)
+            m.call(Trigger, "/arm_motion/run")
+            m.wait(lambda: any(e.get("event") == "scenario_end" for e in m.events), 120, "scenario end")
+            m.spin_for(3.0)
+        elif args.what == "pick":
+            info = json.load(open(f"{__import__('os').path.expanduser('~')}/INDI_drone/indi_sim/gz/worlds/"
+                                  "indi_pick_place.json"))
+            hx, hy, hh = info["hover"]
+            n, e, d = m.world_to_ned(hx, hy, hh + 0.1)  # approach 0.1 m higher (arm over the table edge)
+            m.log(f"to the table: NED ({n:+.2f}, {e:+.2f}, {d:+.2f})")
+            m.fly_to(n, e, d)
+            hold = m.fly_to(*m.world_to_ned(hx, hy, hh), speed=0.1, settle=5.0)
+            m.event("over_table")
+            m.wait(lambda: m.task_state.startswith("IDLE"), 90, "task_manager IDLE (object at home)", every=hold)
+            T = info["table_pose"]
+            bx, by = args.ball
+            c, s = math.cos(T[3]), math.sin(T[3])
+            ok_set = gz_set_pose(info["world"], "ball", T[0] + c * bx - s * by, T[1] + s * bx + c * by, T[2] + 0.0234)
+            m.event("ball_moved", table_xy=[bx, by], ok=ok_set)
+            m.log(f"ball moved to table ({bx:+.2f}, {by:+.2f}): {ok_set}")
+            m.wait(lambda: m.task_state.startswith("RETURNING"), 30, "task_manager RETURNING", every=hold)
+            m.wait(lambda: not m.task_state.startswith("RETURNING"), args.pick_timeout, "the return", every=hold)
+            m.spin_for(5.0, every=hold)
+            summary["task_result"] = m.task_state
+            ball = gz_get_xyz("ball")  # true pose, compared with task.yaml home_xy offline
+            summary["ball_final_table_xy"] = list(world_to_table(T, ball[0], ball[1])) if ball else None
+            m.log(f"ball (truth) in the table frame: {summary['ball_final_table_xy']}")
+            n, e, d = m.world_to_ned(m.stand.pose.position.x, m.stand.pose.position.y, hh + 0.1)
+            m.fly_to(n, e, d, settle=2.0)
+        ok = m.land()
+    except Exception as e:  # noqa: BLE001
+        m.log(f"ERROR: {e}")
+        summary["error"] = str(e)
+    summary["landed_on_stand"] = ok
+    summary["events"] = m.events
+    text = json.dumps(summary, indent=1)
+    if args.out:
+        open(args.out, "w").write(text)
+    print(text if not args.out else f"summary: {args.out}")
+    m.destroy_node()
+    rclpy.try_shutdown()
+    sys.exit(0 if ok else 1)
