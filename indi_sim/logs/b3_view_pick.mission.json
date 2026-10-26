@@ -1,0 +1,5651 @@
+{
+ "what": "pick",
+ "rate_mode": 1,
+ "error": "",
+ "landed_on_stand": false,
+ "events": [
+  {
+   "t": 24.144,
+   "event": "service",
+   "name": "/offboard_bridge/set_indi",
+   "ok": true
+  },
+  {
+   "t": 24.144,
+   "event": "rate_mode",
+   "value": 1
+  },
+  {
+   "t": 24.156,
+   "event": "service",
+   "name": "/offboard_bridge/takeoff",
+   "ok": true
+  },
+  {
+   "t": 25.2,
+   "event": "work_position",
+   "at_work": true,
+   "err": 0.0087
+  },
+  {
+   "t": 29.2,
+   "event": "unlocked"
+  },
+  {
+   "t": 29.2,
+   "event": "task_description_sent"
+  },
+  {
+   "t": 29.304,
+   "event": "task_state",
+   "state": "MOVING_TO_REST"
+  },
+  {
+   "t": 33.412,
+   "event": "task_state",
+   "state": "COOLDOWN: at rest"
+  },
+  {
+   "t": 34.1,
+   "event": "airborne"
+  },
+  {
+   "t": 34.9,
+   "event": "work_position",
+   "at_work": false,
+   "err": 0.0317
+  },
+  {
+   "t": 35.5,
+   "event": "task_state",
+   "state": "IDLE"
+  },
+  {
+   "t": 35.6,
+   "event": "task_state",
+   "state": "IDLE: object not visible"
+  },
+  {
+   "t": 37.052,
+   "event": "work_position",
+   "at_work": true,
+   "err": 0.0063
+  },
+  {
+   "t": 37.104,
+   "event": "task_state",
+   "state": "SETTLING: object at (+0.117, -1.330), waiting for it to stop"
+  },
+  {
+   "t": 37.2,
+   "event": "task_state",
+   "state": "SETTLING: object at (+0.117, -1.329), waiting for it to stop"
+  },
+  {
+   "t": 37.3,
+   "event": "task_state",
+   "state": "SETTLING: object at (+0.118, -1.329), waiting for it to stop"
+  },
+  {
+   "t": 37.5,
+   "event": "task_state",
+   "state": "SETTLING: object at (+0.117, -1.330), waiting for it to stop"
+  },
+  {
+   "t": 37.6,
+   "event": "task_state",
+   "state": "SETTLING: object at (+0.118, -1.331), waiting for it to stop"
+  },
+  {
+   "t": 37.7,
+   "event": "task_state",
+   "state": "SETTLING: object at (+0.119, -1.332), waiting for it to stop"
+  },
+  {
+   "t": 37.8,
+   "event": "task_state",
+   "state": "SETTLING: object at (+0.120, -1.333), waiting for it to stop"
+  },
+  {
+   "t": 37.9,
+   "event": "task_state",
+   "state": "SETTLING: object at (+0.122, -1.333), waiting for it to stop"
+  },
+  {
+   "t": 38.0,
+   "event": "hover_settled"
+  },
+  {
+   "t": 38.0,
+   "event": "task_state",
+   "state": "SETTLING: object at (+0.125, -1.333), waiting for it to stop"
+  },
+  {
+   "t": 38.1,
+   "event": "task_state",
+   "state": "SETTLING: object at (+0.127, -1.332), waiting for it to stop"
+  },
+  {
+   "t": 38.152,
+   "event": "work_position",
+   "at_work": false,
+   "err": 0.0415
+  },
+  {
+   "t": 38.2,
+   "event": "task_state",
+   "state": "SETTLING: object at (+0.130, -1.330), waiting for it to stop"
+  },
+  {
+   "t": 38.5,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (+0.120, -1.331)"
+  },
+  {
+   "t": 38.508,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 38.7,
+   "event": "task_state",
+   "state": "IDLE: object not visible"
+  },
+  {
+   "t": 44.252,
+   "event": "work_position",
+   "at_work": true,
+   "err": 0.0268
+  },
+  {
+   "t": 44.4,
+   "event": "task_state",
+   "state": "IDLE"
+  },
+  {
+   "t": 44.4,
+   "event": "work_position",
+   "at_work": false,
+   "err": 0.0313
+  },
+  {
+   "t": 44.9,
+   "event": "task_state",
+   "state": "IDLE: object not visible"
+  },
+  {
+   "t": 47.856,
+   "event": "work_position",
+   "at_work": true,
+   "err": 0.0188
+  },
+  {
+   "t": 48.0,
+   "event": "task_state",
+   "state": "IDLE"
+  },
+  {
+   "t": 49.0,
+   "event": "work_position",
+   "at_work": false,
+   "err": 0.0304
+  },
+  {
+   "t": 49.5,
+   "event": "task_state",
+   "state": "IDLE: object not visible"
+  },
+  {
+   "t": 51.14,
+   "event": "over_table"
+  },
+  {
+   "t": 52.452,
+   "event": "work_position",
+   "at_work": true,
+   "err": 0.0228
+  },
+  {
+   "t": 52.5,
+   "event": "task_state",
+   "state": "IDLE"
+  },
+  {
+   "t": 52.5,
+   "event": "ball_moved",
+   "table_xy": [
+    0.1,
+    -0.05
+   ],
+   "ok": true
+  },
+  {
+   "t": 52.8,
+   "event": "task_state",
+   "state": "SETTLING: object at (+0.094, -0.019), waiting for it to stop"
+  },
+  {
+   "t": 52.9,
+   "event": "task_state",
+   "state": "SETTLING: object at (+0.093, -0.018), waiting for it to stop"
+  },
+  {
+   "t": 53.0,
+   "event": "task_state",
+   "state": "SETTLING: object at (+0.092, -0.017), waiting for it to stop"
+  },
+  {
+   "t": 53.1,
+   "event": "task_state",
+   "state": "SETTLING: object at (+0.091, -0.017), waiting for it to stop"
+  },
+  {
+   "t": 53.2,
+   "event": "task_state",
+   "state": "SETTLING: object at (+0.091, -0.019), waiting for it to stop"
+  },
+  {
+   "t": 53.3,
+   "event": "task_state",
+   "state": "SETTLING: object at (+0.092, -0.020), waiting for it to stop"
+  },
+  {
+   "t": 53.4,
+   "event": "task_state",
+   "state": "SETTLING: object at (+0.092, -0.021), waiting for it to stop"
+  },
+  {
+   "t": 53.5,
+   "event": "task_state",
+   "state": "SETTLING: object at (+0.093, -0.023), waiting for it to stop"
+  },
+  {
+   "t": 53.6,
+   "event": "task_state",
+   "state": "SETTLING: object at (+0.093, -0.025), waiting for it to stop"
+  },
+  {
+   "t": 53.8,
+   "event": "task_state",
+   "state": "SETTLING: object at (+0.094, -0.026), waiting for it to stop"
+  },
+  {
+   "t": 54.0,
+   "event": "task_state",
+   "state": "SETTLING: object at (+0.095, -0.026), waiting for it to stop"
+  },
+  {
+   "t": 54.1,
+   "event": "task_state",
+   "state": "SETTLING: object at (+0.096, -0.025), waiting for it to stop"
+  },
+  {
+   "t": 54.2,
+   "event": "task_state",
+   "state": "SETTLING: object at (+0.096, -0.024), waiting for it to stop"
+  },
+  {
+   "t": 54.304,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (+0.093, -0.022)"
+  },
+  {
+   "t": 54.472,
+   "event": "task_state",
+   "state": "RETURNING: object at (+0.093, -0.022), attempt 1"
+  },
+  {
+   "t": 57.2,
+   "event": "work_position",
+   "at_work": false,
+   "err": 0.031
+  },
+  {
+   "t": 58.6,
+   "event": "work_position",
+   "at_work": true,
+   "err": 0.0156
+  },
+  {
+   "t": 60.104,
+   "event": "work_position",
+   "at_work": false,
+   "err": 0.0305
+  },
+  {
+   "t": 61.404,
+   "event": "work_position",
+   "at_work": true,
+   "err": 0.0176
+  },
+  {
+   "t": 62.6,
+   "event": "work_position",
+   "at_work": false,
+   "err": 0.0302
+  },
+  {
+   "t": 66.4,
+   "event": "work_position",
+   "at_work": true,
+   "err": 0.0064
+  },
+  {
+   "t": 67.252,
+   "event": "work_position",
+   "at_work": false,
+   "err": 0.0331
+  },
+  {
+   "t": 69.592,
+   "event": "task_state",
+   "state": "COOLDOWN: object put back on the home point"
+  },
+  {
+   "t": 70.204,
+   "event": "work_position",
+   "at_work": true,
+   "err": 0.0094
+  },
+  {
+   "t": 71.604,
+   "event": "task_state",
+   "state": "IDLE"
+  },
+  {
+   "t": 71.7,
+   "event": "task_state",
+   "state": "SETTLING: object at (+0.110, -0.059), waiting for it to stop"
+  },
+  {
+   "t": 71.8,
+   "event": "task_state",
+   "state": "SETTLING: object at (+0.110, -0.063), waiting for it to stop"
+  },
+  {
+   "t": 71.9,
+   "event": "task_state",
+   "state": "SETTLING: object at (+0.110, -0.064), waiting for it to stop"
+  },
+  {
+   "t": 72.0,
+   "event": "task_state",
+   "state": "SETTLING: object at (+0.111, -0.066), waiting for it to stop"
+  },
+  {
+   "t": 72.1,
+   "event": "task_state",
+   "state": "SETTLING: object at (+0.113, -0.068), waiting for it to stop"
+  },
+  {
+   "t": 72.2,
+   "event": "task_state",
+   "state": "SETTLING: object at (+0.114, -0.068), waiting for it to stop"
+  },
+  {
+   "t": 72.3,
+   "event": "task_state",
+   "state": "SETTLING: object at (+0.116, -0.069), waiting for it to stop"
+  },
+  {
+   "t": 72.4,
+   "event": "task_state",
+   "state": "SETTLING: object at (+0.120, -0.070), waiting for it to stop"
+  },
+  {
+   "t": 72.5,
+   "event": "task_state",
+   "state": "SETTLING: object at (+0.122, -0.070), waiting for it to stop"
+  },
+  {
+   "t": 72.6,
+   "event": "task_state",
+   "state": "SETTLING: object at (+0.126, -0.070), waiting for it to stop"
+  },
+  {
+   "t": 72.7,
+   "event": "task_state",
+   "state": "SETTLING: object at (+0.129, -0.068), waiting for it to stop"
+  },
+  {
+   "t": 72.8,
+   "event": "task_state",
+   "state": "SETTLING: object at (+0.134, -0.065), waiting for it to stop"
+  },
+  {
+   "t": 72.9,
+   "event": "task_state",
+   "state": "SETTLING: object at (+0.136, -0.063), waiting for it to stop"
+  },
+  {
+   "t": 73.0,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (+0.120, -0.066)"
+  },
+  {
+   "t": 73.216,
+   "event": "task_state",
+   "state": "RETURNING: object at (+0.120, -0.066), attempt 2"
+  },
+  {
+   "t": 74.6,
+   "event": "work_position",
+   "at_work": false,
+   "err": 0.0314
+  },
+  {
+   "t": 78.76,
+   "event": "work_position",
+   "at_work": true,
+   "err": 0.0155
+  },
+  {
+   "t": 79.3,
+   "event": "work_position",
+   "at_work": false,
+   "err": 0.0304
+  },
+  {
+   "t": 80.852,
+   "event": "work_position",
+   "at_work": true,
+   "err": 0.0179
+  },
+  {
+   "t": 83.952,
+   "event": "work_position",
+   "at_work": false,
+   "err": 0.0301
+  },
+  {
+   "t": 85.4,
+   "event": "work_position",
+   "at_work": true,
+   "err": 0.0132
+  },
+  {
+   "t": 86.256,
+   "event": "work_position",
+   "at_work": false,
+   "err": 0.0347
+  },
+  {
+   "t": 88.928,
+   "event": "task_state",
+   "state": "COOLDOWN: object put back on the home point"
+  },
+  {
+   "t": 91.0,
+   "event": "task_state",
+   "state": "IDLE"
+  },
+  {
+   "t": 91.056,
+   "event": "work_position",
+   "at_work": true,
+   "err": 0.0159
+  },
+  {
+   "t": 91.1,
+   "event": "task_state",
+   "state": "SETTLING: object at (+0.116, -0.043), waiting for it to stop"
+  },
+  {
+   "t": 91.2,
+   "event": "task_state",
+   "state": "SETTLING: object at (+0.117, -0.042), waiting for it to stop"
+  },
+  {
+   "t": 91.3,
+   "event": "task_state",
+   "state": "SETTLING: object at (+0.118, -0.042), waiting for it to stop"
+  },
+  {
+   "t": 91.5,
+   "event": "task_state",
+   "state": "SETTLING: object at (+0.119, -0.042), waiting for it to stop"
+  },
+  {
+   "t": 91.7,
+   "event": "task_state",
+   "state": "SETTLING: object at (+0.126, -0.044), waiting for it to stop"
+  },
+  {
+   "t": 91.8,
+   "event": "task_state",
+   "state": "SETTLING: object at (+0.127, -0.045), waiting for it to stop"
+  },
+  {
+   "t": 91.9,
+   "event": "task_state",
+   "state": "SETTLING: object at (+0.129, -0.048), waiting for it to stop"
+  },
+  {
+   "t": 92.1,
+   "event": "task_state",
+   "state": "SETTLING: object at (+0.129, -0.052), waiting for it to stop"
+  },
+  {
+   "t": 92.2,
+   "event": "task_state",
+   "state": "SETTLING: object at (+0.128, -0.053), waiting for it to stop"
+  },
+  {
+   "t": 92.3,
+   "event": "task_state",
+   "state": "SETTLING: object at (+0.125, -0.055), waiting for it to stop"
+  },
+  {
+   "t": 92.4,
+   "event": "task_state",
+   "state": "SETTLING: object at (+0.122, -0.055), waiting for it to stop"
+  },
+  {
+   "t": 92.5,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (+0.124, -0.048)"
+  },
+  {
+   "t": 92.628,
+   "event": "task_state",
+   "state": "RETURNING: object at (+0.124, -0.048), attempt 3"
+  },
+  {
+   "t": 94.2,
+   "event": "work_position",
+   "at_work": false,
+   "err": 0.0345
+  },
+  {
+   "t": 104.252,
+   "event": "work_position",
+   "at_work": true,
+   "err": 0.027
+  },
+  {
+   "t": 108.112,
+   "event": "task_state",
+   "state": "GAVE_UP"
+  },
+  {
+   "t": 108.2,
+   "event": "task_state",
+   "state": "IDLE: object is back home"
+  },
+  {
+   "t": 108.3,
+   "event": "task_state",
+   "state": "IDLE"
+  },
+  {
+   "t": 110.4,
+   "event": "work_position",
+   "at_work": false,
+   "err": 0.0301
+  },
+  {
+   "t": 110.9,
+   "event": "task_state",
+   "state": "IDLE: object not visible"
+  },
+  {
+   "t": 112.36,
+   "event": "work_position",
+   "at_work": true,
+   "err": 0.0219
+  },
+  {
+   "t": 112.5,
+   "event": "task_state",
+   "state": "IDLE"
+  },
+  {
+   "t": 114.604,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (+0.045, -0.134)"
+  },
+  {
+   "t": 114.776,
+   "event": "task_state",
+   "state": "RETURNING: object at (+0.045, -0.134), attempt 1"
+  },
+  {
+   "t": 117.1,
+   "event": "work_position",
+   "at_work": false,
+   "err": 0.0343
+  },
+  {
+   "t": 130.168,
+   "event": "task_state",
+   "state": "COOLDOWN: object put back on the home point"
+  },
+  {
+   "t": 132.2,
+   "event": "task_state",
+   "state": "IDLE"
+  },
+  {
+   "t": 132.3,
+   "event": "task_state",
+   "state": "IDLE: object not visible"
+  },
+  {
+   "t": 136.552,
+   "event": "work_position",
+   "at_work": true,
+   "err": 0.0199
+  },
+  {
+   "t": 136.6,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.026, +0.095), waiting for it to stop"
+  },
+  {
+   "t": 136.7,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.026, +0.094), waiting for it to stop"
+  },
+  {
+   "t": 136.8,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.025, +0.091), waiting for it to stop"
+  },
+  {
+   "t": 136.9,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.026, +0.087), waiting for it to stop"
+  },
+  {
+   "t": 137.0,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.026, +0.085), waiting for it to stop"
+  },
+  {
+   "t": 137.1,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.026, +0.083), waiting for it to stop"
+  },
+  {
+   "t": 137.2,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.028, +0.077), waiting for it to stop"
+  },
+  {
+   "t": 137.3,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.032, +0.071), waiting for it to stop"
+  },
+  {
+   "t": 137.4,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.033, +0.068), waiting for it to stop"
+  },
+  {
+   "t": 137.5,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.037, +0.062), waiting for it to stop"
+  },
+  {
+   "t": 137.6,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.039, +0.060), waiting for it to stop"
+  },
+  {
+   "t": 137.7,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.043, +0.057), waiting for it to stop"
+  },
+  {
+   "t": 137.9,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.047, +0.057), waiting for it to stop"
+  },
+  {
+   "t": 138.0,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.048, +0.058), waiting for it to stop"
+  },
+  {
+   "t": 138.1,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.051, +0.060), waiting for it to stop"
+  },
+  {
+   "t": 138.2,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.052, +0.062), waiting for it to stop"
+  },
+  {
+   "t": 138.3,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.037, +0.069)"
+  },
+  {
+   "t": 138.304,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 138.404,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.062, +0.061), waiting for it to stop"
+  },
+  {
+   "t": 138.5,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.062, +0.064), waiting for it to stop"
+  },
+  {
+   "t": 138.604,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.045, +0.064)"
+  },
+  {
+   "t": 138.616,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 138.704,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.048, +0.063)"
+  },
+  {
+   "t": 138.704,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 138.804,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.050, +0.062)"
+  },
+  {
+   "t": 138.812,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 138.9,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.052, +0.062)"
+  },
+  {
+   "t": 138.908,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 139.004,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.053, +0.063)"
+  },
+  {
+   "t": 139.008,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 139.104,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.054, +0.064)"
+  },
+  {
+   "t": 139.108,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 139.204,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.055, +0.066)"
+  },
+  {
+   "t": 139.208,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 139.304,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.054, +0.067)"
+  },
+  {
+   "t": 139.308,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 139.404,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.054, +0.069)"
+  },
+  {
+   "t": 139.408,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 139.5,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.054, +0.070)"
+  },
+  {
+   "t": 139.508,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 139.604,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.054, +0.071)"
+  },
+  {
+   "t": 139.612,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 139.704,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.053, +0.072)"
+  },
+  {
+   "t": 139.708,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 139.804,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.051, +0.073)"
+  },
+  {
+   "t": 139.808,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 139.904,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.050, +0.074)"
+  },
+  {
+   "t": 139.908,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 140.004,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.046, +0.075)"
+  },
+  {
+   "t": 140.004,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 140.104,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.044, +0.075)"
+  },
+  {
+   "t": 140.112,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 140.1,
+   "event": "work_position",
+   "at_work": false,
+   "err": 0.0306
+  },
+  {
+   "t": 140.2,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.043, +0.076)"
+  },
+  {
+   "t": 140.204,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 140.304,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.042, +0.077)"
+  },
+  {
+   "t": 140.308,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 140.4,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.041, +0.077)"
+  },
+  {
+   "t": 140.408,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 140.5,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.039, +0.077)"
+  },
+  {
+   "t": 140.504,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 140.6,
+   "event": "task_state",
+   "state": "IDLE: object not visible"
+  },
+  {
+   "t": 141.752,
+   "event": "work_position",
+   "at_work": true,
+   "err": 0.0242
+  },
+  {
+   "t": 141.8,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.073, +0.045), waiting for it to stop"
+  },
+  {
+   "t": 141.9,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.073, +0.044), waiting for it to stop"
+  },
+  {
+   "t": 142.0,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.072, +0.045), waiting for it to stop"
+  },
+  {
+   "t": 142.1,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.070, +0.046), waiting for it to stop"
+  },
+  {
+   "t": 142.2,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.067, +0.047), waiting for it to stop"
+  },
+  {
+   "t": 142.3,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.061, +0.051), waiting for it to stop"
+  },
+  {
+   "t": 142.4,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.059, +0.051), waiting for it to stop"
+  },
+  {
+   "t": 142.5,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.053, +0.059), waiting for it to stop"
+  },
+  {
+   "t": 142.6,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.050, +0.063), waiting for it to stop"
+  },
+  {
+   "t": 142.7,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.047, +0.068), waiting for it to stop"
+  },
+  {
+   "t": 144.1,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.039, +0.074)"
+  },
+  {
+   "t": 144.108,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 144.204,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.038, +0.074)"
+  },
+  {
+   "t": 144.212,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 144.3,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.037, +0.074)"
+  },
+  {
+   "t": 144.308,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 144.504,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.035, +0.074)"
+  },
+  {
+   "t": 144.508,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 144.704,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.032, +0.073)"
+  },
+  {
+   "t": 144.708,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 145.1,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.029, +0.069)"
+  },
+  {
+   "t": 145.108,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 145.2,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.028, +0.068)"
+  },
+  {
+   "t": 145.212,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 145.3,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.028, +0.067)"
+  },
+  {
+   "t": 145.3,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 145.9,
+   "event": "work_position",
+   "at_work": false,
+   "err": 0.0301
+  },
+  {
+   "t": 146.4,
+   "event": "task_state",
+   "state": "IDLE: object not visible"
+  },
+  {
+   "t": 147.252,
+   "event": "work_position",
+   "at_work": true,
+   "err": 0.0113
+  },
+  {
+   "t": 147.4,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.057, +0.042), waiting for it to stop"
+  },
+  {
+   "t": 147.5,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.059, +0.043), waiting for it to stop"
+  },
+  {
+   "t": 147.6,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.063, +0.044), waiting for it to stop"
+  },
+  {
+   "t": 147.8,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.068, +0.046), waiting for it to stop"
+  },
+  {
+   "t": 147.9,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.069, +0.046), waiting for it to stop"
+  },
+  {
+   "t": 148.0,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.070, +0.047), waiting for it to stop"
+  },
+  {
+   "t": 148.1,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.070, +0.048), waiting for it to stop"
+  },
+  {
+   "t": 148.2,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.068, +0.046), waiting for it to stop"
+  },
+  {
+   "t": 148.3,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.066, +0.045), waiting for it to stop"
+  },
+  {
+   "t": 148.4,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.064, +0.044), waiting for it to stop"
+  },
+  {
+   "t": 148.6,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.059, +0.042), waiting for it to stop"
+  },
+  {
+   "t": 148.7,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.056, +0.043), waiting for it to stop"
+  },
+  {
+   "t": 148.8,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.064, +0.045)"
+  },
+  {
+   "t": 148.804,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 148.904,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.064, +0.045)"
+  },
+  {
+   "t": 148.908,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 149.0,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.063, +0.045)"
+  },
+  {
+   "t": 149.004,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 149.104,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.062, +0.046)"
+  },
+  {
+   "t": 149.108,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 149.204,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.061, +0.046)"
+  },
+  {
+   "t": 149.208,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 149.304,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.059, +0.047)"
+  },
+  {
+   "t": 149.312,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 149.4,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.057, +0.048)"
+  },
+  {
+   "t": 149.404,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 149.504,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.055, +0.049)"
+  },
+  {
+   "t": 149.508,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 149.6,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.053, +0.049)"
+  },
+  {
+   "t": 149.604,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 149.7,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.051, +0.051)"
+  },
+  {
+   "t": 149.712,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 149.8,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.048, +0.052)"
+  },
+  {
+   "t": 149.812,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 149.9,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.046, +0.055)"
+  },
+  {
+   "t": 149.9,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 150.0,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.045, +0.056)"
+  },
+  {
+   "t": 150.004,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 150.1,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.043, +0.059)"
+  },
+  {
+   "t": 150.108,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 150.204,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.041, +0.061)"
+  },
+  {
+   "t": 150.212,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 150.3,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.040, +0.063)"
+  },
+  {
+   "t": 150.3,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 151.4,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.042, +0.066)"
+  },
+  {
+   "t": 151.408,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 151.5,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.043, +0.066)"
+  },
+  {
+   "t": 151.508,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 151.604,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.044, +0.065)"
+  },
+  {
+   "t": 151.604,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 151.7,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.046, +0.065)"
+  },
+  {
+   "t": 151.704,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 151.804,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.047, +0.064)"
+  },
+  {
+   "t": 151.812,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 151.9,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.048, +0.064)"
+  },
+  {
+   "t": 151.908,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 152.0,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.050, +0.063)"
+  },
+  {
+   "t": 152.008,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 152.1,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.052, +0.063)"
+  },
+  {
+   "t": 152.104,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 152.2,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.054, +0.063)"
+  },
+  {
+   "t": 152.208,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 152.304,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.056, +0.062)"
+  },
+  {
+   "t": 152.308,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 152.7,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.061, +0.061)"
+  },
+  {
+   "t": 152.7,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 152.808,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.063, +0.060)"
+  },
+  {
+   "t": 152.816,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 152.9,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.064, +0.058)"
+  },
+  {
+   "t": 152.904,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 153.004,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.064, +0.057)"
+  },
+  {
+   "t": 153.008,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 153.1,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.065, +0.055)"
+  },
+  {
+   "t": 153.108,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 153.2,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.065, +0.053)"
+  },
+  {
+   "t": 153.208,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 153.3,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.065, +0.052)"
+  },
+  {
+   "t": 153.304,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 153.404,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.065, +0.050)"
+  },
+  {
+   "t": 153.404,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 153.5,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.064, +0.048)"
+  },
+  {
+   "t": 153.508,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 153.6,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.064, +0.045)"
+  },
+  {
+   "t": 153.604,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 153.7,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.063, +0.044)"
+  },
+  {
+   "t": 153.708,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 153.804,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.063, +0.041)"
+  },
+  {
+   "t": 153.808,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 154.4,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.064, +0.034)"
+  },
+  {
+   "t": 154.408,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 154.604,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.065, +0.034)"
+  },
+  {
+   "t": 154.608,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 154.7,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.065, +0.034)"
+  },
+  {
+   "t": 154.712,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 154.8,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.066, +0.035)"
+  },
+  {
+   "t": 154.812,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 154.904,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.067, +0.035)"
+  },
+  {
+   "t": 154.912,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 155.0,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.068, +0.036)"
+  },
+  {
+   "t": 155.008,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 155.104,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.069, +0.038)"
+  },
+  {
+   "t": 155.108,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 155.2,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.070, +0.040)"
+  },
+  {
+   "t": 155.208,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 155.304,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.072, +0.041)"
+  },
+  {
+   "t": 155.316,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 155.4,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.073, +0.044)"
+  },
+  {
+   "t": 155.408,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 155.5,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.074, +0.045)"
+  },
+  {
+   "t": 155.5,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 155.604,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.074, +0.047)"
+  },
+  {
+   "t": 155.608,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 155.7,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.074, +0.048)"
+  },
+  {
+   "t": 155.708,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 155.8,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.073, +0.050)"
+  },
+  {
+   "t": 155.808,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 155.904,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.073, +0.052)"
+  },
+  {
+   "t": 155.912,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 156.004,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.071, +0.052)"
+  },
+  {
+   "t": 156.012,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 156.1,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.070, +0.054)"
+  },
+  {
+   "t": 156.108,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 156.2,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.068, +0.055)"
+  },
+  {
+   "t": 156.208,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 156.304,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.066, +0.056)"
+  },
+  {
+   "t": 156.308,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 156.4,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.038, +0.056), waiting for it to stop"
+  },
+  {
+   "t": 156.5,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.036, +0.057), waiting for it to stop"
+  },
+  {
+   "t": 156.6,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.033, +0.059), waiting for it to stop"
+  },
+  {
+   "t": 156.8,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.031, +0.062), waiting for it to stop"
+  },
+  {
+   "t": 156.9,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.030, +0.065), waiting for it to stop"
+  },
+  {
+   "t": 157.0,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.030, +0.067), waiting for it to stop"
+  },
+  {
+   "t": 157.104,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.045, +0.059)"
+  },
+  {
+   "t": 157.108,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 157.2,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.044, +0.059)"
+  },
+  {
+   "t": 157.204,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 157.3,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.040, +0.060)"
+  },
+  {
+   "t": 157.312,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 157.4,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.039, +0.061)"
+  },
+  {
+   "t": 157.404,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 157.504,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.036, +0.063)"
+  },
+  {
+   "t": 157.508,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 157.6,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.035, +0.064)"
+  },
+  {
+   "t": 157.608,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 158.2,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.034, +0.067)"
+  },
+  {
+   "t": 158.208,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 158.3,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.035, +0.066)"
+  },
+  {
+   "t": 158.304,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 158.404,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.035, +0.066)"
+  },
+  {
+   "t": 158.408,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 158.5,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.037, +0.065)"
+  },
+  {
+   "t": 158.508,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 158.6,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.038, +0.064)"
+  },
+  {
+   "t": 158.6,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 158.7,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.038, +0.064)"
+  },
+  {
+   "t": 158.7,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 158.8,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.040, +0.063)"
+  },
+  {
+   "t": 158.8,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 158.9,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.041, +0.062)"
+  },
+  {
+   "t": 158.904,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 159.004,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.042, +0.061)"
+  },
+  {
+   "t": 159.012,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 159.1,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.044, +0.060)"
+  },
+  {
+   "t": 159.112,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 159.204,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.046, +0.059)"
+  },
+  {
+   "t": 159.216,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 159.304,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.048, +0.058)"
+  },
+  {
+   "t": 159.312,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 159.5,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.050, +0.056)"
+  },
+  {
+   "t": 159.512,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 159.604,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.051, +0.055)"
+  },
+  {
+   "t": 159.612,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 159.7,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.051, +0.053)"
+  },
+  {
+   "t": 159.704,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 159.804,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.052, +0.052)"
+  },
+  {
+   "t": 159.812,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 159.9,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.052, +0.051)"
+  },
+  {
+   "t": 159.908,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 160.604,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.054, +0.048)"
+  },
+  {
+   "t": 160.608,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 160.7,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.054, +0.048)"
+  },
+  {
+   "t": 160.708,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 160.8,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.054, +0.048)"
+  },
+  {
+   "t": 160.808,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 160.9,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.054, +0.049)"
+  },
+  {
+   "t": 160.904,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 161.004,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.055, +0.051)"
+  },
+  {
+   "t": 161.012,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 161.1,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.056, +0.052)"
+  },
+  {
+   "t": 161.104,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 161.204,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.057, +0.054)"
+  },
+  {
+   "t": 161.208,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 161.304,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.058, +0.055)"
+  },
+  {
+   "t": 161.308,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 161.4,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.059, +0.057)"
+  },
+  {
+   "t": 161.4,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 162.0,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.062, +0.061)"
+  },
+  {
+   "t": 162.008,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 162.1,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.061, +0.060)"
+  },
+  {
+   "t": 162.1,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 162.204,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.060, +0.058)"
+  },
+  {
+   "t": 162.208,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 162.308,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.060, +0.057)"
+  },
+  {
+   "t": 162.312,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 162.404,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.057, +0.055)"
+  },
+  {
+   "t": 162.412,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 162.504,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.056, +0.053)"
+  },
+  {
+   "t": 162.512,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 162.604,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.053, +0.051)"
+  },
+  {
+   "t": 162.608,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 162.7,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.051, +0.050)"
+  },
+  {
+   "t": 162.704,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 162.804,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.050, +0.048)"
+  },
+  {
+   "t": 162.808,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 162.904,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.048, +0.046)"
+  },
+  {
+   "t": 162.908,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 163.004,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.045, +0.044)"
+  },
+  {
+   "t": 163.008,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 163.4,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.041, +0.040)"
+  },
+  {
+   "t": 163.404,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 163.5,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.041, +0.039)"
+  },
+  {
+   "t": 163.5,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 163.6,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.041, +0.038)"
+  },
+  {
+   "t": 163.608,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 163.704,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.041, +0.037)"
+  },
+  {
+   "t": 163.708,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 163.8,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.042, +0.037)"
+  },
+  {
+   "t": 163.804,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 163.9,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.043, +0.036)"
+  },
+  {
+   "t": 163.908,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 164.0,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.044, +0.036)"
+  },
+  {
+   "t": 164.004,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 164.104,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.047, +0.035)"
+  },
+  {
+   "t": 164.112,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 164.2,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.049, +0.035)"
+  },
+  {
+   "t": 164.208,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 164.304,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.051, +0.036)"
+  },
+  {
+   "t": 164.308,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 164.404,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.075, +0.048), waiting for it to stop"
+  },
+  {
+   "t": 164.5,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.078, +0.053), waiting for it to stop"
+  },
+  {
+   "t": 164.6,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.078, +0.055), waiting for it to stop"
+  },
+  {
+   "t": 164.7,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.079, +0.059), waiting for it to stop"
+  },
+  {
+   "t": 164.8,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.079, +0.060), waiting for it to stop"
+  },
+  {
+   "t": 164.9,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.079, +0.062), waiting for it to stop"
+  },
+  {
+   "t": 165.0,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.078, +0.063), waiting for it to stop"
+  },
+  {
+   "t": 165.104,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.073, +0.050)"
+  },
+  {
+   "t": 165.116,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 165.2,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.074, +0.051)"
+  },
+  {
+   "t": 165.2,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 165.3,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.075, +0.054)"
+  },
+  {
+   "t": 165.304,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 165.4,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.076, +0.055)"
+  },
+  {
+   "t": 165.4,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 165.9,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.076, +0.061)"
+  },
+  {
+   "t": 165.908,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 166.004,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.075, +0.061)"
+  },
+  {
+   "t": 166.008,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 166.104,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.073, +0.061)"
+  },
+  {
+   "t": 166.108,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 166.204,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.071, +0.060)"
+  },
+  {
+   "t": 166.208,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 166.304,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.070, +0.059)"
+  },
+  {
+   "t": 166.308,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 166.404,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.068, +0.058)"
+  },
+  {
+   "t": 166.408,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 166.504,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.066, +0.056)"
+  },
+  {
+   "t": 166.512,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 166.6,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.064, +0.055)"
+  },
+  {
+   "t": 166.604,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 166.704,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.063, +0.054)"
+  },
+  {
+   "t": 166.708,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 166.8,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.061, +0.053)"
+  },
+  {
+   "t": 166.808,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 166.904,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.060, +0.052)"
+  },
+  {
+   "t": 166.908,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 167.0,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.058, +0.051)"
+  },
+  {
+   "t": 167.004,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 167.1,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.056, +0.051)"
+  },
+  {
+   "t": 167.104,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 167.2,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.053, +0.050)"
+  },
+  {
+   "t": 167.212,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 167.3,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.052, +0.050)"
+  },
+  {
+   "t": 167.308,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 167.404,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.051, +0.050)"
+  },
+  {
+   "t": 167.412,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 167.5,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.049, +0.051)"
+  },
+  {
+   "t": 167.508,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 167.604,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.046, +0.051)"
+  },
+  {
+   "t": 167.608,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 167.7,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.044, +0.051)"
+  },
+  {
+   "t": 167.704,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 167.7,
+   "event": "work_position",
+   "at_work": false,
+   "err": 0.0303
+  },
+  {
+   "t": 167.8,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.042, +0.052)"
+  },
+  {
+   "t": 167.804,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 167.904,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.041, +0.052)"
+  },
+  {
+   "t": 167.912,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 168.004,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.040, +0.053)"
+  },
+  {
+   "t": 168.008,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 168.1,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.040, +0.053)"
+  },
+  {
+   "t": 168.104,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 168.2,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.038, +0.054)"
+  },
+  {
+   "t": 168.208,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 168.3,
+   "event": "task_state",
+   "state": "IDLE: object not visible"
+  },
+  {
+   "t": 169.752,
+   "event": "work_position",
+   "at_work": true,
+   "err": 0.0131
+  },
+  {
+   "t": 169.8,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.049, +0.045), waiting for it to stop"
+  },
+  {
+   "t": 169.9,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.052, +0.046), waiting for it to stop"
+  },
+  {
+   "t": 170.1,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.059, +0.051), waiting for it to stop"
+  },
+  {
+   "t": 170.2,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.061, +0.053), waiting for it to stop"
+  },
+  {
+   "t": 170.3,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.062, +0.055), waiting for it to stop"
+  },
+  {
+   "t": 170.4,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.065, +0.059), waiting for it to stop"
+  },
+  {
+   "t": 170.5,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.066, +0.060), waiting for it to stop"
+  },
+  {
+   "t": 170.6,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.067, +0.064), waiting for it to stop"
+  },
+  {
+   "t": 170.7,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.066, +0.067), waiting for it to stop"
+  },
+  {
+   "t": 170.8,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.066, +0.069), waiting for it to stop"
+  },
+  {
+   "t": 170.9,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.064, +0.070), waiting for it to stop"
+  },
+  {
+   "t": 171.0,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.064, +0.071), waiting for it to stop"
+  },
+  {
+   "t": 171.1,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.064, +0.070), waiting for it to stop"
+  },
+  {
+   "t": 171.2,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.061, +0.060)"
+  },
+  {
+   "t": 171.204,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 171.3,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.063, +0.062)"
+  },
+  {
+   "t": 171.308,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 171.804,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.067, +0.066)"
+  },
+  {
+   "t": 171.812,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 171.9,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.068, +0.066)"
+  },
+  {
+   "t": 171.912,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 172.0,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.069, +0.066)"
+  },
+  {
+   "t": 172.0,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 172.052,
+   "event": "work_position",
+   "at_work": false,
+   "err": 0.0305
+  },
+  {
+   "t": 172.1,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.070, +0.066)"
+  },
+  {
+   "t": 172.104,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 172.204,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.071, +0.065)"
+  },
+  {
+   "t": 172.208,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 172.304,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.071, +0.065)"
+  },
+  {
+   "t": 172.308,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 172.404,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.072, +0.065)"
+  },
+  {
+   "t": 172.412,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 172.5,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.072, +0.064)"
+  },
+  {
+   "t": 172.504,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 172.604,
+   "event": "task_state",
+   "state": "IDLE: object not visible"
+  },
+  {
+   "t": 173.6,
+   "event": "work_position",
+   "at_work": true,
+   "err": 0.016
+  },
+  {
+   "t": 173.7,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.039, +0.048), waiting for it to stop"
+  },
+  {
+   "t": 173.8,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.039, +0.049), waiting for it to stop"
+  },
+  {
+   "t": 173.9,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.040, +0.052), waiting for it to stop"
+  },
+  {
+   "t": 174.0,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.043, +0.054), waiting for it to stop"
+  },
+  {
+   "t": 174.1,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.045, +0.055), waiting for it to stop"
+  },
+  {
+   "t": 174.2,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.049, +0.056), waiting for it to stop"
+  },
+  {
+   "t": 174.3,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.052, +0.056), waiting for it to stop"
+  },
+  {
+   "t": 174.4,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.054, +0.055), waiting for it to stop"
+  },
+  {
+   "t": 174.5,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.058, +0.053), waiting for it to stop"
+  },
+  {
+   "t": 174.6,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.062, +0.051), waiting for it to stop"
+  },
+  {
+   "t": 174.7,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.064, +0.050), waiting for it to stop"
+  },
+  {
+   "t": 174.8,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.066, +0.049), waiting for it to stop"
+  },
+  {
+   "t": 175.0,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.067, +0.048), waiting for it to stop"
+  },
+  {
+   "t": 175.104,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.053, +0.052)"
+  },
+  {
+   "t": 175.108,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 175.204,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.056, +0.052)"
+  },
+  {
+   "t": 175.208,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 175.304,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.057, +0.052)"
+  },
+  {
+   "t": 175.316,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 175.4,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.059, +0.053)"
+  },
+  {
+   "t": 175.408,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 175.504,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.062, +0.053)"
+  },
+  {
+   "t": 175.508,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 175.6,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.064, +0.053)"
+  },
+  {
+   "t": 175.6,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 175.704,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.068, +0.054)"
+  },
+  {
+   "t": 175.712,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 175.8,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.069, +0.055)"
+  },
+  {
+   "t": 175.804,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 175.8,
+   "event": "work_position",
+   "at_work": false,
+   "err": 0.0312
+  },
+  {
+   "t": 175.904,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.070, +0.055)"
+  },
+  {
+   "t": 175.912,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 176.004,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.071, +0.055)"
+  },
+  {
+   "t": 176.008,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 176.104,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.072, +0.056)"
+  },
+  {
+   "t": 176.108,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 176.2,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.072, +0.056)"
+  },
+  {
+   "t": 176.208,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 176.3,
+   "event": "task_state",
+   "state": "IDLE: object not visible"
+  },
+  {
+   "t": 177.7,
+   "event": "work_position",
+   "at_work": true,
+   "err": 0.0185
+  },
+  {
+   "t": 177.804,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.034, +0.065), waiting for it to stop"
+  },
+  {
+   "t": 177.9,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.031, +0.067), waiting for it to stop"
+  },
+  {
+   "t": 178.0,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.031, +0.069), waiting for it to stop"
+  },
+  {
+   "t": 178.1,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.031, +0.070), waiting for it to stop"
+  },
+  {
+   "t": 178.2,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.032, +0.071), waiting for it to stop"
+  },
+  {
+   "t": 178.3,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.033, +0.072), waiting for it to stop"
+  },
+  {
+   "t": 178.4,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.034, +0.071), waiting for it to stop"
+  },
+  {
+   "t": 178.6,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.036, +0.070), waiting for it to stop"
+  },
+  {
+   "t": 178.7,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.037, +0.070), waiting for it to stop"
+  },
+  {
+   "t": 178.8,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.039, +0.069), waiting for it to stop"
+  },
+  {
+   "t": 178.9,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.040, +0.068), waiting for it to stop"
+  },
+  {
+   "t": 179.0,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.041, +0.066), waiting for it to stop"
+  },
+  {
+   "t": 179.1,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.035, +0.069)"
+  },
+  {
+   "t": 179.112,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 179.2,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.036, +0.068)"
+  },
+  {
+   "t": 179.212,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 179.304,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.036, +0.068)"
+  },
+  {
+   "t": 179.312,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 179.404,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.037, +0.067)"
+  },
+  {
+   "t": 179.408,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 179.5,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.038, +0.066)"
+  },
+  {
+   "t": 179.508,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 179.6,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.040, +0.065)"
+  },
+  {
+   "t": 179.604,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 179.704,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.040, +0.064)"
+  },
+  {
+   "t": 179.708,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 179.8,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.042, +0.062)"
+  },
+  {
+   "t": 179.808,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 179.9,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.044, +0.060)"
+  },
+  {
+   "t": 179.904,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 180.004,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.066, +0.043), waiting for it to stop"
+  },
+  {
+   "t": 180.1,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.069, +0.042), waiting for it to stop"
+  },
+  {
+   "t": 180.2,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.071, +0.042), waiting for it to stop"
+  },
+  {
+   "t": 180.3,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.073, +0.040), waiting for it to stop"
+  },
+  {
+   "t": 180.4,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.074, +0.039), waiting for it to stop"
+  },
+  {
+   "t": 180.5,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.075, +0.038), waiting for it to stop"
+  },
+  {
+   "t": 180.5,
+   "event": "work_position",
+   "at_work": false,
+   "err": 0.0307
+  },
+  {
+   "t": 180.6,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.075, +0.037), waiting for it to stop"
+  },
+  {
+   "t": 180.704,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.061, +0.046)"
+  },
+  {
+   "t": 180.708,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 180.8,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.062, +0.045)"
+  },
+  {
+   "t": 180.804,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 180.904,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.064, +0.044)"
+  },
+  {
+   "t": 180.908,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 181.0,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.065, +0.043)"
+  },
+  {
+   "t": 181.004,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 181.1,
+   "event": "task_state",
+   "state": "IDLE: object not visible"
+  },
+  {
+   "t": 182.052,
+   "event": "work_position",
+   "at_work": true,
+   "err": 0.0225
+  },
+  {
+   "t": 182.104,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.073, +0.070), waiting for it to stop"
+  },
+  {
+   "t": 182.2,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.073, +0.071), waiting for it to stop"
+  },
+  {
+   "t": 182.3,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.073, +0.072), waiting for it to stop"
+  },
+  {
+   "t": 182.4,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.074, +0.072), waiting for it to stop"
+  },
+  {
+   "t": 182.6,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.074, +0.071), waiting for it to stop"
+  },
+  {
+   "t": 182.8,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.076, +0.070), waiting for it to stop"
+  },
+  {
+   "t": 182.9,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.078, +0.070), waiting for it to stop"
+  },
+  {
+   "t": 183.0,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.080, +0.070), waiting for it to stop"
+  },
+  {
+   "t": 183.052,
+   "event": "work_position",
+   "at_work": false,
+   "err": 0.0302
+  },
+  {
+   "t": 183.1,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.080, +0.069), waiting for it to stop"
+  },
+  {
+   "t": 183.5,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.075, +0.071)"
+  },
+  {
+   "t": 183.504,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 183.6,
+   "event": "task_state",
+   "state": "IDLE: object not visible"
+  },
+  {
+   "t": 184.252,
+   "event": "work_position",
+   "at_work": true,
+   "err": 0.0212
+  },
+  {
+   "t": 184.4,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.058, +0.034), waiting for it to stop"
+  },
+  {
+   "t": 184.5,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.056, +0.031), waiting for it to stop"
+  },
+  {
+   "t": 184.6,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.055, +0.029), waiting for it to stop"
+  },
+  {
+   "t": 184.7,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.054, +0.027), waiting for it to stop"
+  },
+  {
+   "t": 184.756,
+   "event": "work_position",
+   "at_work": false,
+   "err": 0.0301
+  },
+  {
+   "t": 184.8,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.053, +0.027), waiting for it to stop"
+  },
+  {
+   "t": 185.3,
+   "event": "task_state",
+   "state": "IDLE: object not visible"
+  },
+  {
+   "t": 185.8,
+   "event": "work_position",
+   "at_work": true,
+   "err": 0.0166
+  },
+  {
+   "t": 185.9,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.057, +0.034)"
+  },
+  {
+   "t": 185.908,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 186.004,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.071, +0.063), waiting for it to stop"
+  },
+  {
+   "t": 186.1,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.072, +0.066), waiting for it to stop"
+  },
+  {
+   "t": 186.2,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.072, +0.068), waiting for it to stop"
+  },
+  {
+   "t": 186.3,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.071, +0.072), waiting for it to stop"
+  },
+  {
+   "t": 186.4,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.070, +0.074), waiting for it to stop"
+  },
+  {
+   "t": 186.5,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.069, +0.076), waiting for it to stop"
+  },
+  {
+   "t": 186.6,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.066, +0.079), waiting for it to stop"
+  },
+  {
+   "t": 186.7,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.065, +0.080), waiting for it to stop"
+  },
+  {
+   "t": 186.8,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.063, +0.082), waiting for it to stop"
+  },
+  {
+   "t": 186.9,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.061, +0.083), waiting for it to stop"
+  },
+  {
+   "t": 187.0,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.060, +0.083), waiting for it to stop"
+  },
+  {
+   "t": 187.1,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.059, +0.083), waiting for it to stop"
+  },
+  {
+   "t": 187.2,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.058, +0.080), waiting for it to stop"
+  },
+  {
+   "t": 187.304,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.066, +0.076)"
+  },
+  {
+   "t": 187.316,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 187.604,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.063, +0.077)"
+  },
+  {
+   "t": 187.608,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 187.7,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.063, +0.077)"
+  },
+  {
+   "t": 187.712,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 187.8,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.061, +0.076)"
+  },
+  {
+   "t": 187.804,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 187.9,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.060, +0.074)"
+  },
+  {
+   "t": 187.912,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 188.0,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.060, +0.073)"
+  },
+  {
+   "t": 188.008,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 188.104,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.059, +0.072)"
+  },
+  {
+   "t": 188.112,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 188.2,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.059, +0.070)"
+  },
+  {
+   "t": 188.204,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 188.3,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.058, +0.067)"
+  },
+  {
+   "t": 188.304,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 188.4,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.058, +0.066)"
+  },
+  {
+   "t": 188.408,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 188.6,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.059, +0.062)"
+  },
+  {
+   "t": 188.604,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 188.7,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.059, +0.061)"
+  },
+  {
+   "t": 188.708,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 188.804,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.060, +0.060)"
+  },
+  {
+   "t": 188.808,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 188.904,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.061, +0.059)"
+  },
+  {
+   "t": 188.908,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 189.004,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.062, +0.058)"
+  },
+  {
+   "t": 189.008,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 189.104,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.064, +0.057)"
+  },
+  {
+   "t": 189.108,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 189.2,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.065, +0.057)"
+  },
+  {
+   "t": 189.208,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 189.304,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.067, +0.058)"
+  },
+  {
+   "t": 189.308,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 189.4,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.068, +0.058)"
+  },
+  {
+   "t": 189.404,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 189.504,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.069, +0.059)"
+  },
+  {
+   "t": 189.508,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 189.508,
+   "event": "work_position",
+   "at_work": false,
+   "err": 0.0307
+  },
+  {
+   "t": 189.6,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.070, +0.059)"
+  },
+  {
+   "t": 189.604,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 189.704,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.071, +0.060)"
+  },
+  {
+   "t": 189.708,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 189.804,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.073, +0.061)"
+  },
+  {
+   "t": 189.808,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 189.904,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.073, +0.061)"
+  },
+  {
+   "t": 189.908,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 190.0,
+   "event": "task_state",
+   "state": "IDLE: object not visible"
+  },
+  {
+   "t": 192.1,
+   "event": "work_position",
+   "at_work": true,
+   "err": 0.012
+  },
+  {
+   "t": 192.204,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.074, +0.029), waiting for it to stop"
+  },
+  {
+   "t": 192.4,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.070, +0.030), waiting for it to stop"
+  },
+  {
+   "t": 192.5,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.069, +0.031), waiting for it to stop"
+  },
+  {
+   "t": 192.6,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.065, +0.034), waiting for it to stop"
+  },
+  {
+   "t": 192.7,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.063, +0.035), waiting for it to stop"
+  },
+  {
+   "t": 192.8,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.060, +0.039), waiting for it to stop"
+  },
+  {
+   "t": 192.9,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.059, +0.040), waiting for it to stop"
+  },
+  {
+   "t": 193.0,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.057, +0.045), waiting for it to stop"
+  },
+  {
+   "t": 193.1,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.056, +0.047), waiting for it to stop"
+  },
+  {
+   "t": 193.2,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.054, +0.052), waiting for it to stop"
+  },
+  {
+   "t": 193.3,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.053, +0.055), waiting for it to stop"
+  },
+  {
+   "t": 193.4,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.050, +0.060), waiting for it to stop"
+  },
+  {
+   "t": 193.5,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.048, +0.062), waiting for it to stop"
+  },
+  {
+   "t": 193.6,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.045, +0.065), waiting for it to stop"
+  },
+  {
+   "t": 193.6,
+   "event": "work_position",
+   "at_work": false,
+   "err": 0.0306
+  },
+  {
+   "t": 194.0,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.056, +0.048)"
+  },
+  {
+   "t": 194.008,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 194.1,
+   "event": "task_state",
+   "state": "IDLE: object not visible"
+  },
+  {
+   "t": 195.7,
+   "event": "work_position",
+   "at_work": true,
+   "err": 0.027
+  },
+  {
+   "t": 195.8,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.092, +0.036), waiting for it to stop"
+  },
+  {
+   "t": 195.9,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.094, +0.036), waiting for it to stop"
+  },
+  {
+   "t": 195.952,
+   "event": "work_position",
+   "at_work": false,
+   "err": 0.0301
+  },
+  {
+   "t": 196.4,
+   "event": "task_state",
+   "state": "IDLE: object not visible"
+  },
+  {
+   "t": 197.052,
+   "event": "work_position",
+   "at_work": true,
+   "err": 0.0138
+  },
+  {
+   "t": 197.104,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.074, +0.046), waiting for it to stop"
+  },
+  {
+   "t": 197.204,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.085, +0.040)"
+  },
+  {
+   "t": 197.208,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 197.3,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.080, +0.043)"
+  },
+  {
+   "t": 197.304,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 197.404,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.070, +0.048), waiting for it to stop"
+  },
+  {
+   "t": 197.5,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.069, +0.051), waiting for it to stop"
+  },
+  {
+   "t": 197.6,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.069, +0.054), waiting for it to stop"
+  },
+  {
+   "t": 197.7,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.071, +0.059), waiting for it to stop"
+  },
+  {
+   "t": 197.8,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.073, +0.063), waiting for it to stop"
+  },
+  {
+   "t": 198.0,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.075, +0.071), waiting for it to stop"
+  },
+  {
+   "t": 198.1,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.075, +0.074), waiting for it to stop"
+  },
+  {
+   "t": 198.2,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.076, +0.080), waiting for it to stop"
+  },
+  {
+   "t": 198.3,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.075, +0.082), waiting for it to stop"
+  },
+  {
+   "t": 198.4,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.073, +0.086), waiting for it to stop"
+  },
+  {
+   "t": 198.5,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.072, +0.086), waiting for it to stop"
+  },
+  {
+   "t": 198.6,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.069, +0.086), waiting for it to stop"
+  },
+  {
+   "t": 198.7,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.072, +0.068)"
+  },
+  {
+   "t": 198.708,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 198.804,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.071, +0.071)"
+  },
+  {
+   "t": 198.812,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 198.9,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.071, +0.073)"
+  },
+  {
+   "t": 198.912,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 199.004,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.070, +0.075)"
+  },
+  {
+   "t": 199.008,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 199.104,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.070, +0.076)"
+  },
+  {
+   "t": 199.112,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 199.204,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.068, +0.077)"
+  },
+  {
+   "t": 199.208,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 199.304,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.067, +0.078)"
+  },
+  {
+   "t": 199.308,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 199.4,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.066, +0.076)"
+  },
+  {
+   "t": 199.404,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 199.5,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.064, +0.076)"
+  },
+  {
+   "t": 199.504,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 199.6,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.063, +0.076)"
+  },
+  {
+   "t": 199.612,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 199.7,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.062, +0.075)"
+  },
+  {
+   "t": 199.712,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 199.804,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.061, +0.073)"
+  },
+  {
+   "t": 199.804,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 199.9,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.059, +0.071)"
+  },
+  {
+   "t": 199.908,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 200.004,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.059, +0.070)"
+  },
+  {
+   "t": 200.008,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 200.1,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.058, +0.068)"
+  },
+  {
+   "t": 200.108,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 200.2,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.059, +0.066)"
+  },
+  {
+   "t": 200.2,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 200.304,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.060, +0.064)"
+  },
+  {
+   "t": 200.308,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 200.404,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.062, +0.063)"
+  },
+  {
+   "t": 200.408,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 200.504,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.063, +0.061)"
+  },
+  {
+   "t": 200.512,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 200.604,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.064, +0.060)"
+  },
+  {
+   "t": 200.608,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 200.704,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.090, +0.048), waiting for it to stop"
+  },
+  {
+   "t": 200.8,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.092, +0.045), waiting for it to stop"
+  },
+  {
+   "t": 200.9,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.093, +0.044), waiting for it to stop"
+  },
+  {
+   "t": 201.0,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.096, +0.037), waiting for it to stop"
+  },
+  {
+   "t": 201.0,
+   "event": "work_position",
+   "at_work": false,
+   "err": 0.0316
+  },
+  {
+   "t": 201.5,
+   "event": "task_state",
+   "state": "IDLE: object not visible"
+  },
+  {
+   "t": 202.4,
+   "event": "work_position",
+   "at_work": true,
+   "err": 0.0066
+  },
+  {
+   "t": 202.5,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.076, +0.053), waiting for it to stop"
+  },
+  {
+   "t": 202.6,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.077, +0.056), waiting for it to stop"
+  },
+  {
+   "t": 202.7,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.080, +0.061), waiting for it to stop"
+  },
+  {
+   "t": 202.8,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.081, +0.063), waiting for it to stop"
+  },
+  {
+   "t": 202.9,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.084, +0.070), waiting for it to stop"
+  },
+  {
+   "t": 203.0,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.085, +0.072), waiting for it to stop"
+  },
+  {
+   "t": 203.1,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.088, +0.077), waiting for it to stop"
+  },
+  {
+   "t": 203.2,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.089, +0.078), waiting for it to stop"
+  },
+  {
+   "t": 203.3,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.091, +0.080), waiting for it to stop"
+  },
+  {
+   "t": 203.4,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.092, +0.080), waiting for it to stop"
+  },
+  {
+   "t": 203.7,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.092, +0.079), waiting for it to stop"
+  },
+  {
+   "t": 203.804,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.086, +0.071)"
+  },
+  {
+   "t": 203.812,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 204.504,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.089, +0.075)"
+  },
+  {
+   "t": 204.508,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 204.6,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.088, +0.073)"
+  },
+  {
+   "t": 204.608,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 204.7,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.088, +0.072)"
+  },
+  {
+   "t": 204.7,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 204.8,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.086, +0.069)"
+  },
+  {
+   "t": 204.804,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 204.9,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.085, +0.068)"
+  },
+  {
+   "t": 204.912,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 205.0,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.063, +0.047), waiting for it to stop"
+  },
+  {
+   "t": 205.1,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.060, +0.046), waiting for it to stop"
+  },
+  {
+   "t": 205.2,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.055, +0.045), waiting for it to stop"
+  },
+  {
+   "t": 205.3,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.053, +0.045), waiting for it to stop"
+  },
+  {
+   "t": 205.4,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.051, +0.045), waiting for it to stop"
+  },
+  {
+   "t": 205.452,
+   "event": "work_position",
+   "at_work": false,
+   "err": 0.0307
+  },
+  {
+   "t": 205.5,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.047, +0.046), waiting for it to stop"
+  },
+  {
+   "t": 205.9,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.066, +0.051)"
+  },
+  {
+   "t": 205.908,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 206.0,
+   "event": "task_state",
+   "state": "IDLE: object not visible"
+  },
+  {
+   "t": 207.4,
+   "event": "work_position",
+   "at_work": true,
+   "err": 0.0294
+  },
+  {
+   "t": 207.452,
+   "event": "work_position",
+   "at_work": false,
+   "err": 0.0302
+  },
+  {
+   "t": 207.5,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.056, +0.072), waiting for it to stop"
+  },
+  {
+   "t": 208.0,
+   "event": "task_state",
+   "state": "IDLE: object not visible"
+  },
+  {
+   "t": 209.052,
+   "event": "work_position",
+   "at_work": true,
+   "err": 0.0217
+  },
+  {
+   "t": 209.1,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.058, +0.043), waiting for it to stop"
+  },
+  {
+   "t": 209.2,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.057, +0.041), waiting for it to stop"
+  },
+  {
+   "t": 209.3,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.057, +0.037), waiting for it to stop"
+  },
+  {
+   "t": 209.4,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.058, +0.036), waiting for it to stop"
+  },
+  {
+   "t": 209.452,
+   "event": "work_position",
+   "at_work": false,
+   "err": 0.0302
+  },
+  {
+   "t": 209.5,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.058, +0.034), waiting for it to stop"
+  },
+  {
+   "t": 210.0,
+   "event": "task_state",
+   "state": "IDLE: object not visible"
+  },
+  {
+   "t": 210.752,
+   "event": "work_position",
+   "at_work": true,
+   "err": 0.0279
+  },
+  {
+   "t": 210.804,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.104, +0.056), waiting for it to stop"
+  },
+  {
+   "t": 210.9,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.104, +0.058), waiting for it to stop"
+  },
+  {
+   "t": 211.0,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.104, +0.060), waiting for it to stop"
+  },
+  {
+   "t": 211.1,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.105, +0.063), waiting for it to stop"
+  },
+  {
+   "t": 211.2,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.105, +0.066), waiting for it to stop"
+  },
+  {
+   "t": 211.2,
+   "event": "work_position",
+   "at_work": false,
+   "err": 0.0302
+  },
+  {
+   "t": 211.7,
+   "event": "task_state",
+   "state": "IDLE: object not visible"
+  },
+  {
+   "t": 214.952,
+   "event": "work_position",
+   "at_work": true,
+   "err": 0.0062
+  },
+  {
+   "t": 215.404,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.062, +0.039), waiting for it to stop"
+  },
+  {
+   "t": 215.5,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.058, +0.037), waiting for it to stop"
+  },
+  {
+   "t": 215.6,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.056, +0.036), waiting for it to stop"
+  },
+  {
+   "t": 215.7,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.051, +0.034), waiting for it to stop"
+  },
+  {
+   "t": 215.8,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.050, +0.032), waiting for it to stop"
+  },
+  {
+   "t": 215.852,
+   "event": "work_position",
+   "at_work": false,
+   "err": 0.0304
+  },
+  {
+   "t": 215.9,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.049, +0.031), waiting for it to stop"
+  },
+  {
+   "t": 216.404,
+   "event": "task_state",
+   "state": "IDLE: object not visible"
+  },
+  {
+   "t": 217.1,
+   "event": "work_position",
+   "at_work": true,
+   "err": 0.0037
+  },
+  {
+   "t": 217.4,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.088, +0.061), waiting for it to stop"
+  },
+  {
+   "t": 217.5,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.086, +0.063), waiting for it to stop"
+  },
+  {
+   "t": 217.6,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.085, +0.065), waiting for it to stop"
+  },
+  {
+   "t": 217.7,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.084, +0.067), waiting for it to stop"
+  },
+  {
+   "t": 217.8,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.084, +0.069), waiting for it to stop"
+  },
+  {
+   "t": 217.9,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.083, +0.071), waiting for it to stop"
+  },
+  {
+   "t": 218.0,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.083, +0.073), waiting for it to stop"
+  },
+  {
+   "t": 218.1,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.082, +0.075), waiting for it to stop"
+  },
+  {
+   "t": 218.2,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.081, +0.076), waiting for it to stop"
+  },
+  {
+   "t": 218.4,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.082, +0.079), waiting for it to stop"
+  },
+  {
+   "t": 218.5,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.083, +0.078), waiting for it to stop"
+  },
+  {
+   "t": 218.6,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.086, +0.077), waiting for it to stop"
+  },
+  {
+   "t": 218.7,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.084, +0.071)"
+  },
+  {
+   "t": 218.708,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 219.004,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.085, +0.072)"
+  },
+  {
+   "t": 219.008,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 219.104,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.085, +0.072)"
+  },
+  {
+   "t": 219.116,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 219.2,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.086, +0.071)"
+  },
+  {
+   "t": 219.208,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 219.3,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.086, +0.070)"
+  },
+  {
+   "t": 219.304,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 219.4,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.087, +0.069)"
+  },
+  {
+   "t": 219.404,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 219.5,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.094, +0.040), waiting for it to stop"
+  },
+  {
+   "t": 219.6,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.091, +0.036), waiting for it to stop"
+  },
+  {
+   "t": 219.7,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.091, +0.035), waiting for it to stop"
+  },
+  {
+   "t": 219.8,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.087, +0.034), waiting for it to stop"
+  },
+  {
+   "t": 219.9,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.085, +0.034), waiting for it to stop"
+  },
+  {
+   "t": 220.0,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.081, +0.036), waiting for it to stop"
+  },
+  {
+   "t": 220.1,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.089, +0.050)"
+  },
+  {
+   "t": 220.104,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 220.2,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.088, +0.048)"
+  },
+  {
+   "t": 220.204,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 220.3,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.088, +0.045)"
+  },
+  {
+   "t": 220.312,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 220.4,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.086, +0.044)"
+  },
+  {
+   "t": 220.404,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 220.5,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.050, +0.038), waiting for it to stop"
+  },
+  {
+   "t": 220.6,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.044, +0.040), waiting for it to stop"
+  },
+  {
+   "t": 220.708,
+   "event": "work_position",
+   "at_work": false,
+   "err": 0.0302
+  },
+  {
+   "t": 220.8,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.043, +0.044), waiting for it to stop"
+  },
+  {
+   "t": 221.3,
+   "event": "task_state",
+   "state": "IDLE: object not visible"
+  },
+  {
+   "t": 221.952,
+   "event": "work_position",
+   "at_work": true,
+   "err": 0.0189
+  },
+  {
+   "t": 222.104,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.078, +0.083), waiting for it to stop"
+  },
+  {
+   "t": 222.2,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.079, +0.085), waiting for it to stop"
+  },
+  {
+   "t": 222.3,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.081, +0.086), waiting for it to stop"
+  },
+  {
+   "t": 222.4,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.082, +0.086), waiting for it to stop"
+  },
+  {
+   "t": 222.5,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.083, +0.088), waiting for it to stop"
+  },
+  {
+   "t": 222.6,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.084, +0.088), waiting for it to stop"
+  },
+  {
+   "t": 222.7,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.085, +0.089), waiting for it to stop"
+  },
+  {
+   "t": 222.8,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.086, +0.088), waiting for it to stop"
+  },
+  {
+   "t": 222.9,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.087, +0.088), waiting for it to stop"
+  },
+  {
+   "t": 223.0,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.088, +0.088), waiting for it to stop"
+  },
+  {
+   "t": 223.1,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.091, +0.087), waiting for it to stop"
+  },
+  {
+   "t": 223.2,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.093, +0.086), waiting for it to stop"
+  },
+  {
+   "t": 223.3,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.098, +0.085), waiting for it to stop"
+  },
+  {
+   "t": 223.324,
+   "event": "work_position",
+   "at_work": false,
+   "err": 0.0302
+  },
+  {
+   "t": 223.4,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.085, +0.086)"
+  },
+  {
+   "t": 223.408,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 223.5,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.085, +0.086)"
+  },
+  {
+   "t": 223.504,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 223.604,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.086, +0.087)"
+  },
+  {
+   "t": 223.608,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 223.7,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.086, +0.087)"
+  },
+  {
+   "t": 223.704,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 223.8,
+   "event": "task_state",
+   "state": "IDLE: object not visible"
+  },
+  {
+   "t": 224.952,
+   "event": "work_position",
+   "at_work": true,
+   "err": 0.019
+  },
+  {
+   "t": 225.004,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.084, +0.043), waiting for it to stop"
+  },
+  {
+   "t": 225.1,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.084, +0.042), waiting for it to stop"
+  },
+  {
+   "t": 225.2,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.086, +0.044), waiting for it to stop"
+  },
+  {
+   "t": 225.3,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.088, +0.045), waiting for it to stop"
+  },
+  {
+   "t": 225.4,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.090, +0.046), waiting for it to stop"
+  },
+  {
+   "t": 225.5,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.091, +0.047), waiting for it to stop"
+  },
+  {
+   "t": 225.6,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.092, +0.046), waiting for it to stop"
+  },
+  {
+   "t": 225.7,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.094, +0.046), waiting for it to stop"
+  },
+  {
+   "t": 225.8,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.095, +0.044), waiting for it to stop"
+  },
+  {
+   "t": 225.9,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.095, +0.043), waiting for it to stop"
+  },
+  {
+   "t": 226.0,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.095, +0.039), waiting for it to stop"
+  },
+  {
+   "t": 226.1,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.094, +0.037), waiting for it to stop"
+  },
+  {
+   "t": 226.2,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.093, +0.032), waiting for it to stop"
+  },
+  {
+   "t": 226.4,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.091, +0.041)"
+  },
+  {
+   "t": 226.404,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 226.504,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.091, +0.039)"
+  },
+  {
+   "t": 226.508,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 226.604,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.092, +0.039)"
+  },
+  {
+   "t": 226.608,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 226.704,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.092, +0.039)"
+  },
+  {
+   "t": 226.712,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 226.8,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.092, +0.036)"
+  },
+  {
+   "t": 226.808,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 226.904,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.092, +0.033)"
+  },
+  {
+   "t": 226.908,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 227.004,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.091, +0.029)"
+  },
+  {
+   "t": 227.008,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 227.104,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.090, +0.027)"
+  },
+  {
+   "t": 227.108,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 227.2,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.090, +0.024)"
+  },
+  {
+   "t": 227.208,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 227.8,
+   "event": "task_state",
+   "state": "IDLE: object not visible"
+  },
+  {
+   "t": 228.904,
+   "event": "work_position",
+   "at_work": false,
+   "err": 0.0312
+  },
+  {
+   "t": 230.952,
+   "event": "work_position",
+   "at_work": true,
+   "err": 0.0255
+  },
+  {
+   "t": 231.004,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.080, +0.065), waiting for it to stop"
+  },
+  {
+   "t": 231.1,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.079, +0.065), waiting for it to stop"
+  },
+  {
+   "t": 231.2,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.078, +0.065), waiting for it to stop"
+  },
+  {
+   "t": 231.3,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.077, +0.065), waiting for it to stop"
+  },
+  {
+   "t": 231.4,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.078, +0.063), waiting for it to stop"
+  },
+  {
+   "t": 231.5,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.079, +0.062), waiting for it to stop"
+  },
+  {
+   "t": 231.6,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.080, +0.059), waiting for it to stop"
+  },
+  {
+   "t": 231.7,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.082, +0.058), waiting for it to stop"
+  },
+  {
+   "t": 231.8,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.083, +0.057), waiting for it to stop"
+  },
+  {
+   "t": 231.9,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.084, +0.057), waiting for it to stop"
+  },
+  {
+   "t": 232.0,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.087, +0.056), waiting for it to stop"
+  },
+  {
+   "t": 232.2,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.090, +0.059), waiting for it to stop"
+  },
+  {
+   "t": 232.3,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.091, +0.059), waiting for it to stop"
+  },
+  {
+   "t": 232.4,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.084, +0.060)"
+  },
+  {
+   "t": 232.404,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 232.6,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.085, +0.060)"
+  },
+  {
+   "t": 232.608,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 232.7,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.086, +0.060)"
+  },
+  {
+   "t": 232.708,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 232.8,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.088, +0.060)"
+  },
+  {
+   "t": 232.808,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 232.9,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.089, +0.060)"
+  },
+  {
+   "t": 232.908,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 233.5,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.093, +0.059)"
+  },
+  {
+   "t": 233.504,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 233.6,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.093, +0.059)"
+  },
+  {
+   "t": 233.604,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 233.7,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.093, +0.059)"
+  },
+  {
+   "t": 233.704,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 233.8,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.093, +0.057)"
+  },
+  {
+   "t": 233.808,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 233.904,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.093, +0.056)"
+  },
+  {
+   "t": 233.908,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 234.0,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.093, +0.054)"
+  },
+  {
+   "t": 234.008,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 234.1,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.093, +0.052)"
+  },
+  {
+   "t": 234.108,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 234.2,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.093, +0.051)"
+  },
+  {
+   "t": 234.204,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 234.304,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.092, +0.049)"
+  },
+  {
+   "t": 234.308,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 234.404,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.093, +0.047)"
+  },
+  {
+   "t": 234.408,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 234.504,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.093, +0.045)"
+  },
+  {
+   "t": 234.508,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 234.6,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.094, +0.045)"
+  },
+  {
+   "t": 234.604,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 234.7,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.095, +0.044)"
+  },
+  {
+   "t": 234.708,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 235.8,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.097, +0.046)"
+  },
+  {
+   "t": 235.804,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 235.9,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.095, +0.046)"
+  },
+  {
+   "t": 235.908,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 236.004,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.094, +0.046)"
+  },
+  {
+   "t": 236.008,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 236.1,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.092, +0.045)"
+  },
+  {
+   "t": 236.104,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 236.204,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.091, +0.045)"
+  },
+  {
+   "t": 236.208,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 236.3,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.090, +0.045)"
+  },
+  {
+   "t": 236.308,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 236.4,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.088, +0.044)"
+  },
+  {
+   "t": 236.412,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 236.504,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.087, +0.043)"
+  },
+  {
+   "t": 236.512,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 236.604,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.086, +0.042)"
+  },
+  {
+   "t": 236.608,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 236.704,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.084, +0.040)"
+  },
+  {
+   "t": 236.708,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 237.5,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.081, +0.033)"
+  },
+  {
+   "t": 237.508,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 237.604,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.082, +0.032)"
+  },
+  {
+   "t": 237.612,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 237.7,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.083, +0.032)"
+  },
+  {
+   "t": 237.708,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 237.804,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.084, +0.031)"
+  },
+  {
+   "t": 237.812,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 237.9,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.085, +0.031)"
+  },
+  {
+   "t": 237.904,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 238.5,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.087, +0.032)"
+  },
+  {
+   "t": 238.5,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 238.6,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.086, +0.032)"
+  },
+  {
+   "t": 238.6,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 238.7,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.085, +0.032)"
+  },
+  {
+   "t": 238.704,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 238.8,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.083, +0.033)"
+  },
+  {
+   "t": 238.804,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 238.904,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.082, +0.033)"
+  },
+  {
+   "t": 238.912,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 239.0,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.079, +0.034)"
+  },
+  {
+   "t": 239.004,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 239.1,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.078, +0.034)"
+  },
+  {
+   "t": 239.108,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 239.2,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.075, +0.036)"
+  },
+  {
+   "t": 239.208,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 239.3,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.073, +0.037)"
+  },
+  {
+   "t": 239.304,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 239.404,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.072, +0.037)"
+  },
+  {
+   "t": 239.408,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 239.504,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.070, +0.038)"
+  },
+  {
+   "t": 239.508,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 239.6,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.069, +0.039)"
+  },
+  {
+   "t": 239.604,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 239.7,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.068, +0.040)"
+  },
+  {
+   "t": 239.7,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 239.804,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.069, +0.042)"
+  },
+  {
+   "t": 239.804,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 239.852,
+   "event": "work_position",
+   "at_work": false,
+   "err": 0.0302
+  },
+  {
+   "t": 239.9,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.068, +0.043)"
+  },
+  {
+   "t": 239.904,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 240.0,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.068, +0.044)"
+  },
+  {
+   "t": 240.004,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 240.1,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.068, +0.045)"
+  },
+  {
+   "t": 240.108,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 240.2,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.068, +0.046)"
+  },
+  {
+   "t": 240.208,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 240.304,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.069, +0.047)"
+  },
+  {
+   "t": 240.308,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 240.4,
+   "event": "task_state",
+   "state": "IDLE: object not visible"
+  },
+  {
+   "t": 241.204,
+   "event": "work_position",
+   "at_work": true,
+   "err": 0.0136
+  },
+  {
+   "t": 241.304,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.075, +0.040)"
+  },
+  {
+   "t": 241.308,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 241.4,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.070, +0.025), waiting for it to stop"
+  },
+  {
+   "t": 241.5,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.068, +0.019), waiting for it to stop"
+  },
+  {
+   "t": 241.552,
+   "event": "work_position",
+   "at_work": false,
+   "err": 0.0311
+  },
+  {
+   "t": 241.6,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.066, +0.016), waiting for it to stop"
+  },
+  {
+   "t": 242.1,
+   "event": "task_state",
+   "state": "IDLE: object not visible"
+  },
+  {
+   "t": 243.7,
+   "event": "work_position",
+   "at_work": true,
+   "err": 0.0296
+  },
+  {
+   "t": 243.752,
+   "event": "work_position",
+   "at_work": false,
+   "err": 0.0307
+  },
+  {
+   "t": 245.4,
+   "event": "work_position",
+   "at_work": true,
+   "err": 0.0284
+  },
+  {
+   "t": 245.5,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.080, +0.073), waiting for it to stop"
+  },
+  {
+   "t": 245.6,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.078, +0.070), waiting for it to stop"
+  }
+ ]
+}

@@ -1,0 +1,107 @@
+{
+ "what": "script",
+ "rate_mode": 1,
+ "landed_on_stand": true,
+ "events": [
+  {
+   "t": 0.052,
+   "event": "home",
+   "reason": "lock"
+  },
+  {
+   "t": 5.052,
+   "event": "home",
+   "reason": "retry"
+  },
+  {
+   "t": 15.524,
+   "event": "nav_state",
+   "nav_state": 4,
+   "failsafe": false
+  },
+  {
+   "t": 15.556,
+   "event": "service",
+   "name": "/offboard_bridge/set_indi",
+   "ok": true
+  },
+  {
+   "t": 15.556,
+   "event": "rate_mode",
+   "value": 1
+  },
+  {
+   "t": 15.556,
+   "event": "service",
+   "name": "/offboard_bridge/takeoff",
+   "ok": true
+  },
+  {
+   "t": 16.104,
+   "event": "nav_state",
+   "nav_state": 14,
+   "failsafe": false
+  },
+  {
+   "t": 20.7,
+   "event": "unlocked"
+  },
+  {
+   "t": 25.452,
+   "event": "airborne"
+  },
+  {
+   "t": 29.584,
+   "event": "hover_settled"
+  },
+  {
+   "t": 29.588,
+   "event": "service",
+   "name": "/arm_motion/set_parameters",
+   "ok": true
+  },
+  {
+   "t": 29.6,
+   "event": "scenario_start",
+   "name": "ramp_j1",
+   "duration": 14.0
+  },
+  {
+   "t": 29.612,
+   "event": "service",
+   "name": "/arm_motion/run",
+   "ok": true
+  },
+  {
+   "t": 44.1,
+   "event": "scenario_end",
+   "name": "ramp_j1"
+  },
+  {
+   "t": 47.108,
+   "event": "service",
+   "name": "/offboard_bridge/land",
+   "ok": true
+  },
+  {
+   "t": 47.156,
+   "event": "locked"
+  },
+  {
+   "t": 84.344,
+   "event": "nav_state",
+   "nav_state": 18,
+   "failsafe": false
+  },
+  {
+   "t": 88.464,
+   "event": "nav_state",
+   "nav_state": 14,
+   "failsafe": false
+  },
+  {
+   "t": 88.5,
+   "event": "landed"
+  }
+ ]
+}

@@ -1,0 +1,95 @@
+{
+ "what": "homing_fail",
+ "rate_mode": 1,
+ "state_after_15s": "LANDING / HOMING_FAILED",
+ "deviation": {
+  "xy": 0.0473,
+  "z": 0.0256
+ },
+ "ok": true,
+ "events": [
+  {
+   "t": 0.052,
+   "event": "home",
+   "reason": "lock"
+  },
+  {
+   "t": 5.052,
+   "event": "home",
+   "reason": "retry"
+  },
+  {
+   "t": 15.592,
+   "event": "nav_state",
+   "nav_state": 4,
+   "failsafe": false
+  },
+  {
+   "t": 15.6,
+   "event": "service",
+   "name": "/offboard_bridge/set_indi",
+   "ok": true
+  },
+  {
+   "t": 15.6,
+   "event": "rate_mode",
+   "value": 1
+  },
+  {
+   "t": 15.604,
+   "event": "service",
+   "name": "/offboard_bridge/takeoff",
+   "ok": true
+  },
+  {
+   "t": 16.164,
+   "event": "nav_state",
+   "nav_state": 14,
+   "failsafe": false
+  },
+  {
+   "t": 20.856,
+   "event": "unlocked"
+  },
+  {
+   "t": 25.4,
+   "event": "airborne"
+  },
+  {
+   "t": 30.692,
+   "event": "hover_settled"
+  },
+  {
+   "t": 30.692,
+   "event": "service",
+   "name": "/arm_motion/set_parameters",
+   "ok": true
+  },
+  {
+   "t": 30.712,
+   "event": "scenario_start",
+   "name": "reach_slow",
+   "duration": 14.0
+  },
+  {
+   "t": 30.716,
+   "event": "service",
+   "name": "/arm_motion/run",
+   "ok": true
+  },
+  {
+   "t": 36.3,
+   "event": "arm_motion_killed"
+  },
+  {
+   "t": 38.32,
+   "event": "service",
+   "name": "/offboard_bridge/land",
+   "ok": true
+  },
+  {
+   "t": 48.352,
+   "event": "homing_failed"
+  }
+ ]
+}
