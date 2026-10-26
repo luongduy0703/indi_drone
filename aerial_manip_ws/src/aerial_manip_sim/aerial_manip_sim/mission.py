@@ -11,6 +11,10 @@
     ros2 run aerial_manip_sim mission homing_fail                   (mode:=script) arm out, arm_motion killed, land
                                                                    request: the bridge must hover (HOMING_FAILED);
                                                                    ends with the drone hovering (stop the sim)
+    ros2 run aerial_manip_sim mission refuse --indi                 takeoff check test: MC_RATE_MODE reset to 0 behind
+                                                                   the bridge (px4-param) and INDI made unavailable
+                                                                   (CA_ROTOR_COUNT 0): both takeoffs must be refused;
+                                                                   parameters restored, then a normal cycle
     [--indi | --pid]  MC_RATE_MODE through offboard_bridge before the takeoff
 Prints a JSON summary (events with sim time) at the end; exit code 0 = landed on the stand.
 """
@@ -56,7 +60,7 @@ class Mission(Node):
                                  lambda m: setattr(self, "pos", m), PX4_QOS)
         self.indi = None
         self.create_subscription(IndiStatus, px4_topic(IndiStatus, "/fmu/out/indi_status"),
-                                 lambda m: setattr(self, "indi", m), PX4_QOS)
+                                 self._on_indi, PX4_QOS)
         self.nav_state = None
         self.create_subscription(VehicleStatus, px4_topic(VehicleStatus, "/fmu/out/vehicle_status"), self._on_status,
                                  PX4_QOS)
@@ -70,6 +74,9 @@ class Mission(Node):
         if m.data != self.state:
             self.log(f"bridge: {m.data}")
         self.state = m.data
+
+    def _on_indi(self, m):
+        self.indi, self.t_indi = m, time.time()
 
     def _on_status(self, m):
         if m.nav_state != self.nav_state:
@@ -209,6 +216,13 @@ class Mission(Node):
         return y - sp.y, x - sp.x, -(h - sp.z)
 
 
+def px4_param(name, value):
+    """set a parameter through the PX4 SITL shell (behind offboard_bridge's back)"""
+    bin_dir = f"{__import__('os').path.expanduser('~')}/INDI_drone/PX4-Autopilot/build/px4_sitl_default/bin"
+    out = subprocess.run([f"{bin_dir}/px4-param", "set", name, str(value)], capture_output=True, text=True, timeout=10)
+    return out.returncode == 0
+
+
 def gz_set_pose(world, name, x, y, z):
     req = f'name: "{name}", position: {{x: {x}, y: {y}, z: {z}}}'
     out = subprocess.run(["gz", "service", "-s", f"/world/{world}/set_pose", "--reqtype", "gz.msgs.Pose",
@@ -233,7 +247,7 @@ def world_to_table(T, x, y):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("what", choices=["cycle", "script", "pick", "dropout", "homing_fail"])
+    ap.add_argument("what", choices=["cycle", "script", "pick", "dropout", "homing_fail", "refuse"])
     g = ap.add_mutually_exclusive_group()
     g.add_argument("--indi", action="store_const", const=1, dest="rate_mode")
     g.add_argument("--pid", action="store_const", const=0, dest="rate_mode")
@@ -249,8 +263,32 @@ def main():
     ok = False
     try:
         m.setup(args.rate_mode)
+        if args.what == "refuse":
+            summary["refusals"] = []
+
+            def expect_refusal(label, cond):
+                m.wait(cond, 20, f"indi_status for {label}")
+                m.spin_for(1.0)
+                try:
+                    m.call(Trigger, "/offboard_bridge/takeoff")
+                    summary["refusals"].append({"case": label, "refused": False})
+                except RuntimeError as e:
+                    summary["refusals"].append({"case": label, "refused": True, "message": str(e)})
+                m.spin_for(2.0)
+                summary["refusals"][-1]["state_after"] = m.state
+            m.spin_for(5.0)  # the bridge's PARAM_SET (asynchronous) must be done before changing it behind its back
+            px4_param("MC_RATE_MODE", 0)  # INDI asked through the bridge, PID set behind its back
+            expect_refusal("MC_RATE_MODE 0, INDI asked", lambda: m.indi.mode_requested == 0)
+            px4_param("MC_RATE_MODE", 1)
+            m.wait(lambda: m.indi.mode_requested == 1 and m.indi.mode == 1, 20, "INDI again")
+            px4_param("CA_ROTOR_COUNT", 0)  # INDI geometry invalid -> PX4 runs PID and stops publishing indi_status
+            expect_refusal("INDI unavailable (CA_ROTOR_COUNT 0)", lambda: time.time() - m.t_indi > 1.0)
+            px4_param("CA_ROTOR_COUNT", 4)
+            m.wait(lambda: m.indi.mode == 1, 20, "INDI running again")
+            m.spin_for(2.0)
+            m.log(f"refusals: {summary['refusals']}")
         m.takeoff()
-        if args.what == "cycle":
+        if args.what in ("cycle", "refuse"):
             m.spin_for(args.hover)
         elif args.what == "script":
             req = SetParameters.Request(parameters=[Parameter("scenario", value=args.scenario).to_parameter_msg()])
