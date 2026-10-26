@@ -15,8 +15,12 @@ position). ~/set_indi (std_srvs/SetBool): MC_RATE_MODE 1 / 0.
 
 MC_RATE_MODE: PX4 handles no VehicleCommand that sets a parameter (VEHICLE_CMD_DO_SET_PARAMETER is defined but
 not implemented), so it goes over MAVLink PARAM_SET (pymavlink, mavlink_url). See the Part B report.
-The same MAVLink link sends a GCS heartbeat at 1 Hz: PX4 refuses to arm without a GCS connection (NAV_DLL_ACT > 0,
-rcAndDataLinkCheck.cpp); MAVSDK did this in the earlier flight scripts, QGroundControl does it on the real drone.
+sim_fake_gcs_heartbeat (default false, sim.launch.py sets true): the same MAVLink link sends a GCS heartbeat at
+1 Hz, because PX4 refuses to arm without a GCS connection (NAV_DLL_ACT > 0, rcAndDataLinkCheck.cpp); MAVSDK did
+this in the earlier flight scripts. NEVER on the real drone: a fake GCS defeats the GCS-loss failsafe (QGC is the GCS).
+
+~/takeoff is refused unless the rate controller PX4 is running (indi_status.mode) is the one asked through
+~/set_indi (or MC_RATE_MODE if nothing was asked) and INDI has no latched fault (checks.rate_mode_check).
 """
 
 import math
@@ -32,6 +36,7 @@ from rclpy.qos import DurabilityPolicy, HistoryPolicy, QoSProfile, ReliabilityPo
 from std_msgs.msg import Bool, Float64, String
 from std_srvs.srv import SetBool, Trigger
 
+from aerial_manip_sim.checks import rate_mode_check
 from aerial_manip_sim.px4_topics import px4_topic
 from aerial_manip_sim.sequence import Sequencer
 
@@ -57,6 +62,7 @@ class OffboardBridge(Node):
         p("setpoint_timeout", 0.5)          # s without /manip/setpoint in FOLLOW -> hold the last position
         p("spawn_enu", [0.0, 0.0, 0.0])     # world ENU of the PX4 local origin (the spawn point, on the stand)
         p("mavlink_url", "udpin:0.0.0.0:14540")
+        p("sim_fake_gcs_heartbeat", False)  # SITL only, see the module doc
         p("stand_wall_top", 0.247)          # m above the pad top (gz/models/arm_stand/design.json wall_height)
         for k, v in (("tolerance_xy", 0.02), ("settle_time", 1.0), ("descent_speed", 0.3), ("commit_margin", 0.10),
                      ("arm_home_tolerance", 0.03), ("arm_unlock_margin", 0.30), ("align_timeout", 15.0),
@@ -67,6 +73,9 @@ class OffboardBridge(Node):
         self.climb_speed, self.sp_timeout = g("climb_speed"), g("setpoint_timeout")
         self.spawn_enu = list(g("spawn_enu"))
         self.mavlink_url = g("mavlink_url")
+        self.fake_gcs = g("sim_fake_gcs_heartbeat")
+        self.indi = None
+        self.rate_mode_req = None           # asked through ~/set_indi (a failed PARAM_SET then refuses the takeoff)
         self.wall_top = g("stand_wall_top")
         self.landing_cfg = {k: g(f"landing.{k}") for k in ("tolerance_xy", "settle_time", "descent_speed",
                                                            "commit_margin", "arm_home_tolerance",
@@ -116,7 +125,9 @@ class OffboardBridge(Node):
         self.create_timer(0.05, self.tick)
         self._mav = None
         self._mav_lock = threading.Lock()
-        threading.Thread(target=self._heartbeat, daemon=True).start()
+        if self.fake_gcs:
+            self.get_logger().warn("sim_fake_gcs_heartbeat: sending a fake GCS heartbeat (SITL only)")
+            threading.Thread(target=self._heartbeat, daemon=True).start()
 
     # ------------------------------------------------------------------ inputs
     def on_pos(self, m):
@@ -130,7 +141,8 @@ class OffboardBridge(Node):
 
     def on_indi(self, m):
         self.indi_released = not m.landed_hold and not m.takeoff_hold
-        self.indi_mode = m.mode_requested
+        self.indi_mode = m.mode  # the controller running, not only the parameter
+        self.indi = m
 
     def on_arm_err(self, m):
         self.arm_err = m.data
@@ -218,6 +230,11 @@ class OffboardBridge(Node):
         if not self.yaw_aligned or not self.pos.xy_valid:
             resp.success, resp.message = False, "EKF yaw not aligned / position not valid yet"
             return resp
+        ok, msg = rate_mode_check(self.indi, self.rate_mode_req)
+        if not ok:
+            self.get_logger().error(f"takeoff refused: {msg}")
+            resp.success, resp.message = False, f"takeoff refused: {msg}"
+            return resp
         self.heading = self.pos.heading  # landing heading = heading on the stand (A1 lesson)
         self.hold = (self.pos.x, self.pos.y, self.pos.z)
         self.z_ramp = self.pos.z
@@ -267,6 +284,7 @@ class OffboardBridge(Node):
         return resp
 
     def srv_set_indi(self, req, resp):
+        self.rate_mode_req = 1 if req.data else 0
         threading.Thread(target=self._set_rate_mode, args=(1 if req.data else 0,), daemon=True).start()
         resp.success, resp.message = True, f"MC_RATE_MODE <- {1 if req.data else 0} (MAVLink PARAM_SET)"
         return resp

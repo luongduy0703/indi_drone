@@ -23,6 +23,16 @@ Topics: `/manip/setpoint` (px4_msgs/TrajectorySetpoint, local NED: the planner i
 `/manip/stand`, `/manip/arm_unlocked`, `/arm/home_error`, `/arm/com`, `/arm/events`; services
 `/offboard_bridge/{takeoff,land,land_here,hold,disarm,set_indi}`, `/arm_motion/{run,stop}`.
 
+## Safety: settings that are for SITL only
+
+- **`offboard_bridge` parameter `sim_fake_gcs_heartbeat`** (default `false`; `sim.launch.py` sets it `true`):
+  the bridge pretends to be a ground station (MAVLink heartbeat `MAV_TYPE_GCS`, 1 Hz), because PX4 refuses to
+  arm without a GCS connection (`NAV_DLL_ACT` > 0) and the SITL has no QGroundControl.
+  **Never enable it on the real drone**: PX4 would always see a GCS, so the GCS-loss failsafe could never trigger.
+  On the drone, QGroundControl is the GCS.
+- Takeoff is refused unless PX4 runs the rate controller asked through `~/set_indi` (`indi_status.mode`, not only
+  the `MC_RATE_MODE` parameter) and INDI has no latched fault.
+
 ## px4_msgs: keeping the messages in sync with PX4
 
 PX4 and ROS must use the same message definitions: the uXRCE-DDS bridge checks nothing, a changed field silently

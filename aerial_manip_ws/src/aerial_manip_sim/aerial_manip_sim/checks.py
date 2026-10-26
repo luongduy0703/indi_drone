@@ -1,0 +1,24 @@
+"""Pre-takeoff checks of offboard_bridge, pure python (unit tested).
+
+rate_mode_check: the rate controller PX4 is running (indi_status.mode, not only the MC_RATE_MODE parameter in
+mode_requested) must be the one asked for, and INDI must not be latched in fault.
+"""
+
+MODE_NAMES = {0: "PID", 1: "INDI"}
+
+
+def rate_mode_check(indi, expected):
+    """indi: last IndiStatus (or None), expected: 0 / 1 asked through ~/set_indi, None = whatever MC_RATE_MODE says.
+    -> (ok, message)"""
+    if indi is None:
+        return False, "no indi_status from PX4"
+    if indi.fault:
+        return False, "INDI fault latched (PX4 falls back to PID until disarm)"
+    want = indi.mode_requested if expected is None else expected
+    if indi.mode_requested != want:
+        return False, (f"MC_RATE_MODE is {indi.mode_requested}, asked {want} ({MODE_NAMES.get(want, want)}): "
+                       "parameter not applied")
+    if indi.mode != want:
+        return False, (f"rate controller running {MODE_NAMES.get(indi.mode, indi.mode)}, "
+                       f"asked {MODE_NAMES.get(want, want)}")
+    return True, f"rate controller {MODE_NAMES.get(want, want)}"

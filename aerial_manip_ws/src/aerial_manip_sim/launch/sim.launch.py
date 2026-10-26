@@ -94,6 +94,7 @@ def setup(context):
         Node(package="aerial_manip_sim", executable="stand_publisher", parameters=[sim_time], output="screen"),
         Node(package="aerial_manip_sim", executable="offboard_bridge", output="screen",
              parameters=[sim_time, {"spawn_enu": spawn_enu, "stand_wall_top": design["wall_height"],
+                                    "sim_fake_gcs_heartbeat": True,  # SITL only (no QGC); never on the drone
                                     "hover_height": float(a("hover_height"))}, _landing_params()]),
         Node(package="aerial_manip_sim", executable="arm_motion", output="screen",
              additional_env={"PROTOCOL_BUFFERS_PYTHON_IMPLEMENTATION": "python"},
