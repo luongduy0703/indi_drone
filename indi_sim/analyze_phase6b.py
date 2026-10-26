@@ -10,7 +10,10 @@ Script runs (mission script --scenario reach_slow): ULog + <stem>.mission.json +
   Landing: /offboard_bridge/land call to "landed"; realigns from /manip/state in the bag; true touchdown offset =
   ground truth xy at the end of the log minus at the start (spawned centred on the stand).
 Pick runs: /task/object_position wobble over task_manager's settle window (max |p - latest| over settle_time),
-  against /object/position (perception, table frame).
+  against /object/position (perception, table frame). Per-attempt ground truth: analyze_phase6b_pick.py.
+Hover runs (mission cycle --hover 30): window hover_settled + 1 s .. landing request. Ground truth xy: RMS about
+  the mean, task_manager's 1.5 s wobble statistic (max |p - p_latest| over 1.5 s), mean speed; EKF xy error to
+  ground truth (mean bias removed: the EKF origin is not exactly the spawn point) and estimate - setpoint.
 """
 
 import argparse
@@ -148,9 +151,9 @@ ROWS = [("xy_dev_pre", "max xy deviation, 5 s hover before the scenario [cm]", 1
         ("touchdown_xy", "true touchdown offset from the spawn point [cm]", 100, "{:.1f}")]
 
 
-def table(runs):
+def table(runs, rows=None):
     lines = ["| metric | PID | INDI |", "|---|---|---|"]
-    for key, label, scale, fmt in ROWS:
+    for key, label, scale, fmt in rows or ROWS:
         cells = []
         for c in ("pid", "indi"):
             v = np.array([r[key] for r in runs if r["ctrl"] == c and key in r], float) * scale
@@ -189,9 +192,57 @@ def plot(runs, out):
     fig.savefig(out, dpi=120)
 
 
+def hover_metrics(ulg):
+    d = af.load(ulg)
+    js = mission(ulg)
+    ev = js["events"]
+    t0 = d["t0_us"] * 1e-6
+    t_land = next(e["t"] for e in ev if e["event"] == "service" and e["name"] == "/offboard_bridge/land")
+    t_settled = ev_time(ev, "hover_settled") or ev_time(ev, "airborne") + 8.0  # older runs: no settle event
+    win = (t_settled + 1.0 - t0, t_land - t0)
+    u = ULog(str(ulg), ["vehicle_local_position", "vehicle_local_position_groundtruth", "trajectory_setpoint"])
+    sec = lambda ts: (ts.astype(np.int64) - d["t0_us"]) * 1e-6  # noqa: E731
+    gt, est, sp = (af.topic(u, n) for n in ("vehicle_local_position_groundtruth", "vehicle_local_position",
+                                             "trajectory_setpoint"))
+    tg = sec(gt["timestamp"])
+    m = af.window_mask(tg, win)
+    xy = np.vstack([gt["x"][m], gt["y"][m]]).T
+    t = tg[m]
+    mode = d["mode"][af.window_mask(d["t_indi"], win)]  # the controller running, not the mission argument
+    m_ = {"ctrl": "indi" if np.mean(mode == 1) > 0.5 else "pid", "name": Path(ulg).stem, "landed": js["landed_on_stand"],
+          "window": float(win[1] - win[0])}
+    m_["xy_rms"] = float(np.sqrt(np.mean(np.sum((xy - xy.mean(0)) ** 2, axis=1))))
+    w = wobble(t, xy, t[0], t[-1])
+    if not len(w):
+        raise ValueError(f"{Path(ulg).stem}: hover window {win[1] - win[0]:.1f} s, too short for 1.5 s windows")
+    m_["wobble_med"], m_["wobble_p90"] = float(np.median(w)), float(np.percentile(w, 90))
+    m_["wobble_share_4mm"] = float(np.mean(w < SETTLE_TOL))
+    m_["speed"] = float(np.mean(np.hypot(gt["vx"][m], gt["vy"][m])))
+    te = sec(est["timestamp"])
+    e_xy = np.vstack([np.interp(t, te, est["x"]), np.interp(t, te, est["y"])]).T - xy
+    m_["ekf_bias"] = float(np.hypot(*e_xy.mean(0)))
+    m_["ekf_err_rms"] = float(np.sqrt(np.mean(np.sum((e_xy - e_xy.mean(0)) ** 2, axis=1))))
+    ts_ = sec(sp["timestamp"])
+    sp_xy = af.hold_previous(ts_, np.vstack([sp["position[0]"], sp["position[1]"]]), t).T
+    m_["track_rms"] = float(np.sqrt(np.mean(np.sum((xy + e_xy - sp_xy) ** 2, axis=1))))
+    return m_
+
+
+HOVER_ROWS = [("window", "hover window [s]", 1, "{:.1f}"),
+              ("xy_rms", "xy RMS about the mean (ground truth) [cm]", 100, "{:.2f}"),
+              ("wobble_med", "xy wobble over 1.5 s, median (task_manager statistic) [cm]", 100, "{:.2f}"),
+              ("wobble_p90", "xy wobble over 1.5 s, 90th percentile [cm]", 100, "{:.2f}"),
+              ("wobble_share_4mm", "share of 1.5 s windows below 4 mm [%]", 100, "{:.0f}"),
+              ("speed", "mean horizontal speed (ground truth) [cm/s]", 100, "{:.2f}"),
+              ("ekf_err_rms", "EKF xy error to ground truth, RMS (bias removed) [cm]", 100, "{:.2f}"),
+              ("ekf_bias", "EKF xy bias to ground truth [cm]", 100, "{:.2f}"),
+              ("track_rms", "estimate - setpoint xy, RMS (what the position loop sees) [cm]", 100, "{:.2f}")]
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--script", nargs="*", default=[])
+    ap.add_argument("--hover", nargs="*", default=[])
     ap.add_argument("--pick", nargs="*", default=[])
     ap.add_argument("--plot", default="results/phase6b_reach_slow.png")
     a = ap.parse_args()
@@ -204,6 +255,11 @@ def main():
         print("plot:", a.plot)
     for f in sorted(a.pick):
         print(json.dumps(pick_metrics(f)))
+    hov = [hover_metrics(f) for f in sorted(a.hover)]
+    if hov:
+        for r in hov:
+            print(r)
+        print(table(hov, HOVER_ROWS))
 
 
 if __name__ == "__main__":
