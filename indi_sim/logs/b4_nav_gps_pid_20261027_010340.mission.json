@@ -1,0 +1,331 @@
+{
+ "what": "hover_table",
+ "rate_mode": 0,
+ "landed_on_stand": true,
+ "events": [
+  {
+   "t": 0.052,
+   "event": "home",
+   "reason": "lock"
+  },
+  {
+   "t": 5.052,
+   "event": "home",
+   "reason": "retry"
+  },
+  {
+   "t": 12.42,
+   "event": "nav_state",
+   "nav_state": 4,
+   "failsafe": false
+  },
+  {
+   "t": 12.456,
+   "event": "service",
+   "name": "/offboard_bridge/set_indi",
+   "ok": true
+  },
+  {
+   "t": 12.456,
+   "event": "rate_mode",
+   "value": 0
+  },
+  {
+   "t": 12.472,
+   "event": "service",
+   "name": "/offboard_bridge/takeoff",
+   "ok": true
+  },
+  {
+   "t": 13.016,
+   "event": "nav_state",
+   "nav_state": 14,
+   "failsafe": false
+  },
+  {
+   "t": 13.552,
+   "event": "work_position",
+   "at_work": true,
+   "err": 0.0246
+  },
+  {
+   "t": 14.6,
+   "event": "work_position",
+   "at_work": false,
+   "err": 0.0314
+  },
+  {
+   "t": 18.8,
+   "event": "unlocked"
+  },
+  {
+   "t": 18.852,
+   "event": "task_description_sent"
+  },
+  {
+   "t": 18.904,
+   "event": "task_state",
+   "state": "MOVING_TO_REST"
+  },
+  {
+   "t": 21.052,
+   "event": "airborne"
+  },
+  {
+   "t": 22.98,
+   "event": "task_state",
+   "state": "COOLDOWN: at rest"
+  },
+  {
+   "t": 24.82,
+   "event": "hover_settled"
+  },
+  {
+   "t": 25.0,
+   "event": "task_state",
+   "state": "IDLE"
+  },
+  {
+   "t": 25.1,
+   "event": "task_state",
+   "state": "IDLE: object not visible"
+  },
+  {
+   "t": 34.3,
+   "event": "work_position",
+   "at_work": true,
+   "err": 0.0247
+  },
+  {
+   "t": 34.7,
+   "event": "task_state",
+   "state": "IDLE"
+  },
+  {
+   "t": 34.8,
+   "event": "work_position",
+   "at_work": false,
+   "err": 0.0303
+  },
+  {
+   "t": 35.204,
+   "event": "over_table"
+  },
+  {
+   "t": 35.304,
+   "event": "task_state",
+   "state": "IDLE: object not visible"
+  },
+  {
+   "t": 37.3,
+   "event": "work_position",
+   "at_work": true,
+   "err": 0.0105
+  },
+  {
+   "t": 37.4,
+   "event": "task_state",
+   "state": "IDLE"
+  },
+  {
+   "t": 38.352,
+   "event": "work_position",
+   "at_work": false,
+   "err": 0.0317
+  },
+  {
+   "t": 38.7,
+   "event": "task_state",
+   "state": "IDLE: object not visible"
+  },
+  {
+   "t": 41.452,
+   "event": "work_position",
+   "at_work": true,
+   "err": 0.0098
+  },
+  {
+   "t": 41.5,
+   "event": "task_state",
+   "state": "IDLE"
+  },
+  {
+   "t": 41.9,
+   "event": "work_position",
+   "at_work": false,
+   "err": 0.0311
+  },
+  {
+   "t": 42.4,
+   "event": "task_state",
+   "state": "IDLE: object not visible"
+  },
+  {
+   "t": 43.2,
+   "event": "work_position",
+   "at_work": true,
+   "err": 0.0108
+  },
+  {
+   "t": 43.3,
+   "event": "task_state",
+   "state": "IDLE"
+  },
+  {
+   "t": 50.656,
+   "event": "work_position",
+   "at_work": false,
+   "err": 0.0306
+  },
+  {
+   "t": 51.2,
+   "event": "task_state",
+   "state": "IDLE: object not visible"
+  },
+  {
+   "t": 52.9,
+   "event": "work_position",
+   "at_work": true,
+   "err": 0.0041
+  },
+  {
+   "t": 53.0,
+   "event": "task_state",
+   "state": "IDLE"
+  },
+  {
+   "t": 54.7,
+   "event": "work_position",
+   "at_work": false,
+   "err": 0.0314
+  },
+  {
+   "t": 55.2,
+   "event": "task_state",
+   "state": "IDLE: object not visible"
+  },
+  {
+   "t": 57.252,
+   "event": "work_position",
+   "at_work": true,
+   "err": 0.0132
+  },
+  {
+   "t": 57.4,
+   "event": "task_state",
+   "state": "IDLE"
+  },
+  {
+   "t": 57.848,
+   "event": "table_hover_end"
+  },
+  {
+   "t": 58.0,
+   "event": "work_position",
+   "at_work": false,
+   "err": 0.0363
+  },
+  {
+   "t": 58.5,
+   "event": "task_state",
+   "state": "IDLE: object not visible"
+  },
+  {
+   "t": 62.644,
+   "event": "service",
+   "name": "/offboard_bridge/land",
+   "ok": true
+  },
+  {
+   "t": 62.652,
+   "event": "locked"
+  },
+  {
+   "t": 62.7,
+   "event": "home",
+   "reason": "lock"
+  },
+  {
+   "t": 67.252,
+   "event": "work_position",
+   "at_work": true,
+   "err": 0.0084
+  },
+  {
+   "t": 71.152,
+   "event": "work_position",
+   "at_work": false,
+   "err": 0.0301
+  },
+  {
+   "t": 74.2,
+   "event": "work_position",
+   "at_work": true,
+   "err": 0.027
+  },
+  {
+   "t": 74.356,
+   "event": "work_position",
+   "at_work": false,
+   "err": 0.03
+  },
+  {
+   "t": 76.2,
+   "event": "work_position",
+   "at_work": true,
+   "err": 0.0169
+  },
+  {
+   "t": 81.068,
+   "event": "nav_state",
+   "nav_state": 18,
+   "failsafe": false
+  },
+  {
+   "t": 82.2,
+   "event": "work_position",
+   "at_work": false,
+   "err": 0.0308
+  },
+  {
+   "t": 83.4,
+   "event": "work_position",
+   "at_work": true,
+   "err": 0.0176
+  },
+  {
+   "t": 84.1,
+   "event": "work_position",
+   "at_work": false,
+   "err": 0.0301
+  },
+  {
+   "t": 85.228,
+   "event": "nav_state",
+   "nav_state": 14,
+   "failsafe": false
+  },
+  {
+   "t": 85.252,
+   "event": "landed"
+  },
+  {
+   "t": 85.432,
+   "event": "nav_state",
+   "nav_state": 18,
+   "failsafe": false
+  },
+  {
+   "t": 86.684,
+   "event": "landing_verdict",
+   "land_detected": true,
+   "disarmed": true,
+   "tilt_deg": 0.1,
+   "max_tilt_deg": 12.7,
+   "terminated": false,
+   "est_xy_from_stand": 0.0343,
+   "flipped": false,
+   "on_stand": true
+  }
+ ]
+}

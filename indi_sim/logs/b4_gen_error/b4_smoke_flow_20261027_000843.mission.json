@@ -1,0 +1,7 @@
+{
+ "what": "hover_table",
+ "rate_mode": 1,
+ "error": "timeout waiting for PX4 position, stand pose and offboard_bridge (bridge , task )",
+ "landed_on_stand": false,
+ "events": []
+}

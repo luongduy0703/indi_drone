@@ -1,0 +1,211 @@
+{
+ "what": "hover_table",
+ "rate_mode": 0,
+ "error": "/offboard_bridge/land failed: cannot land on the stand from IDLE",
+ "landed_on_stand": false,
+ "events": [
+  {
+   "t": 0.052,
+   "event": "home",
+   "reason": "lock"
+  },
+  {
+   "t": 5.052,
+   "event": "home",
+   "reason": "retry"
+  },
+  {
+   "t": 12.076,
+   "event": "nav_state",
+   "nav_state": 4,
+   "failsafe": false
+  },
+  {
+   "t": 12.1,
+   "event": "service",
+   "name": "/offboard_bridge/set_indi",
+   "ok": true
+  },
+  {
+   "t": 12.1,
+   "event": "rate_mode",
+   "value": 0
+  },
+  {
+   "t": 12.1,
+   "event": "service",
+   "name": "/offboard_bridge/takeoff",
+   "ok": true
+  },
+  {
+   "t": 12.66,
+   "event": "nav_state",
+   "nav_state": 14,
+   "failsafe": false
+  },
+  {
+   "t": 13.2,
+   "event": "work_position",
+   "at_work": true,
+   "err": 0.0001
+  },
+  {
+   "t": 17.3,
+   "event": "unlocked"
+  },
+  {
+   "t": 17.3,
+   "event": "task_description_sent"
+  },
+  {
+   "t": 17.4,
+   "event": "task_state",
+   "state": "MOVING_TO_REST"
+  },
+  {
+   "t": 18.4,
+   "event": "work_position",
+   "at_work": false,
+   "err": 0.0319
+  },
+  {
+   "t": 21.452,
+   "event": "task_state",
+   "state": "COOLDOWN: at rest"
+  },
+  {
+   "t": 21.952,
+   "event": "airborne"
+  },
+  {
+   "t": 23.5,
+   "event": "task_state",
+   "state": "IDLE"
+  },
+  {
+   "t": 23.6,
+   "event": "task_state",
+   "state": "IDLE: object not visible"
+  },
+  {
+   "t": 23.656,
+   "event": "work_position",
+   "at_work": true,
+   "err": 0.0176
+  },
+  {
+   "t": 23.8,
+   "event": "task_state",
+   "state": "SETTLING: object at (+0.053, -1.303), waiting for it to stop"
+  },
+  {
+   "t": 23.9,
+   "event": "task_state",
+   "state": "SETTLING: object at (+0.049, -1.303), waiting for it to stop"
+  },
+  {
+   "t": 24.0,
+   "event": "task_state",
+   "state": "SETTLING: object at (+0.045, -1.303), waiting for it to stop"
+  },
+  {
+   "t": 24.1,
+   "event": "task_state",
+   "state": "SETTLING: object at (+0.043, -1.303), waiting for it to stop"
+  },
+  {
+   "t": 24.2,
+   "event": "task_state",
+   "state": "SETTLING: object at (+0.040, -1.305), waiting for it to stop"
+  },
+  {
+   "t": 24.3,
+   "event": "task_state",
+   "state": "SETTLING: object at (+0.038, -1.306), waiting for it to stop"
+  },
+  {
+   "t": 24.4,
+   "event": "task_state",
+   "state": "SETTLING: object at (+0.037, -1.307), waiting for it to stop"
+  },
+  {
+   "t": 24.5,
+   "event": "task_state",
+   "state": "SETTLING: object at (+0.035, -1.310), waiting for it to stop"
+  },
+  {
+   "t": 24.6,
+   "event": "task_state",
+   "state": "SETTLING: object at (+0.035, -1.311), waiting for it to stop"
+  },
+  {
+   "t": 24.7,
+   "event": "task_state",
+   "state": "SETTLING: object at (+0.034, -1.313), waiting for it to stop"
+  },
+  {
+   "t": 24.8,
+   "event": "task_state",
+   "state": "SETTLING: object at (+0.034, -1.314), waiting for it to stop"
+  },
+  {
+   "t": 25.0,
+   "event": "task_state",
+   "state": "SETTLING: object at (+0.035, -1.315), waiting for it to stop"
+  },
+  {
+   "t": 25.1,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (+0.039, -1.309)"
+  },
+  {
+   "t": 25.1,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 26.276,
+   "event": "hover_settled"
+  },
+  {
+   "t": 26.352,
+   "event": "work_position",
+   "at_work": false,
+   "err": 0.0329
+  },
+  {
+   "t": 26.9,
+   "event": "task_state",
+   "state": "IDLE: object not visible"
+  },
+  {
+   "t": 36.944,
+   "event": "over_table"
+  },
+  {
+   "t": 55.196,
+   "event": "nav_state",
+   "nav_state": 13,
+   "failsafe": true
+  },
+  {
+   "t": 55.272,
+   "event": "locked"
+  },
+  {
+   "t": 55.3,
+   "event": "home",
+   "reason": "lock"
+  },
+  {
+   "t": 56.936,
+   "event": "table_hover_end"
+  },
+  {
+   "t": 94.32,
+   "event": "service",
+   "name": "/offboard_bridge/land",
+   "ok": false
+  }
+ ]
+}
