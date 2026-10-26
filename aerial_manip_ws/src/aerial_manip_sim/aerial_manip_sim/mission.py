@@ -5,6 +5,12 @@
     ros2 run aerial_manip_sim mission pick   [--ball X Y]          fly to the table, move the ball off the home point
                                                                    (Gazebo set_pose), wait for task_manager to put it
                                                                    back, fly back, land on the stand
+    ros2 run aerial_manip_sim mission dropout                       hover, offboard stream stopped 2 s (failsafe test,
+                                                                   sim_test_services), ~/hold if PX4 stays out of
+                                                                   offboard, land
+    ros2 run aerial_manip_sim mission homing_fail                   (mode:=script) arm out, arm_motion killed, land
+                                                                   request: the bridge must hover (HOMING_FAILED);
+                                                                   ends with the drone hovering (stop the sim)
     [--indi | --pid]  MC_RATE_MODE through offboard_bridge before the takeoff
 Prints a JSON summary (events with sim time) at the end; exit code 0 = landed on the stand.
 """
@@ -19,7 +25,7 @@ import time
 
 import rclpy
 from geometry_msgs.msg import PoseStamped
-from px4_msgs.msg import IndiStatus, TrajectorySetpoint, VehicleLocalPosition
+from px4_msgs.msg import IndiStatus, TrajectorySetpoint, VehicleLocalPosition, VehicleStatus
 from rcl_interfaces.srv import SetParameters
 from rclpy.node import Node
 from rclpy.parameter import Parameter
@@ -51,6 +57,9 @@ class Mission(Node):
         self.indi = None
         self.create_subscription(IndiStatus, px4_topic(IndiStatus, "/fmu/out/indi_status"),
                                  lambda m: setattr(self, "indi", m), PX4_QOS)
+        self.nav_state = None
+        self.create_subscription(VehicleStatus, px4_topic(VehicleStatus, "/fmu/out/vehicle_status"), self._on_status,
+                                 PX4_QOS)
         self.create_subscription(PoseStamped, "/manip/stand", lambda m: setattr(self, "stand", m), LATCHED)
         self.pub_sp = self.create_publisher(TrajectorySetpoint, "/manip/setpoint", 10)
         self.px4_sp = None  # what the bridge sends to PX4
@@ -61,6 +70,12 @@ class Mission(Node):
         if m.data != self.state:
             self.log(f"bridge: {m.data}")
         self.state = m.data
+
+    def _on_status(self, m):
+        if m.nav_state != self.nav_state:
+            self.log(f"PX4 nav_state {m.nav_state} (failsafe {m.failsafe})")
+            self.event("nav_state", nav_state=int(m.nav_state), failsafe=bool(m.failsafe))
+        self.nav_state = m.nav_state
 
     def _on_task(self, m):
         if m.data != self.task_state:
@@ -159,6 +174,15 @@ class Mission(Node):
                    "arm_homing_failed" if "HOMING_FAILED" in self.state else "landing_aborted")
         return self.state.startswith("IDLE")
 
+    def track_deviation(self, p0):
+        """max |estimate - p0| (xy, z) while spinning"""
+        dev = {"xy": 0.0, "z": 0.0}
+
+        def upd():
+            dev["xy"] = max(dev["xy"], math.hypot(self.pos.x - p0[0], self.pos.y - p0[1]))
+            dev["z"] = max(dev["z"], abs(self.pos.z - p0[2]))
+        return dev, upd
+
     def fly_to(self, n, e, d, speed=0.3, settle=3.0):
         """straight line at `speed`, setpoints at 20 Hz through /manip/setpoint, then hold `settle` s there"""
         p0 = (self.pos.x, self.pos.y, self.pos.z)
@@ -209,7 +233,7 @@ def world_to_table(T, x, y):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("what", choices=["cycle", "script", "pick"])
+    ap.add_argument("what", choices=["cycle", "script", "pick", "dropout", "homing_fail"])
     g = ap.add_mutually_exclusive_group()
     g.add_argument("--indi", action="store_const", const=1, dest="rate_mode")
     g.add_argument("--pid", action="store_const", const=0, dest="rate_mode")
@@ -234,6 +258,39 @@ def main():
             m.call(Trigger, "/arm_motion/run")
             m.wait(lambda: any(e.get("event") == "scenario_end" for e in m.events), 120, "scenario end")
             m.spin_for(3.0)
+        elif args.what == "dropout":
+            m.spin_for(5.0)
+            p0 = (m.pos.x, m.pos.y, m.pos.z)
+            dev, upd = m.track_deviation(p0)
+            m.call(Trigger, "/offboard_bridge/test_drop_setpoints")
+            m.spin_for(12.0, every=upd)
+            summary["auto_back_to_offboard"] = m.nav_state == VehicleStatus.NAVIGATION_STATE_OFFBOARD
+            if not summary["auto_back_to_offboard"]:
+                m.call(Trigger, "/offboard_bridge/hold")
+                m.wait(lambda: m.nav_state == VehicleStatus.NAVIGATION_STATE_OFFBOARD, 10, "offboard again", every=upd)
+            m.spin_for(5.0, every=upd)
+            summary["deviation"] = {k: round(v, 4) for k, v in dev.items()}
+            m.log(f"max deviation from the pre-drop position: {summary['deviation']}")
+        elif args.what == "homing_fail":
+            req = SetParameters.Request(parameters=[Parameter("scenario", value="reach_slow").to_parameter_msg()])
+            m.call(SetParameters, "/arm_motion/set_parameters", req)
+            m.call(Trigger, "/arm_motion/run")
+            m.spin_for(6.0)  # reach_slow: extended from 4 s to 9 s
+            subprocess.run(["pkill", "-f", "[a]rm_motion --ros-args"])
+            m.event("arm_motion_killed")
+            m.log("arm_motion killed with the arm out")
+            m.spin_for(2.0)
+            p0 = (m.pos.x, m.pos.y, m.pos.z)
+            dev, upd = m.track_deviation(p0)
+            m.call(Trigger, "/offboard_bridge/land")
+            m.wait(lambda: "HOMING_FAILED" in m.state, 20, "HOMING_FAILED", every=upd)
+            m.event("homing_failed")
+            m.spin_for(15.0, every=upd)
+            summary["state_after_15s"] = m.state
+            summary["deviation"] = {k: round(v, 4) for k, v in dev.items()}
+            m.log(f"still {m.state} after 15 s, max deviation {summary['deviation']}")
+            ok = "HOMING_FAILED" in m.state and m.nav_state == VehicleStatus.NAVIGATION_STATE_OFFBOARD
+            raise StopIteration
         elif args.what == "pick":
             info = json.load(open(f"{__import__('os').path.expanduser('~')}/INDI_drone/indi_sim/gz/worlds/"
                                   "indi_pick_place.json"))
@@ -276,10 +333,12 @@ def main():
             n, e, d = m.world_to_ned(m.stand.pose.position.x, m.stand.pose.position.y, hh + 0.1)
             m.fly_to(n, e, d, settle=2.0)
         ok = m.land()
+    except StopIteration:  # homing_fail: the drone stays in the air, no landing
+        pass
     except Exception as e:  # noqa: BLE001
         m.log(f"ERROR: {e}")
         summary["error"] = str(e)
-    summary["landed_on_stand"] = ok
+    summary["ok" if args.what == "homing_fail" else "landed_on_stand"] = ok
     summary["events"] = m.events
     text = json.dumps(summary, indent=1)
     if args.out:
