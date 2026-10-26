@@ -351,14 +351,14 @@ class OffboardBridge(Node):
                     self.get_logger().warn("setpoint timeout, holding the position")
                 self.send(*self.hold, self.heading)
         elif self.mode == "LANDING":
-            if cmd.setpoint is not None and not cmd.land:
-                self.send(*cmd.setpoint, self.heading)
-            elif cmd.land and self.status.nav_state != VehicleStatus.NAVIGATION_STATE_AUTO_LAND \
-                    and t - self._t_cmd > 1.0:
-                self.command(VehicleCommand.VEHICLE_CMD_NAV_LAND)
-                self._t_cmd = t
-            elif self.seq.state == "ABORTED":
-                self.send(*cmd.setpoint, self.heading)
+            if cmd.land:
+                if self.status.nav_state != VehicleStatus.NAVIGATION_STATE_AUTO_LAND and t - self._t_cmd > 1.0:
+                    self.command(VehicleCommand.VEHICLE_CMD_NAV_LAND)
+                    self._t_cmd = t
+            else:
+                # no setpoint from the sequencer (ARM_HOMING: waiting for the arm) = hold the last position; the
+                # offboard stream must never stop (COM_OF_LOSS_T 1 s -> failsafe RTL / land with the arm out)
+                self.send(*(cmd.setpoint if cmd.setpoint is not None else self.hold), self.heading)
             if self.seq.state == "LANDED":
                 self.mode, self.seq = "IDLE", None
             elif self.seq.state == "ABORTED" and self._state_txt != "LANDING / ABORTED":
