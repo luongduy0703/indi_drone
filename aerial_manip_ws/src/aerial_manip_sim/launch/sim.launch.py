@@ -34,7 +34,7 @@ BAG_TOPICS = ["/joint_states", "/arm/com", "/arm/com_offset", "/arm/home_error",
               "/fmu/out/vehicle_odometry", "/fmu/out/vehicle_local_position", "/fmu/out/vehicle_status",
               "/fmu/in/trajectory_setpoint", "/task/state", "/task/object_position", "/object/position",
               "/perception/camera_pose", "/clock", "/arm/at_work", "/truth/drone_pose", "/truth/ball_pose",
-              "/task/robot_description"]
+              "/task/robot_description", "/x500_arm/arm_contacts"]
 # Phase 6 B decision A: task_manager's stillness / displacement thresholds for an arm on a hovering drone (the object
 # moves 2-3 cm per 1.5 s in the arm frame). Consequence: an object moved < 6 cm from home is not put back.
 TASK_OVERRIDES = {"settle_tolerance": 0.04, "displaced_threshold": 0.06}
@@ -97,6 +97,10 @@ def setup(context):
                        cwd=str(sitl.BUILD_DIR), env=px4_env, output="log", sigterm_timeout="5"),
         ExecuteProcess(cmd=["MicroXRCEAgent", "udp4", "-p", "8888"], output="log"),
         IncludeLaunchDescription(PythonLaunchDescriptionSource(str(xs.ROS_LAUNCH))),
+        # contact sensors of every arm collision (make_x500_arm.py): table, ball, stand, floor and, with self_collide,
+        # the drone itself; for the bag (Phase 6 B decision 4)
+        Node(package="ros_gz_bridge", executable="parameter_bridge", name="contacts_bridge", output="log",
+             arguments=["/x500_arm/arm_contacts@ros_gz_interfaces/msg/Contacts[gz.msgs.Contacts"]),
         Node(package="aerial_manip_sim", executable="stand_publisher", parameters=[sim_time], output="screen"),
         Node(package="aerial_manip_sim", executable="offboard_bridge", output="screen",
              parameters=[sim_time, {"spawn_enu": spawn_enu, "stand_wall_top": design["wall_height"],
