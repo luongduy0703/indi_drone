@@ -19,6 +19,10 @@ sim_fake_gcs_heartbeat (default false, sim.launch.py sets true): the same MAVLin
 1 Hz, because PX4 refuses to arm without a GCS connection (NAV_DLL_ACT > 0, rcAndDataLinkCheck.cpp); MAVSDK did
 this in the earlier flight scripts. NEVER on the real drone: a fake GCS defeats the GCS-loss failsafe (QGC is the GCS).
 
+sim_test_services (default false, sim.launch.py sets true): ~/test_drop_setpoints stops the offboard stream for
+test_drop_time s (offboard loss failsafe test). If PX4 leaves offboard while flying (failsafe), the bridge logs it
+and keeps streaming; ~/hold switches PX4 back to offboard at the current position.
+
 ~/takeoff is refused unless the rate controller PX4 is running (indi_status.mode) is the one asked through
 ~/set_indi (or MC_RATE_MODE if nothing was asked) and INDI has no latched fault (checks.rate_mode_check).
 """
@@ -63,6 +67,8 @@ class OffboardBridge(Node):
         p("spawn_enu", [0.0, 0.0, 0.0])     # world ENU of the PX4 local origin (the spawn point, on the stand)
         p("mavlink_url", "udpin:0.0.0.0:14540")
         p("sim_fake_gcs_heartbeat", False)  # SITL only, see the module doc
+        p("sim_test_services", False)       # SITL only: ~/test_drop_setpoints
+        p("test_drop_time", 2.0)            # s
         p("stand_wall_top", 0.247)          # m above the pad top (gz/models/arm_stand/design.json wall_height)
         landing = (("tolerance_xy", 0.02), ("settle_time", 1.0), ("descent_speed", 0.3), ("commit_margin", 0.10),
                    ("arm_home_tolerance", 0.03), ("arm_home_timeout", 10.0), ("arm_unlock_margin", 0.30),
@@ -86,7 +92,9 @@ class OffboardBridge(Node):
         self.status = None
         self.landed = True
         self.indi_released = False
-        self.arm_err = math.inf
+        self.arm_err, self.t_arm_err = math.inf, -math.inf
+        self._drop_until = -math.inf        # ~/test_drop_setpoints
+        self._offboard_lost_logged = False
         self.stand = None                   # (n, e) local NED, wall_top, pad top height above the floor
         self.mode = "IDLE"                  # IDLE, TAKEOFF, FOLLOW, LANDING, LAND_HERE
         self.seq = None
@@ -118,6 +126,9 @@ class OffboardBridge(Node):
         srv(Trigger, "~/disarm", self.srv_disarm)
         srv(Trigger, "~/hold", self.srv_hold)
         srv(SetBool, "~/set_indi", self.srv_set_indi)
+        if g("sim_test_services"):
+            self.drop_time = g("test_drop_time")
+            srv(Trigger, "~/test_drop_setpoints", self.srv_test_drop)
         self._unlocked = self._home_req = self._state_txt = None
         self._t_cmd = 0.0
         self.create_timer(0.05, self.tick)
@@ -143,7 +154,7 @@ class OffboardBridge(Node):
         self.indi = m
 
     def on_arm_err(self, m):
-        self.arm_err = m.data
+        self.arm_err, self.t_arm_err = m.data, self.now()
 
     def on_stand(self, m):
         n, e, _ = enu_to_local_ned((m.pose.position.x, m.pose.position.y, m.pose.position.z), self.spawn_enu)
@@ -182,6 +193,8 @@ class OffboardBridge(Node):
         self.pub_cmd.publish(m)
 
     def send(self, n, e, d, yaw, vel=None):
+        if self.now() < self._drop_until:
+            return
         ts = int(self.get_clock().now().nanoseconds / 1000)
         ocm = OffboardControlMode()
         ocm.timestamp = ts
@@ -279,6 +292,17 @@ class OffboardBridge(Node):
         self.ext_sp = None
         self.mode = "FOLLOW"
         resp.success, resp.message = True, "holding the current position"
+        if self.status.nav_state != VehicleStatus.NAVIGATION_STATE_OFFBOARD:  # e.g. after a failsafe Hold
+            self.send(*self.hold, self.heading)
+            self.command(VehicleCommand.VEHICLE_CMD_DO_SET_MODE, 1.0, 6.0)
+            self._offboard_lost_logged = False
+            resp.message += ", offboard requested"
+        return resp
+
+    def srv_test_drop(self, req, resp):
+        self._drop_until = self.now() + self.drop_time
+        self.get_logger().warn(f"TEST: offboard setpoint stream stopped for {self.drop_time:.1f} s")
+        resp.success, resp.message = True, f"setpoints dropped for {self.drop_time:.1f} s"
         return resp
 
     def srv_set_indi(self, req, resp):
@@ -336,8 +360,8 @@ class OffboardBridge(Node):
         t = self.now()
         unlocked, home_req = False, True
         if self.seq is not None and self.mode in ("TAKEOFF", "FOLLOW", "LANDING"):
-            cmd = self.seq.update(t, (self.pos.x, self.pos.y, self.pos.z), self.released(), self.armed(),
-                                  self.arm_err)
+            arm_err = self.arm_err if t - self.t_arm_err < 0.5 else math.inf  # arm_motion silent: not home
+            cmd = self.seq.update(t, (self.pos.x, self.pos.y, self.pos.z), self.released(), self.armed(), arm_err)
             unlocked, home_req = cmd.arm_unlocked, cmd.arm_home or not cmd.arm_unlocked
         else:
             cmd = None
@@ -381,11 +405,16 @@ class OffboardBridge(Node):
                 self.get_logger().error(f"landing aborted after {self.seq.failed_attempts} failed alignment "
                                         "attempts: hovering over the stand, call ~/land again or ~/land_here")
             elif self.seq.state == "HOMING_FAILED" and self._state_txt != "LANDING / HOMING_FAILED":
-                self.get_logger().error(f"arm not home after {self.seq.arm_home_timeout:.0f} s (max joint error "
-                                        f"{self.arm_err:.3f} rad): hovering in place, no descent; call ~/land to "
-                                        "home the arm again or ~/hold")
+                self.get_logger().error(f"arm not home after {self.seq.arm_home_timeout:.0f} s (last /arm/home_error "
+                                        f"{self.arm_err:.3f} rad, {t - self.t_arm_err:.1f} s old): hovering in "
+                                        "place, no descent; call ~/land to home the arm again or ~/hold")
         elif self.mode == "LAND_HERE" and not self.armed():
             self.mode, self.seq = "IDLE", None
+        if self.mode in ("FOLLOW", "LANDING") and self.armed() and not (cmd is not None and cmd.land) \
+                and self.status.nav_state != VehicleStatus.NAVIGATION_STATE_OFFBOARD and not self._offboard_lost_logged:
+            self.get_logger().error(f"PX4 left offboard (nav_state {self.status.nav_state}, failsafe "
+                                    f"{self.status.failsafe}): PX4 holds the vehicle, call ~/hold to resume")
+            self._offboard_lost_logged = True
         self.publish_flags(unlocked, home_req)
 
 
