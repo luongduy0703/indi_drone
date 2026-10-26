@@ -1,9 +1,9 @@
 """Pre-takeoff checks of offboard_bridge, pure python (unit tested).
 
 rate_mode_check: the rate controller PX4 is running (indi_status.mode, not only the MC_RATE_MODE parameter in
-mode_requested) must be the one asked for, and INDI must not be latched in fault. The status must be fresh:
-mc_rate_control stops publishing indi_status when the INDI rotor geometry is invalid (it then runs PID), so the
-last message would still say INDI.
+mode_requested) must be the one asked for, and INDI must not be latched in fault. mc_rate_control publishes
+indi_status every rate loop, mode PID when the INDI rotor geometry is invalid (round 4; before, it stopped publishing
+and the last message still said INDI). The status must still be fresh: a stale one means the link or PX4 failed.
 """
 
 MODE_NAMES = {0: "PID", 1: "INDI"}
@@ -15,7 +15,7 @@ def rate_mode_check(indi, expected, age=0.0, max_age=0.5):
     if indi is None:
         return False, "no indi_status from PX4"
     if age > max_age:
-        return False, f"indi_status {age:.1f} s old (PX4 stops it when the INDI rotor geometry is invalid)"
+        return False, f"indi_status {age:.1f} s old (PX4 publishes it every rate loop: link or PX4 problem)"
     if indi.fault:
         return False, "INDI fault latched (PX4 falls back to PID until disarm)"
     want = indi.mode_requested if expected is None else expected
