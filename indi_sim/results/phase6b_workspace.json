@@ -1,0 +1,134 @@
+{
+ "step": 0.01,
+ "table_below_base_link": 0.4255,
+ "home_body_xy": [
+  0.1092,
+  -0.0
+ ],
+ "cells_cm2": {
+  "out of reach / table": 1382.0,
+  "hits the drone": 732.0,
+  "usable": 487.0
+ },
+ "usable_x_body": [
+  0.009,
+  0.279
+ ],
+ "usable_y_body": [
+  -0.15,
+  0.15
+ ],
+ "drone_hits_by_part": {
+  "skid -y": 124,
+  "skid +y": 112,
+  "leg +y": 243,
+  "leg -y": 253
+ },
+ "plan_failures_without_drone": {
+  "out of reach": 1382
+ },
+ "height_sweep": [
+  {
+   "table_below_base_link": 0.525,
+   "drone_shift_cm": -10.0,
+   "usable_cm2": 84.0,
+   "reachable_cm2": 176.0
+  },
+  {
+   "table_below_base_link": 0.515,
+   "drone_shift_cm": -9.0,
+   "usable_cm2": 140.0,
+   "reachable_cm2": 296.0
+  },
+  {
+   "table_below_base_link": 0.505,
+   "drone_shift_cm": -8.0,
+   "usable_cm2": 188.0,
+   "reachable_cm2": 416.0
+  },
+  {
+   "table_below_base_link": 0.495,
+   "drone_shift_cm": -7.0,
+   "usable_cm2": 232.0,
+   "reachable_cm2": 536.0
+  },
+  {
+   "table_below_base_link": 0.485,
+   "drone_shift_cm": -6.0,
+   "usable_cm2": 264.0,
+   "reachable_cm2": 664.0
+  },
+  {
+   "table_below_base_link": 0.475,
+   "drone_shift_cm": -5.0,
+   "usable_cm2": 304.0,
+   "reachable_cm2": 760.0
+  },
+  {
+   "table_below_base_link": 0.465,
+   "drone_shift_cm": -4.0,
+   "usable_cm2": 336.0,
+   "reachable_cm2": 864.0
+  },
+  {
+   "table_below_base_link": 0.456,
+   "drone_shift_cm": -3.0,
+   "usable_cm2": 376.0,
+   "reachable_cm2": 968.0
+  },
+  {
+   "table_below_base_link": 0.446,
+   "drone_shift_cm": -2.0,
+   "usable_cm2": 416.0,
+   "reachable_cm2": 1080.0
+  },
+  {
+   "table_below_base_link": 0.435,
+   "drone_shift_cm": -1.0,
+   "usable_cm2": 448.0,
+   "reachable_cm2": 1152.0
+  },
+  {
+   "table_below_base_link": 0.425,
+   "drone_shift_cm": -0.0,
+   "usable_cm2": 484.0,
+   "reachable_cm2": 1232.0
+  },
+  {
+   "table_below_base_link": 0.415,
+   "drone_shift_cm": 1.0,
+   "usable_cm2": 0.0,
+   "reachable_cm2": 0.0
+  },
+  {
+   "table_below_base_link": 0.405,
+   "drone_shift_cm": 2.0,
+   "usable_cm2": 0.0,
+   "reachable_cm2": 0.0
+  },
+  {
+   "table_below_base_link": 0.395,
+   "drone_shift_cm": 3.0,
+   "usable_cm2": 0.0,
+   "reachable_cm2": 0.0
+  },
+  {
+   "table_below_base_link": 0.386,
+   "drone_shift_cm": 4.0,
+   "usable_cm2": 0.0,
+   "reachable_cm2": 0.0
+  },
+  {
+   "table_below_base_link": 0.376,
+   "drone_shift_cm": 5.0,
+   "usable_cm2": 0.0,
+   "reachable_cm2": 0.0
+  },
+  {
+   "table_below_base_link": 0.365,
+   "drone_shift_cm": 6.0,
+   "usable_cm2": 0.0,
+   "reachable_cm2": 0.0
+  }
+ ]
+}
