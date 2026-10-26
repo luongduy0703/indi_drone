@@ -64,9 +64,10 @@ class OffboardBridge(Node):
         p("mavlink_url", "udpin:0.0.0.0:14540")
         p("sim_fake_gcs_heartbeat", False)  # SITL only, see the module doc
         p("stand_wall_top", 0.247)          # m above the pad top (gz/models/arm_stand/design.json wall_height)
-        for k, v in (("tolerance_xy", 0.02), ("settle_time", 1.0), ("descent_speed", 0.3), ("commit_margin", 0.10),
-                     ("arm_home_tolerance", 0.03), ("arm_unlock_margin", 0.30), ("align_timeout", 15.0),
-                     ("retry_climb", 0.30), ("max_attempts", 3)):
+        landing = (("tolerance_xy", 0.02), ("settle_time", 1.0), ("descent_speed", 0.3), ("commit_margin", 0.10),
+                   ("arm_home_tolerance", 0.03), ("arm_home_timeout", 10.0), ("arm_unlock_margin", 0.30),
+                   ("align_timeout", 15.0), ("retry_climb", 0.30), ("max_attempts", 3))
+        for k, v in landing:
             p(f"landing.{k}", v)
         g = lambda n: self.get_parameter(n).value  # noqa: E731
         self.hover_height, self.max_height = g("hover_height"), g("max_height")
@@ -77,10 +78,7 @@ class OffboardBridge(Node):
         self.indi = None
         self.rate_mode_req = None           # asked through ~/set_indi (a failed PARAM_SET then refuses the takeoff)
         self.wall_top = g("stand_wall_top")
-        self.landing_cfg = {k: g(f"landing.{k}") for k in ("tolerance_xy", "settle_time", "descent_speed",
-                                                           "commit_margin", "arm_home_tolerance",
-                                                           "arm_unlock_margin", "align_timeout", "retry_climb",
-                                                           "max_attempts")}
+        self.landing_cfg = {k: g(f"landing.{k}") for k, _ in landing}
         self.landing_cfg["max_attempts"] = int(self.landing_cfg["max_attempts"])
 
         self.pos = None                     # VehicleLocalPosition
@@ -254,7 +252,7 @@ class OffboardBridge(Node):
         if self.seq.state == "ABORTED":  # new landing after an abort: fresh attempt counter
             self.seq = self.new_sequencer()
             self.seq.state = "AIRBORNE"
-        elif self.mode == "LANDING":
+        elif self.mode == "LANDING" and self.seq.state != "HOMING_FAILED":  # HOMING_FAILED: home the arm again
             resp.success, resp.message = False, f"already landing ({self.seq.state})"
             return resp
         self.seq.request_landing(self.now())
@@ -382,6 +380,10 @@ class OffboardBridge(Node):
             elif self.seq.state == "ABORTED" and self._state_txt != "LANDING / ABORTED":
                 self.get_logger().error(f"landing aborted after {self.seq.failed_attempts} failed alignment "
                                         "attempts: hovering over the stand, call ~/land again or ~/land_here")
+            elif self.seq.state == "HOMING_FAILED" and self._state_txt != "LANDING / HOMING_FAILED":
+                self.get_logger().error(f"arm not home after {self.seq.arm_home_timeout:.0f} s (max joint error "
+                                        f"{self.arm_err:.3f} rad): hovering in place, no descent; call ~/land to "
+                                        "home the arm again or ~/hold")
         elif self.mode == "LAND_HERE" and not self.armed():
             self.mode, self.seq = "IDLE", None
         self.publish_flags(unlocked, home_req)

@@ -103,3 +103,20 @@ def test_inside_tolerance_resets_nothing_but_descends_after_settle():
     assert s.state == "ALIGN"                                   # inside 2 cm but < 1 s
     run(s, (0.015, 0, -1.0), 1.1, 1.4)
     assert s.state == "DESCEND" and s.failed_attempts == 0
+
+
+def test_arm_not_home_hovers_and_waits():
+    s = Sequencer(stand_ne=(0, 0), wall_top=0.25, arm_home_timeout=10.0)
+    s.takeoff(0)
+    run(s, (0, 0, -1.3), 0, 1)
+    s.request_landing(1)
+    cmd = run(s, (0, 0, -1.3), 1, 10.9, arm_err=0.2)
+    assert s.state == "ARM_HOMING"
+    cmd = run(s, (0, 0, -1.3), 10.9, 30, arm_err=0.2)
+    assert s.state == "HOMING_FAILED"                           # no descent, no landing on its own
+    assert cmd.setpoint is None and not cmd.land and cmd.arm_home and not cmd.arm_unlocked
+    run(s, (0, 0, -1.3), 30, 31, arm_err=0.01)                  # arm home late: still waits for a new request
+    assert s.state == "HOMING_FAILED"
+    s.request_landing(31)
+    run(s, (0, 0, -1.3), 31, 31.2, arm_err=0.01)
+    assert s.state == "ALIGN"

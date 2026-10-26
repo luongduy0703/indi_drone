@@ -9,6 +9,8 @@ States
   TAKEOFF      climbing, arm locked
   AIRBORNE     arm unlocked: above pad top + arm_unlock_margin AND takeoff hold released (INDI) / in air (PID)
   ARM_HOMING   landing requested: arm locked, commanded home, wait until every joint is within tolerance
+  HOMING_FAILED arm not home within arm_home_timeout: no setpoint (the caller holds the position, hover), arm
+               still commanded home, no descent; the caller reports the error and waits for a new landing request
   ALIGN        hold the stand setpoint at the current altitude until |xy error| < tolerance for settle_time
   DESCEND      lower the setpoint at descent_speed; |xy error| > tolerance -> REALIGN (stop, hold altitude)
   REALIGN      hold altitude over the stand setpoint until back inside the tolerance (-> ALIGN)
@@ -41,6 +43,7 @@ class Sequencer:
     descent_speed: float = 0.3
     commit_margin: float = 0.10
     arm_home_tolerance: float = 0.03
+    arm_home_timeout: float = 10.0
     arm_unlock_margin: float = 0.30
     align_timeout: float = 15.0
     retry_climb: float = 0.30
@@ -70,7 +73,7 @@ class Sequencer:
             self._go(t, "TAKEOFF")
 
     def request_landing(self, t):
-        if self.state in ("TAKEOFF", "AIRBORNE"):
+        if self.state in ("TAKEOFF", "AIRBORNE", "HOMING_FAILED"):
             self._go(t, "ARM_HOMING")
 
     def update(self, t, pos_ned, takeoff_released, armed, arm_err_home):
@@ -97,6 +100,8 @@ class Sequencer:
                 self._t_inside = None
                 self._t_align = t
                 self._go(t, "ALIGN", arm_err=round(arm_err_home, 4), height=round(height, 3))
+            elif t - self._t_state > self.arm_home_timeout:
+                self._go(t, "HOMING_FAILED", arm_err=round(arm_err_home, 4), height=round(height, 3))
         elif s in ("ALIGN", "REALIGN") and t - self._t_align > self.align_timeout:
             self.failed_attempts += 1
             self._t_inside = None
@@ -137,6 +142,6 @@ class Sequencer:
             cmd.land = True
             if not armed:
                 self._go(t, "LANDED")
-        if s in ("ARM_HOMING", "ALIGN", "REALIGN", "DESCEND", "COMMIT", "LANDED", "ABORTED"):
+        if s in ("ARM_HOMING", "HOMING_FAILED", "ALIGN", "REALIGN", "DESCEND", "COMMIT", "LANDED", "ABORTED"):
             cmd.arm_home = True
         return cmd

@@ -153,8 +153,10 @@ class Mission(Node):
 
     def land(self):
         self.call(Trigger, "/offboard_bridge/land")
-        self.wait(lambda: self.state.startswith("IDLE") or "ABORTED" in self.state, 240, "landing")
-        self.event("landed" if self.state.startswith("IDLE") else "landing_aborted")
+        self.wait(lambda: self.state.startswith("IDLE") or "ABORTED" in self.state or "HOMING_FAILED" in self.state,
+                  240, "landing")
+        self.event("landed" if self.state.startswith("IDLE") else
+                   "arm_homing_failed" if "HOMING_FAILED" in self.state else "landing_aborted")
         return self.state.startswith("IDLE")
 
     def fly_to(self, n, e, d, speed=0.3, settle=3.0):
