@@ -152,6 +152,7 @@ class OffboardBridge(Node):
         self.indi_released = not m.landed_hold and not m.takeoff_hold
         self.indi_mode = m.mode  # the controller running, not only the parameter
         self.indi = m
+        self.t_indi = self.now()
 
     def on_arm_err(self, m):
         self.arm_err, self.t_arm_err = m.data, self.now()
@@ -241,7 +242,7 @@ class OffboardBridge(Node):
         if not self.yaw_aligned or not self.pos.xy_valid:
             resp.success, resp.message = False, "EKF yaw not aligned / position not valid yet"
             return resp
-        ok, msg = rate_mode_check(self.indi, self.rate_mode_req)
+        ok, msg = rate_mode_check(self.indi, self.rate_mode_req, self.now() - getattr(self, "t_indi", 0.0))
         if not ok:
             self.get_logger().error(f"takeoff refused: {msg}")
             resp.success, resp.message = False, f"takeoff refused: {msg}"

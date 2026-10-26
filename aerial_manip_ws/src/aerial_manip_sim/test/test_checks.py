@@ -33,3 +33,9 @@ def test_parameter_applied_but_not_running():
 
 def test_fault_refuses_even_if_pid_asked():
     assert not rate_mode_check(status(0, 0, fault=True), 0)[0]
+
+
+def test_stale_status_refuses():
+    ok, msg = rate_mode_check(status(1, 1), 1, age=2.0)  # INDI geometry invalid: PX4 no longer publishes
+    assert not ok and "old" in msg
+    assert rate_mode_check(status(1, 1), 1, age=0.1)[0]
