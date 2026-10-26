@@ -2,12 +2,17 @@
 
 States: STARTING -> IDLE -> SETTLING -> RETURNING -> COOLDOWN -> IDLE
 Perception is ignored while the arm is moving (the gripper hides or carries the object).
+
+Drone copy (aerial_manip_sim): drone_obstacles (path of config/x500_obstacles.yaml, "" = off) and
+task_base_offset (arm base in this node's "world" frame, arm_motion TASK_BASE_OFFSET): the planner keeps every move
+clear of the landing gear / body (planner.PlanParams.obstacle).
 """
 import threading
 from collections import deque
 
 import numpy as np
 import rclpy
+import yaml
 from builtin_interfaces.msg import Duration as DurationMsg
 from control_msgs.action import FollowJointTrajectory
 from geometry_msgs.msg import PointStamped
@@ -21,6 +26,7 @@ from trajectory_msgs.msg import JointTrajectory, JointTrajectoryPoint
 
 from aerial_manip_sim.assarm_task.kinematics import ARM_JOINTS, GRIPPER_JOINT, ArmModel
 from aerial_manip_sim.assarm_task.planner import PlanError, PlanParams, plan_pick_and_place
+from aerial_manip_sim.obstacles import DroneObstacles
 
 
 class TaskManager(Node):
@@ -40,6 +46,8 @@ class TaskManager(Node):
         self.declare_parameter('gripper_release', 0.5)
         self.declare_parameter('approach_height', 0.05)
         self.declare_parameter('joint_speed', 0.8)
+        self.declare_parameter('drone_obstacles', '')             # drone copy: config/x500_obstacles.yaml
+        self.declare_parameter('task_base_offset', [0.0, 0.0, -0.17])
 
         p = lambda name: self.get_parameter(name).value
         self.home = np.array(list(p('home_xy')))
@@ -55,6 +63,8 @@ class TaskManager(Node):
                                       gripper_release=float(p('gripper_release')),
                                       approach_height=float(p('approach_height')),
                                       joint_speed=float(p('joint_speed')))
+        self.obstacles_cfg = yaml.safe_load(open(p('drone_obstacles'))) if p('drone_obstacles') else None
+        self.task_base_offset = list(p('task_base_offset'))
 
         self.model = None
         self.state = 'STARTING'
@@ -88,6 +98,12 @@ class TaskManager(Node):
         if self.model is None:
             self.model = ArmModel(msg.data, gripper_closed=self.plan_params.gripper_closed)
             self.get_logger().info('Arm model loaded from robot_description')
+            if self.obstacles_cfg is not None:
+                obs = DroneObstacles(msg.data, self.obstacles_cfg, self.task_base_offset)
+                self.plan_params.obstacle = lambda arm, grip: obs({**dict(zip(ARM_JOINTS, arm)), GRIPPER_JOINT: grip})
+                self.plan_params.obstacle_clearance = obs.min_clearance
+                self.get_logger().info(f'drone obstacles: {[b[0] for b in obs.boxes]}, '
+                                       f'clearance {obs.min_clearance * 1000:.0f} mm')
 
     def on_object(self, msg):
         with self.lock:

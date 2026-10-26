@@ -1,4 +1,9 @@
-"""Pick-and-place motion plan (a list of joint-space moves) with a table-clearance check along every move."""
+"""Pick-and-place motion plan (a list of joint-space moves) with a table-clearance check along every move.
+
+Drone copy (aerial_manip_sim): every move is also checked against the drone (landing gear, body) when
+PlanParams.obstacle is set: a callable (arm angles, gripper) -> (distance m, arm link, drone part), see
+aerial_manip_sim.obstacles; the plan fails if any sample comes closer than obstacle_clearance.
+"""
 from dataclasses import dataclass, field
 
 import numpy as np
@@ -36,6 +41,8 @@ class PlanParams:
     joint_speed: float = 0.8          # rad/s for the joint that moves furthest
     min_move_time: float = 1.0
     gripper_time: float = 1.0
+    obstacle: object = None           # drone copy: callable (arm, gripper) -> (distance, arm link, drone part)
+    obstacle_clearance: float = 0.01  # m between the arm and the drone along every move
 
 
 @dataclass
@@ -86,6 +93,17 @@ class PlanError(RuntimeError):
     pass
 
 
+def _check_obstacle(p, label, arm0, arm1, grip0, grip1=None, samples=12):
+    """drone copy: raise PlanError if the move arm0 -> arm1 comes closer than obstacle_clearance to the drone"""
+    if p.obstacle is None:
+        return
+    grip1 = grip0 if grip1 is None else grip1
+    for s in np.linspace(0, 1, samples if not np.allclose(arm0, arm1) else 2):
+        d, link, part = p.obstacle([a + (b - a) * s for a, b in zip(arm0, arm1)], grip0 + (grip1 - grip0) * s)
+        if d < p.obstacle_clearance:
+            raise PlanError(f'"{label}" would bring {link} {d * 1000:.1f} mm from the drone ({part})')
+
+
 def plan_pick_and_place(model, obj, home, params=PlanParams()):
     """Steps that pick the object centred at obj (x, y, z) and put it down centred at home (x, y, z)."""
     obj, home = np.asarray(obj, dtype=float), np.asarray(home, dtype=float)
@@ -113,6 +131,7 @@ def plan_pick_and_place(model, obj, home, params=PlanParams()):
             clearance = _segment_clearance(model, arm, arm, grip, target[0])
             if clearance < p.min_clearance:
                 raise PlanError(f'"{label}" would bring a finger {clearance * 1000:.1f} mm from the table')
+            _check_obstacle(p, label, arm, arm, grip, target[0])
             steps.append(Step(group, label, [float(target[0])], float(p.gripper_time)))
             grip = target[0]
             continue
@@ -123,6 +142,8 @@ def plan_pick_and_place(model, obj, home, params=PlanParams()):
                             for a, b in zip([arm] + path[:-1], path))
             if clearance < p.min_clearance:
                 raise PlanError(f'"{label}" would bring a finger {clearance * 1000:.1f} mm from the table')
+            for a, b in zip([arm] + path[:-1], path):
+                _check_obstacle(p, label, a, b, grip, samples=4)
             duration = sum(_move_time(a, b, p, minimum=0.25) for a, b in zip([arm] + path[:-1], path))
             steps.append(Step('arm', label, [float(v) for v in path[-1]], float(max(duration, p.min_move_time)),
                               via=[[float(v) for v in wp] for wp in path[:-1]]))
@@ -136,6 +157,7 @@ def plan_pick_and_place(model, obj, home, params=PlanParams()):
             clearance = _segment_clearance(model, arm, target, grip, grip)
             if clearance < p.min_clearance:
                 raise PlanError(f'"{label}" would bring a finger {clearance * 1000:.1f} mm from the table')
+            _check_obstacle(p, label, arm, target, grip)
             waypoints = [target]
         for i, wp in enumerate(waypoints):
             name = label if i == len(waypoints) - 1 else f'{label} (fold elbow)'
@@ -177,8 +199,16 @@ def _transit(model, start, goal, grip, p, label, avoid):
             min(_segment_object_distance(model, a, b, grip, avoid) for a, b in segments)
         return table >= table_min and obstacle >= keep_out, table, obstacle
 
+    def drone_clear(path):
+        try:
+            for a, b in zip(path, path[1:]):
+                _check_obstacle(p, label, a, b, grip)
+        except PlanError as e:
+            return e
+        return None
+
     ok, _, _ = clear([start, goal], p.transit_clearance)
-    if ok:
+    if ok and drone_clear([start, goal]) is None:
         return [goal]
     folded_start = [start[0], start[1], p.fold_j3, start[3]]
     folded_goal = [goal[0], goal[1], p.fold_j3, goal[3]]
@@ -187,6 +217,9 @@ def _transit(model, start, goal, grip, p, label, avoid):
     if not ok:
         raise PlanError(f'"{label}": no safe path (finger {table * 1000:.1f} mm from the table, '
                         f'{(obstacle - p.object_radius) * 1000:.1f} mm from the object)')
+    blocked = drone_clear(path)
+    if blocked is not None:
+        raise PlanError(f'no path clear of the drone: {blocked}')
     return [wp for wp, prev in zip(path[1:], path) if not np.allclose(wp, prev)]
 
 
