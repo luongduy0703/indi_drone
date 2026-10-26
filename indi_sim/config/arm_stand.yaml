@@ -16,8 +16,11 @@ stand:
   friction: 0.15                 # mu on pads and walls, POM / PTFE (A1 rerun: 0.3 -> 0.15)
 
 landing:
-  tolerance_xy: 0.05             # estimated position to the stand setpoint before / while descending
-  settle_time: 1.0               # s inside the tolerance before the descent starts
+  tolerance_xy: 0.02             # estimated position to the stand setpoint before / while descending (A1 rerun: 0.05)
+  settle_time: 1.0               # s continuously inside the tolerance before the descent starts
+  align_timeout: 15.0            # s per alignment attempt, then climb retry_climb and align again
+  retry_climb: 0.30              # m, never above the altitude the landing started at
+  max_attempts: 3                # failed attempts -> landing aborted, hover, error reported
   descent_speed: 0.3             # m/s
   commit_margin: 0.10            # tolerance checked down to wall top + this, below: PX4 Land (walls guide)
   arm_home_tolerance: 0.03       # rad, max joint error to call the arm at home before landing

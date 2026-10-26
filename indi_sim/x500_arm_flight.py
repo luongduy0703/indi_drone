@@ -97,7 +97,8 @@ async def cycle(flight, arm, args):
     seq = Sequencer(stand_ne=(n_off, e_off), wall_top=design["wall_height"], tolerance_xy=lc["tolerance_xy"],
                     settle_time=lc["settle_time"], descent_speed=lc["descent_speed"],
                     commit_margin=lc["commit_margin"], arm_home_tolerance=lc["arm_home_tolerance"],
-                    arm_unlock_margin=lc["arm_unlock_margin"])
+                    arm_unlock_margin=lc["arm_unlock_margin"], align_timeout=lc["align_timeout"],
+                    retry_climb=lc["retry_climb"], max_attempts=lc["max_attempts"])
     tel = Telemetry(drone)
     # landing heading = heading on the stand before takeoff (same estimator heading bias as on the stand);
     # read from the stream, flight.attitude can still be the (0, 0, 0) default right after connecting
@@ -163,16 +164,26 @@ async def cycle(flight, arm, args):
                 await drone.action.land()
                 landing = True
             log_transitions(seq)
+            if seq.state == "ABORTED":
+                log(f"ERROR: landing aborted after {seq.failed_attempts} failed alignment attempts, hovering")
+                await drone.offboard.set_position_ned(PositionNedYaw(*cmd.setpoint, heading))
+                await flight.wait(10.0)
+                break  # test harness only: the caller lands with PX4 Land where the drone is
             if not landing:
                 flight.check_safety()
-            if time.time() - t0 > 120:
+            if time.time() - t0 > 240:
                 raise Abort(f"landing timeout in {seq.state}")
             await asyncio.sleep(0.05)
     finally:
         poller.cancel()
         tel.stop()
-    return {"sequence": seq.events, "land_offset_stand": [ox, oy], "stand_setpoint_ne": [n_off, e_off],
-            "landing_heading_deg": round(heading, 2)}
+    out = {"sequence": seq.events, "land_offset_stand": [ox, oy], "stand_setpoint_ne": [n_off, e_off],
+           "landing_heading_deg": round(heading, 2), "failed_attempts": seq.failed_attempts}
+    if seq.state == "ABORTED":
+        out["landing_aborted"] = True
+        await drone.action.land()
+        await asyncio.sleep(20)  # PX4 Land where the drone hovers (test harness only), disarm
+    return out
 
 
 async def run(args):

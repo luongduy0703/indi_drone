@@ -11,6 +11,9 @@ States
   ALIGN        hold the stand setpoint at the current altitude until |xy error| < tolerance for settle_time
   DESCEND      lower the setpoint at descent_speed; |xy error| > tolerance -> REALIGN (stop, hold altitude)
   REALIGN      hold altitude over the stand setpoint until back inside the tolerance (-> ALIGN)
+               ALIGN / REALIGN not done within align_timeout (one attempt): climb retry_climb (not above the
+               altitude the landing started at) and align again; max_attempts failed attempts -> ABORTED
+  ABORTED      landing given up: hold the last setpoint (hover), arm at home; the caller reports the error
   COMMIT       below wall top + commit_margin: PX4 Land, the stand walls guide the skids (no more checks: the
                walls push the drone, a tolerance check here would bounce it off the stand)
   LANDED       disarmed
@@ -38,12 +41,18 @@ class Sequencer:
     commit_margin: float = 0.10
     arm_home_tolerance: float = 0.03
     arm_unlock_margin: float = 0.30
+    align_timeout: float = 15.0
+    retry_climb: float = 0.30
+    max_attempts: int = 3
+    failed_attempts: int = 0
     state: str = "GROUND"
     events: list = field(default_factory=list)
     _t_state: float = 0.0
     _t_inside: float = None
     _z_sp: float = 0.0
     _t_last: float = None
+    _t_align: float = 0.0          # start of the current alignment attempt
+    _z_top: float = 0.0            # altitude (NED d) the landing started at: retries never climb above it
 
     def _go(self, t, state, **info):
         self.events.append({"t": round(t, 3), "from": self.state, "to": state, **info})
@@ -83,9 +92,21 @@ class Sequencer:
         elif s == "ARM_HOMING":
             cmd.arm_home = True
             if arm_err_home < self.arm_home_tolerance:
-                self._z_sp = d
+                self._z_sp = self._z_top = d
                 self._t_inside = None
+                self._t_align = t
                 self._go(t, "ALIGN", arm_err=round(arm_err_home, 4), height=round(height, 3))
+        elif s in ("ALIGN", "REALIGN") and t - self._t_align > self.align_timeout:
+            self.failed_attempts += 1
+            self._t_inside = None
+            self._t_align = t
+            if self.failed_attempts >= self.max_attempts:
+                self._go(t, "ABORTED", err=round(err, 4), height=round(height, 3), attempts=self.failed_attempts)
+            else:
+                self._z_sp = max(self._z_sp - self.retry_climb, self._z_top)
+                self._go(t, "ALIGN", err=round(err, 4), height=round(height, 3), attempts=self.failed_attempts,
+                         retry_height=round(-self._z_sp, 3))
+            cmd.setpoint = (*self.stand_ne, self._z_sp)
         elif s in ("ALIGN", "REALIGN"):
             cmd.setpoint = (*self.stand_ne, self._z_sp)
             if err < self.tolerance_xy:
@@ -100,6 +121,7 @@ class Sequencer:
             if err > self.tolerance_xy:
                 self._z_sp = d  # stop and hold the altitude reached
                 self._t_inside = None
+                self._t_align = t
                 self._go(t, "REALIGN", err=round(err, 4), height=round(height, 3))
                 cmd.setpoint = (*self.stand_ne, self._z_sp)
             elif height <= self.commit_height:
@@ -108,10 +130,12 @@ class Sequencer:
             else:
                 self._z_sp = min(self._z_sp + self.descent_speed * dt, -self.commit_height + 0.02)
                 cmd.setpoint = (*self.stand_ne, self._z_sp)
+        elif s == "ABORTED":
+            cmd.setpoint = (*self.stand_ne, self._z_sp)
         elif s == "COMMIT":
             cmd.land = True
             if not armed:
                 self._go(t, "LANDED")
-        if s in ("ARM_HOMING", "ALIGN", "REALIGN", "DESCEND", "COMMIT", "LANDED"):
+        if s in ("ARM_HOMING", "ALIGN", "REALIGN", "DESCEND", "COMMIT", "LANDED", "ABORTED"):
             cmd.arm_home = True
         return cmd
