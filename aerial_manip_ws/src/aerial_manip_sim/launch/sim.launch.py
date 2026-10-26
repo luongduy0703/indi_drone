@@ -6,8 +6,9 @@
 
 mode script: world with the landing stand, arm_motion plays config/arm_scenarios.yaml on ~/run.
 mode pipeline: world indi_pick_place (stand + table setup of the arm project, make_pick_world.py), the arm
-  project's perception (perception.launch.py, unchanged) and task_manager (task.yaml, unchanged; only its two
-  inputs are remapped to arm_motion's relay). Needs the arm project overlay (harmonic.sh sources it).
+  project's perception (perception.launch.py, unchanged) and task_manager (task.yaml unchanged; its two inputs
+  are remapped to arm_motion's relay and two thresholds overridden here, TASK_OVERRIDES), started once the model
+  is spawned. Needs the arm project overlay (harmonic.sh sources it).
 Flight: ros2 service call /offboard_bridge/takeoff std_srvs/srv/Trigger, then setpoints on /manip/setpoint,
   /offboard_bridge/land (stand landing sequence). The drone is spawned on the stand (A1).
 Logs: ULog in PX4 (indi_sim/logs is collected by the flight scripts), rosbag in indi_sim/logs/bags/<tag>_<date>.
@@ -21,7 +22,8 @@ from pathlib import Path
 
 from launch import LaunchDescription
 from launch.actions import (DeclareLaunchArgument, ExecuteProcess, IncludeLaunchDescription, OpaqueFunction,
-                            SetEnvironmentVariable)
+                            RegisterEventHandler, SetEnvironmentVariable)
+from launch.event_handlers import OnProcessExit
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch_ros.actions import Node
 
@@ -31,7 +33,11 @@ BAG_TOPICS = ["/joint_states", "/arm/com", "/arm/com_offset", "/arm/home_error",
               "/manip/setpoint", "/manip/arm_unlocked", "/manip/stand", "/fmu/out/indi_status",
               "/fmu/out/vehicle_odometry", "/fmu/out/vehicle_local_position", "/fmu/out/vehicle_status",
               "/fmu/in/trajectory_setpoint", "/task/state", "/task/object_position", "/object/position",
-              "/perception/camera_pose", "/clock"]
+              "/perception/camera_pose", "/clock", "/arm/at_work", "/truth/drone_pose", "/truth/ball_pose",
+              "/task/robot_description"]
+# Phase 6 B decision A: task_manager's stillness / displacement thresholds for an arm on a hovering drone (the object
+# moves 2-3 cm per 1.5 s in the arm frame). Consequence: an object moved < 6 cm from home is not put back.
+TASK_OVERRIDES = {"settle_tolerance": 0.04, "displaced_threshold": 0.06}
 
 
 def bag_topics():
@@ -112,7 +118,11 @@ def setup(context):
         except PackageNotFoundError as err:
             raise RuntimeError("arm project packages not found: source its install/local_setup.bash "
                                "(harmonic.sh does it)") from err
-        actions += [
+        # started once the model is spawned and ros2_control runs (/joint_states): starting them together with the
+        # spawn raced gz_ros2_control's robot_description request (1/5 starts hung)
+        wait_spawn = ExecuteProcess(cmd=["bash", "-c", "until timeout 5 ros2 topic echo --once /joint_states "
+                                                       "> /dev/null 2>&1; do sleep 1; done"], output="log")
+        pipeline_nodes = [
             Node(package="ros_gz_bridge", executable="parameter_bridge", output="screen",
                  arguments=["/camera/image@sensor_msgs/msg/Image[gz.msgs.Image",
                             "/camera/camera_info@sensor_msgs/msg/CameraInfo[gz.msgs.CameraInfo"],
@@ -121,10 +131,12 @@ def setup(context):
                                                                        "perception.launch.py")),
                                      launch_arguments={"use_sim_time": "true"}.items()),
             Node(package="assarm_task", executable="task_manager", output="screen",
-                 parameters=[str(task_share / "config" / "task.yaml"), sim_time],
+                 parameters=[str(task_share / "config" / "task.yaml"), sim_time, TASK_OVERRIDES],
                  remappings=[("robot_description", "/task/robot_description"),
                              ("object/position", "/task/object_position")]),
         ]
+        actions += [wait_spawn, RegisterEventHandler(OnProcessExit(target_action=wait_spawn,
+                                                                   on_exit=pipeline_nodes))]
     if a("bag") == "true":
         out = SIM / "logs" / "bags" / f"{a('tag')}_{time.strftime('%Y%m%d_%H%M%S')}"
         out.parent.mkdir(parents=True, exist_ok=True)
