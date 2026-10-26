@@ -10,7 +10,11 @@ on a fine grid at the pipeline hover height, and on a coarse grid for table dist
 of the hover height). Results in the x500 body frame (base_link, x forward, y left).
 
     source ~/INDI_drone/aerial_manip_ws/install/setup.bash
-    python3 analyze_workspace.py [--step 0.01] [--out results/phase6b_workspace]
+    python3 analyze_workspace.py [--step 0.01] [--out results/phase6b_workspace] [--link-clearance 0.02]
+
+--link-clearance (round 4, decision 2): the drone copy of the planner also keeps every arm link but the fingers this
+far above the table along every move (obstacles.ArmTableClearance), "usable" then needs that too. The plot adds the
+usable area against this clearance at the pipeline hover height.
 """
 
 import argparse
@@ -30,9 +34,12 @@ URDF = HERE / "gz" / "models" / "x500_arm" / "arm_x500.urdf"
 TASK_YAML = Path.home() / "realtime-object-detection-for-robotic-arm-applications/ros2_ws/src/assarm_task/config/task.yaml"
 OBST = Path.home() / "INDI_drone/aerial_manip_ws/src/aerial_manip_sim/config/x500_obstacles.yaml"
 OFFSET = [0.0, 0.0, -0.17]  # arm_motion TASK_BASE_OFFSET
-CLASSES = ["out of reach / table", "hits the drone", "usable"]
+CLASSES = ["out of reach / table", "hits the drone (or a link near the table)", "usable"]
 
 _W = {}
+
+
+LINK_CLEARANCE = [0.0]  # set in main (worker processes inherit it through fork)
 
 
 def _init(dz=0.0):
@@ -42,7 +49,7 @@ def _init(dz=0.0):
     from aerial_manip_sim.arm_model import ArmModel as FK
     from aerial_manip_sim.assarm_task.kinematics import ARM_JOINTS, GRIPPER_JOINT, ArmModel
     from aerial_manip_sim.assarm_task.planner import PlanParams
-    from aerial_manip_sim.obstacles import DroneObstacles
+    from aerial_manip_sim.obstacles import ArmTableClearance, DroneObstacles
     raw = URDF.read_text()
     off = [OFFSET[0], OFFSET[1], OFFSET[2] - dz]
     urdf = FK(raw).with_world_root(raw, off)
@@ -54,6 +61,9 @@ def _init(dz=0.0):
     with_obs = PlanParams(**kw)
     with_obs.obstacle = lambda a, g: obs({**dict(zip(ARM_JOINTS, a)), GRIPPER_JOINT: g})
     with_obs.obstacle_clearance = obs.min_clearance
+    table = ArmTableClearance(urdf)
+    with_obs.table_links = lambda a, g: table({**dict(zip(ARM_JOINTS, a)), GRIPPER_JOINT: g})
+    with_obs.link_clearance = LINK_CLEARANCE[0]
     _W[dz] = dict(model=ArmModel(urdf, gripper_closed=tp["gripper_closed"]), plain=PlanParams(**kw), obs=with_obs,
                   home=tp["home_xy"], h=tp["object_height"])
     return _W[dz]
@@ -61,8 +71,9 @@ def _init(dz=0.0):
 
 def classify(args):
     from aerial_manip_sim.assarm_task.planner import PlanError, plan_pick_and_place
-    x, y, dz = args
+    x, y, dz = args[:3]
     w = _init(dz)
+    w["obs"].link_clearance = args[3] if len(args) > 3 else LINK_CLEARANCE[0]
     z = w["h"]
     home = [*w["home"], z]
     try:
@@ -89,7 +100,9 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--step", type=float, default=0.01, help="grid of the map at the hover height [m]")
     ap.add_argument("--out", default=str(HERE / "results" / "phase6b_workspace"))
+    ap.add_argument("--link-clearance", type=float, default=0.0, help="arm links above the table [m] (round 4)")
     args = ap.parse_args()
+    LINK_CLEARANCE[0] = args.link_clearance
     w = _init()
     h = w["h"]
     # 1. map at the pipeline's geometry (task_manager always plans at object_height: this is what it sees)
@@ -100,9 +113,15 @@ def main():
     xs2, ys2 = np.arange(-0.25, 0.25 + 1e-9, 0.02), np.arange(-0.34, 0.06 + 1e-9, 0.02)
     dzs = list(np.round(np.arange(-0.10, 0.061, 0.01), 3))
     jobs2 = [(x, y, dz) for dz in dzs for y in ys2 for x in xs2]
+    # 3. usable area against the link clearance (fingers in transit and every other link above the table) and the
+    # drone flying higher than the pipeline hover (the clearance has to come from somewhere), 2 cm grid
+    lcs = [0.0, 0.02, 0.03, 0.04, 0.05, 0.06, 0.085]
+    ups = [0.0, 0.02, 0.04, 0.06, 0.08, 0.10]
+    jobs3 = [(x, y, -up, lc) for lc in lcs for up in ups for y in ys2 for x in xs2]
     with ProcessPoolExecutor(initializer=_init) as ex:
-        res = list(ex.map(classify, jobs + jobs2, chunksize=64))
-    res, res2 = res[:len(jobs)], res[len(jobs):]
+        res = list(ex.map(classify, jobs + jobs2 + jobs3, chunksize=64))
+    res, res2, res3 = res[:len(jobs)], res[len(jobs):len(jobs) + len(jobs2)], res[len(jobs) + len(jobs2):]
+    grid3 = np.array([r[0] for r in res3]).reshape(len(lcs), len(ups), len(ys2), len(xs2))
     grid = np.array([r[0] for r in res]).reshape(len(ys), len(xs))
     grid2 = np.array([r[0] for r in res2]).reshape(len(dzs), len(ys2), len(xs2))
     reasons, fails = {}, {}
@@ -119,19 +138,24 @@ def main():
     home_body = task_to_body([*w["home"], h])
     table_z = float(task_to_body([0, 0, 0])[2])
     usable = grid == 2
-    summary = {"step": args.step, "table_below_base_link": round(-table_z, 4),
+    summary = {"step": args.step, "link_clearance": args.link_clearance, "table_below_base_link": round(-table_z, 4),
                "home_body_xy": home_body[:2].round(4).tolist(),
                "cells_cm2": {CLASSES[c]: round(float((grid == c).sum() * args.step ** 2 * 1e4), 1) for c in range(3)},
-               "usable_x_body": [round(float(bx[usable].min()), 3), round(float(bx[usable].max()), 3)],
-               "usable_y_body": [round(float(by[usable].min()), 3), round(float(by[usable].max()), 3)],
+               "usable_x_body": [round(float(bx[usable].min()), 3), round(float(bx[usable].max()), 3)]
+               if usable.any() else None,
+               "usable_y_body": [round(float(by[usable].min()), 3), round(float(by[usable].max()), 3)]
+               if usable.any() else None,
                "drone_hits_by_part": reasons, "plan_failures_without_drone": fails,
                "height_sweep": [{"table_below_base_link": round(float(-table_z - dz), 3),
                                  "drone_shift_cm": round(float(dz * 100), 1),
                                  "usable_cm2": round(float((grid2[k] == 2).sum() * 4.0), 0),
                                  "reachable_cm2": round(float((grid2[k] > 0).sum() * 4.0), 0)}
-                                for k, dz in enumerate(dzs)]}
+                                for k, dz in enumerate(dzs)],
+               "link_clearance_sweep": [{"link_clearance_cm": round(lc * 100, 1), "drone_up_cm": round(up * 100, 1),
+                                         "usable_cm2": round(float((grid3[k, j] == 2).sum() * 4.0), 0)}
+                                        for k, lc in enumerate(lcs) for j, up in enumerate(ups)]}
     cfg = yaml.safe_load(open(OBST))
-    fig, (ax, ax2) = plt.subplots(1, 2, figsize=(13, 6), gridspec_kw={"width_ratios": [1.25, 1]})
+    fig, (ax, ax2, ax3) = plt.subplots(1, 3, figsize=(18, 6), gridspec_kw={"width_ratios": [1.25, 1, 0.8]})
     cmap = matplotlib.colors.ListedColormap(["#d9d9d9", "#d1495b", "#2e86ab"])
     ax.pcolormesh(by, bx, grid, cmap=cmap, vmin=-0.5, vmax=2.5, shading="nearest")
     for name, b in cfg["boxes"].items():  # landing gear, top view
@@ -162,7 +186,19 @@ def main():
     ax2.set_title("full pick-and-place plan vs table distance", fontsize=10)
     ax2.grid(alpha=0.3)
     ax2.legend(fontsize=8)
-    fig.suptitle("Where the object must lie for the arm under the x500 (top view, black = landing gear)")
+    ls = summary["link_clearance_sweep"]
+    blues = plt.cm.Blues(np.linspace(0.35, 1.0, len(lcs)))
+    for k, lc in enumerate(lcs):
+        rows = [r for r in ls if r["link_clearance_cm"] == round(lc * 100, 1)]
+        ax3.plot([r["drone_up_cm"] for r in rows], [r["usable_cm2"] for r in rows], "o-", color=blues[k], lw=2, ms=5,
+                 label=f"clearance {lc * 100:.1f} cm" + (" (chosen)" if abs(lc - args.link_clearance) < 1e-9 else ""))
+    ax3.set_xlabel("drone above the pipeline hover height [cm]")
+    ax3.set_ylabel("usable object area [cm²] (2 cm grid)")
+    ax3.set_title("usable area: link clearance (fingers in transit and\nevery other link) vs hover height", fontsize=10)
+    ax3.legend(fontsize=7)
+    ax3.grid(alpha=0.3)
+    fig.suptitle("Where the object must lie for the arm under the x500 (top view, black = landing gear), "
+                 f"links >= {args.link_clearance * 100:.1f} cm above the table")
     fig.tight_layout()
     out = Path(args.out)
     fig.savefig(out.with_suffix(".png"), dpi=120)
