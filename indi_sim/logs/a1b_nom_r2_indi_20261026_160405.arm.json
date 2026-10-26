@@ -1,0 +1,209 @@
+{
+ "arm": [
+  {
+   "t_sim": 26.784,
+   "event": "move",
+   "pose": "extended",
+   "duration": 3.0
+  },
+  {
+   "t_sim": 29.828,
+   "event": "at",
+   "pose": "extended",
+   "err": 0.0071
+  },
+  {
+   "t_sim": 31.856,
+   "event": "move",
+   "pose": "home",
+   "duration": 3.0
+  },
+  {
+   "t_sim": 34.904,
+   "event": "at",
+   "pose": "home",
+   "err": 0.0071
+  },
+  {
+   "t_sim": 36.932,
+   "event": "move",
+   "pose": "home",
+   "duration": 2.0
+  }
+ ],
+ "sequence": [
+  {
+   "t": 13.008,
+   "from": "GROUND",
+   "to": "TAKEOFF"
+  },
+  {
+   "t": 19.564,
+   "from": "TAKEOFF",
+   "to": "AIRBORNE",
+   "height": 0.312
+  },
+  {
+   "t": 36.932,
+   "from": "AIRBORNE",
+   "to": "ARM_HOMING"
+  },
+  {
+   "t": 36.932,
+   "from": "ARM_HOMING",
+   "to": "ALIGN",
+   "arm_err": 0.0,
+   "height": 1.148
+  },
+  {
+   "t": 46.768,
+   "from": "ALIGN",
+   "to": "DESCEND",
+   "err": 0.002,
+   "height": 1.153
+  },
+  {
+   "t": 47.912,
+   "from": "DESCEND",
+   "to": "REALIGN",
+   "err": 0.0204,
+   "height": 1.035
+  },
+  {
+   "t": 48.436,
+   "from": "REALIGN",
+   "to": "ALIGN",
+   "err": 0.0194
+  },
+  {
+   "t": 51.936,
+   "from": "ALIGN",
+   "to": "DESCEND",
+   "err": 0.0047,
+   "height": 1.031
+  },
+  {
+   "t": 53.664,
+   "from": "DESCEND",
+   "to": "REALIGN",
+   "err": 0.0202,
+   "height": 0.764
+  },
+  {
+   "t": 54.288,
+   "from": "REALIGN",
+   "to": "ALIGN",
+   "err": 0.0197
+  },
+  {
+   "t": 55.332,
+   "from": "ALIGN",
+   "to": "DESCEND",
+   "err": 0.0045,
+   "height": 0.769
+  },
+  {
+   "t": 56.8,
+   "from": "DESCEND",
+   "to": "REALIGN",
+   "err": 0.0206,
+   "height": 0.57
+  },
+  {
+   "t": 58.628,
+   "from": "REALIGN",
+   "to": "ALIGN",
+   "err": 0.0196
+  },
+  {
+   "t": 59.668,
+   "from": "ALIGN",
+   "to": "DESCEND",
+   "err": 0.0159,
+   "height": 0.572
+  },
+  {
+   "t": 60.24,
+   "from": "DESCEND",
+   "to": "REALIGN",
+   "err": 0.0201,
+   "height": 0.548
+  },
+  {
+   "t": 61.128,
+   "from": "REALIGN",
+   "to": "ALIGN",
+   "err": 0.0196
+  },
+  {
+   "t": 62.176,
+   "from": "ALIGN",
+   "to": "DESCEND",
+   "err": 0.0158,
+   "height": 0.529
+  },
+  {
+   "t": 63.224,
+   "from": "DESCEND",
+   "to": "REALIGN",
+   "err": 0.0205,
+   "height": 0.435
+  },
+  {
+   "t": 64.64,
+   "from": "REALIGN",
+   "to": "ALIGN",
+   "err": 0.0192
+  },
+  {
+   "t": 65.684,
+   "from": "ALIGN",
+   "to": "DESCEND",
+   "err": 0.0072,
+   "height": 0.441
+  },
+  {
+   "t": 66.572,
+   "from": "DESCEND",
+   "to": "REALIGN",
+   "err": 0.0202,
+   "height": 0.382
+  },
+  {
+   "t": 67.304,
+   "from": "REALIGN",
+   "to": "ALIGN",
+   "err": 0.0199
+  },
+  {
+   "t": 68.348,
+   "from": "ALIGN",
+   "to": "DESCEND",
+   "err": 0.0107,
+   "height": 0.386
+  },
+  {
+   "t": 69.8,
+   "from": "DESCEND",
+   "to": "COMMIT",
+   "err": 0.0187,
+   "height": 0.347
+  },
+  {
+   "t": 73.988,
+   "from": "COMMIT",
+   "to": "LANDED"
+  }
+ ],
+ "land_offset_stand": [
+  0.0,
+  0.0
+ ],
+ "stand_setpoint_ne": [
+  0.0,
+  0.0
+ ],
+ "landing_heading_deg": 96.0,
+ "failed_attempts": 0,
+ "contacts": []
+}

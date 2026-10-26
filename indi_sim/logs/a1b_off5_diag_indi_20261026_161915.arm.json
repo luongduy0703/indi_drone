@@ -1,0 +1,169 @@
+{
+ "arm": [
+  {
+   "t_sim": 29.144,
+   "event": "move",
+   "pose": "extended",
+   "duration": 3.0
+  },
+  {
+   "t_sim": 32.184,
+   "event": "at",
+   "pose": "extended",
+   "err": 0.0071
+  },
+  {
+   "t_sim": 34.216,
+   "event": "move",
+   "pose": "home",
+   "duration": 3.0
+  },
+  {
+   "t_sim": 37.26,
+   "event": "at",
+   "pose": "home",
+   "err": 0.0063
+  },
+  {
+   "t_sim": 39.288,
+   "event": "move",
+   "pose": "home",
+   "duration": 2.0
+  }
+ ],
+ "sequence": [
+  {
+   "t": 15.864,
+   "from": "GROUND",
+   "to": "TAKEOFF"
+  },
+  {
+   "t": 22.452,
+   "from": "TAKEOFF",
+   "to": "AIRBORNE",
+   "height": 0.316
+  },
+  {
+   "t": 39.288,
+   "from": "AIRBORNE",
+   "to": "ARM_HOMING"
+  },
+  {
+   "t": 39.288,
+   "from": "ARM_HOMING",
+   "to": "ALIGN",
+   "arm_err": 0.0,
+   "height": 1.145
+  },
+  {
+   "t": 44.284,
+   "from": "ALIGN",
+   "to": "DESCEND",
+   "err": 0.0066,
+   "height": 1.156
+  },
+  {
+   "t": 46.328,
+   "from": "DESCEND",
+   "to": "REALIGN",
+   "err": 0.0203,
+   "height": 0.802
+  },
+  {
+   "t": 46.688,
+   "from": "REALIGN",
+   "to": "ALIGN",
+   "err": 0.0196
+  },
+  {
+   "t": 47.712,
+   "from": "ALIGN",
+   "to": "DESCEND",
+   "err": 0.013,
+   "height": 0.813
+  },
+  {
+   "t": 48.428,
+   "from": "DESCEND",
+   "to": "REALIGN",
+   "err": 0.0204,
+   "height": 0.77
+  },
+  {
+   "t": 48.84,
+   "from": "REALIGN",
+   "to": "ALIGN",
+   "err": 0.0196
+  },
+  {
+   "t": 52.38,
+   "from": "ALIGN",
+   "to": "DESCEND",
+   "err": 0.005,
+   "height": 0.764
+  },
+  {
+   "t": 54.48,
+   "from": "DESCEND",
+   "to": "REALIGN",
+   "err": 0.0202,
+   "height": 0.453
+  },
+  {
+   "t": 55.352,
+   "from": "REALIGN",
+   "to": "ALIGN",
+   "err": 0.019
+  },
+  {
+   "t": 56.376,
+   "from": "ALIGN",
+   "to": "DESCEND",
+   "err": 0.0195,
+   "height": 0.45
+  },
+  {
+   "t": 56.428,
+   "from": "DESCEND",
+   "to": "REALIGN",
+   "err": 0.0203,
+   "height": 0.449
+  },
+  {
+   "t": 56.94,
+   "from": "REALIGN",
+   "to": "ALIGN",
+   "err": 0.0199
+  },
+  {
+   "t": 57.968,
+   "from": "ALIGN",
+   "to": "DESCEND",
+   "err": 0.0083,
+   "height": 0.469
+  },
+  {
+   "t": 60.124,
+   "from": "DESCEND",
+   "to": "COMMIT",
+   "err": 0.0056,
+   "height": 0.346
+  },
+  {
+   "t": 64.856,
+   "from": "COMMIT",
+   "to": "LANDED"
+  }
+ ],
+ "land_offset_stand": [
+  0.0354,
+  0.0354
+ ],
+ "stand_setpoint_ne": [
+  0.0354,
+  0.0354
+ ],
+ "landing_heading_deg": 95.96,
+ "failed_attempts": 0,
+ "contacts": []
+}

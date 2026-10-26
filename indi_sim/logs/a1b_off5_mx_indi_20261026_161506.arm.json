@@ -1,0 +1,149 @@
+{
+ "arm": [
+  {
+   "t_sim": 26.832,
+   "event": "move",
+   "pose": "extended",
+   "duration": 3.0
+  },
+  {
+   "t_sim": 29.876,
+   "event": "at",
+   "pose": "extended",
+   "err": 0.0063
+  },
+  {
+   "t_sim": 31.904,
+   "event": "move",
+   "pose": "home",
+   "duration": 3.0
+  },
+  {
+   "t_sim": 34.944,
+   "event": "at",
+   "pose": "home",
+   "err": 0.0071
+  },
+  {
+   "t_sim": 36.972,
+   "event": "move",
+   "pose": "home",
+   "duration": 2.0
+  }
+ ],
+ "sequence": [
+  {
+   "t": 13.388,
+   "from": "GROUND",
+   "to": "TAKEOFF"
+  },
+  {
+   "t": 20.084,
+   "from": "TAKEOFF",
+   "to": "AIRBORNE",
+   "height": 0.307
+  },
+  {
+   "t": 36.972,
+   "from": "AIRBORNE",
+   "to": "ARM_HOMING"
+  },
+  {
+   "t": 36.972,
+   "from": "ARM_HOMING",
+   "to": "ALIGN",
+   "arm_err": 0.0,
+   "height": 1.12
+  },
+  {
+   "t": 41.336,
+   "from": "ALIGN",
+   "to": "DESCEND",
+   "err": 0.0188,
+   "height": 1.117
+  },
+  {
+   "t": 44.308,
+   "from": "DESCEND",
+   "to": "REALIGN",
+   "err": 0.0227,
+   "height": 0.523
+  },
+  {
+   "t": 45.384,
+   "from": "REALIGN",
+   "to": "ALIGN",
+   "err": 0.0182
+  },
+  {
+   "t": 49.54,
+   "from": "ALIGN",
+   "to": "DESCEND",
+   "err": 0.0065,
+   "height": 0.52
+  },
+  {
+   "t": 51.744,
+   "from": "DESCEND",
+   "to": "REALIGN",
+   "err": 0.0209,
+   "height": 0.359
+  },
+  {
+   "t": 52.312,
+   "from": "REALIGN",
+   "to": "ALIGN",
+   "err": 0.0195
+  },
+  {
+   "t": 53.336,
+   "from": "ALIGN",
+   "to": "DESCEND",
+   "err": 0.012,
+   "height": 0.361
+  },
+  {
+   "t": 53.748,
+   "from": "DESCEND",
+   "to": "REALIGN",
+   "err": 0.0203,
+   "height": 0.352
+  },
+  {
+   "t": 54.312,
+   "from": "REALIGN",
+   "to": "ALIGN",
+   "err": 0.0195
+  },
+  {
+   "t": 55.34,
+   "from": "ALIGN",
+   "to": "DESCEND",
+   "err": 0.0097,
+   "height": 0.348
+  },
+  {
+   "t": 55.444,
+   "from": "DESCEND",
+   "to": "COMMIT",
+   "err": 0.0118,
+   "height": 0.346
+  },
+  {
+   "t": 60.38,
+   "from": "COMMIT",
+   "to": "LANDED"
+  }
+ ],
+ "land_offset_stand": [
+  -0.05,
+  0.0
+ ],
+ "stand_setpoint_ne": [
+  0.0,
+  -0.05
+ ],
+ "landing_heading_deg": 95.99,
+ "failed_attempts": 0,
+ "contacts": []
+}

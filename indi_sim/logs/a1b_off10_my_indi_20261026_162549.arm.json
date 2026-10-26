@@ -1,0 +1,222 @@
+{
+ "arm": [
+  {
+   "t_sim": 26.664,
+   "event": "move",
+   "pose": "extended",
+   "duration": 3.0
+  },
+  {
+   "t_sim": 29.708,
+   "event": "at",
+   "pose": "extended",
+   "err": 0.0071
+  },
+  {
+   "t_sim": 31.736,
+   "event": "move",
+   "pose": "home",
+   "duration": 3.0
+  },
+  {
+   "t_sim": 34.78,
+   "event": "at",
+   "pose": "home",
+   "err": 0.0063
+  },
+  {
+   "t_sim": 36.812,
+   "event": "move",
+   "pose": "home",
+   "duration": 2.0
+  }
+ ],
+ "sequence": [
+  {
+   "t": 13.408,
+   "from": "GROUND",
+   "to": "TAKEOFF"
+  },
+  {
+   "t": 20.064,
+   "from": "TAKEOFF",
+   "to": "AIRBORNE",
+   "height": 0.309
+  },
+  {
+   "t": 36.812,
+   "from": "AIRBORNE",
+   "to": "ARM_HOMING"
+  },
+  {
+   "t": 36.812,
+   "from": "ARM_HOMING",
+   "to": "ALIGN",
+   "arm_err": 0.0,
+   "height": 1.144
+  },
+  {
+   "t": 43.5,
+   "from": "ALIGN",
+   "to": "DESCEND",
+   "err": 0.0109,
+   "height": 1.146
+  },
+  {
+   "t": 44.488,
+   "from": "DESCEND",
+   "to": "REALIGN",
+   "err": 0.0205,
+   "height": 1.042
+  },
+  {
+   "t": 45.06,
+   "from": "REALIGN",
+   "to": "ALIGN",
+   "err": 0.0173
+  },
+  {
+   "t": 52.98,
+   "from": "ALIGN",
+   "to": "DESCEND",
+   "err": 0.0083,
+   "height": 1.036
+  },
+  {
+   "t": 54.7,
+   "from": "DESCEND",
+   "to": "REALIGN",
+   "err": 0.021,
+   "height": 0.784
+  },
+  {
+   "t": 56.004,
+   "from": "REALIGN",
+   "to": "ALIGN",
+   "err": 0.0187
+  },
+  {
+   "t": 62.84,
+   "from": "ALIGN",
+   "to": "DESCEND",
+   "err": 0.0183,
+   "height": 0.776
+  },
+  {
+   "t": 62.944,
+   "from": "DESCEND",
+   "to": "REALIGN",
+   "err": 0.0202,
+   "height": 0.775
+  },
+  {
+   "t": 64.348,
+   "from": "REALIGN",
+   "to": "ALIGN",
+   "err": 0.0189
+  },
+  {
+   "t": 65.388,
+   "from": "ALIGN",
+   "to": "DESCEND",
+   "err": 0.0088,
+   "height": 0.783
+  },
+  {
+   "t": 67.732,
+   "from": "DESCEND",
+   "to": "REALIGN",
+   "err": 0.0206,
+   "height": 0.416
+  },
+  {
+   "t": 69.244,
+   "from": "REALIGN",
+   "to": "ALIGN",
+   "err": 0.0187
+  },
+  {
+   "t": 73.256,
+   "from": "ALIGN",
+   "to": "DESCEND",
+   "err": 0.0187,
+   "height": 0.41
+  },
+  {
+   "t": 73.308,
+   "from": "DESCEND",
+   "to": "REALIGN",
+   "err": 0.021,
+   "height": 0.411
+  },
+  {
+   "t": 74.248,
+   "from": "REALIGN",
+   "to": "ALIGN",
+   "err": 0.0194
+  },
+  {
+   "t": 82.732,
+   "from": "ALIGN",
+   "to": "DESCEND",
+   "err": 0.0156,
+   "height": 0.409
+  },
+  {
+   "t": 84.036,
+   "from": "DESCEND",
+   "to": "COMMIT",
+   "err": 0.0153,
+   "height": 0.347
+  },
+  {
+   "t": 89.436,
+   "from": "COMMIT",
+   "to": "LANDED"
+  }
+ ],
+ "land_offset_stand": [
+  0.0,
+  -0.1
+ ],
+ "stand_setpoint_ne": [
+  -0.1,
+  0.0
+ ],
+ "landing_heading_deg": 95.93,
+ "failed_attempts": 0,
+ "contacts": [
+  {
+   "arm": "x500_arm_0::Gripper_Left_1::Gripper_Left_1_collision",
+   "other": "arm_stand::stand::right_wall_support_collision",
+   "first": 84.356,
+   "last": 85.328,
+   "messages": 242,
+   "max_depth": 0.0005
+  },
+  {
+   "arm": "x500_arm_0::Idol_Gear_1::Idol_Gear_1_box_collision",
+   "other": "arm_stand::stand::right_wall_support_collision",
+   "first": 85.328,
+   "last": 91.52,
+   "messages": 1549,
+   "max_depth": 0.0
+  },
+  {
+   "arm": "x500_arm_0::Servo3_Pinion_Gear_1::Servo3_Pinion_Gear_1_fixed_joint_lump__Servo3_BracketU_1_box_collision_1",
+   "other": "arm_stand::stand::right_side_wall_collision",
+   "first": 85.368,
+   "last": 91.52,
+   "messages": 1539,
+   "max_depth": 0.0002
+  },
+  {
+   "arm": "x500_arm_0::Servo1_Pinion_Gear_1::Servo1_Pinion_Gear_1_fixed_joint_lump__PCB_1_box_collision_3",
+   "other": "arm_stand::stand::right_wall_support_collision",
+   "first": 85.44,
+   "last": 91.52,
+   "messages": 1454,
+   "max_depth": 0.0001
+  }
+ ]
+}
