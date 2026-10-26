@@ -22,3 +22,5 @@ logs/a_old/
 
 # rosbags of the Part B stack (aerial_manip_ws sim.launch.py), ~20 MB each
 logs/bags/
+logs/**/bags/
+logs/**/*.launch.log
