@@ -91,6 +91,8 @@ def design(cfg):
     d["end_angle"] = math.radians(s["end_wall_angle"])
     d["end_foot_x"] = skid_len / 2 + s["wall_gap"]
     d["capture_x"] = s["wall_gap"] + d["wall_height"] / math.tan(d["end_angle"])
+    d["end_top_x"] = d["end_foot_x"] + d["wall_height"] / math.tan(d["end_angle"])
+    d["rotor_x"] = abs(rotors[0][0][0])
     # the outer wall stays below the arm sliding along it: arm is (skid_y - arm_y_out) inward, arm_drop lower
     d["outer_wall_arm_ok"] = math.tan(d["side_angle"]) > arm_drop / (skid_y - arm_y_out)
     d["body"] = body
@@ -189,6 +191,9 @@ def main():
         f"outer wall below the sliding arm: {d['outer_wall_arm_ok']}",
         f"- **capture: ±{d['capture_y'] * 100:.1f} cm in y, ±{d['capture_x'] * 100:.1f} cm in x** "
         f"(skid lands on a wall and slides in); total width {2 * d['y_out']:.3f} m, top {d['pad_height'] + d['wall_height']:.3f} m",
+        f"- end wall top edge at |x| {d['end_top_x']:.3f} m; propeller discs |x| {d['rotor_x'] - d['prop_radius']:.3f} .. "
+        f"{d['rotor_x'] + d['prop_radius']:.3f} m, {d['prop_plane'] - d['wall_height']:.3f} m above every wall top "
+        f"(seated); friction {cfg['stand']['friction']}",
     ]
     text = "\n".join(lines) + "\n"
     (MODEL_DIR / "design.md").write_text(text)

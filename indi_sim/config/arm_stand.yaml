@@ -11,9 +11,9 @@ stand:
   prop_clearance: 0.040          # wall top to the propeller plane with the drone seated
   wall_gap: 0.005                # skid to wall foot, seated and centred (each side and each end)
   side_wall_angle_margin: 2.0    # deg above the steepest angle the arm clearance requires
-  end_wall_angle: 45.0           # deg, walls at the skid ends (x): no arm constraint there
+  end_wall_angle: 60.0           # deg, walls at the skid ends (x): no arm constraint there (A1 rerun: 45 -> 60)
   wall_thickness: 0.010
-  friction: 0.3                  # mu on pads and walls (slides on the 45 deg end walls: tan 45 > mu)
+  friction: 0.15                 # mu on pads and walls, POM / PTFE (A1 rerun: 0.3 -> 0.15)
 
 landing:
   tolerance_xy: 0.05             # estimated position to the stand setpoint before / while descending

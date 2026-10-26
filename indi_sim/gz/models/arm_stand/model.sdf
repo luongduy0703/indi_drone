@@ -8,14 +8,14 @@
         <pose>0 0.14225 0.0790461652 0 0 0</pose>
         <geometry>
           <box>
-            <size>0.754 0.0445 0.15809233</size>
+            <size>0.545211033 0.0445 0.15809233</size>
           </box>
         </geometry>
         <surface>
           <friction>
             <ode>
-              <mu>0.3</mu>
-              <mu2>0.3</mu2>
+              <mu>0.15</mu>
+              <mu2>0.15</mu2>
             </ode>
           </friction>
         </surface>
@@ -24,7 +24,7 @@
         <pose>0 0.14225 0.0790461652 0 0 0</pose>
         <geometry>
           <box>
-            <size>0.754 0.0445 0.15809233</size>
+            <size>0.545211033 0.0445 0.15809233</size>
           </box>
         </geometry>
         <material>
@@ -36,14 +36,14 @@
         <pose>0 0.182364182 0.280300342 1.30943318 0 0</pose>
         <geometry>
           <box>
-            <size>0.754 0.255683354 0.01</size>
+            <size>0.545211033 0.255683354 0.01</size>
           </box>
         </geometry>
         <surface>
           <friction>
             <ode>
-              <mu>0.3</mu>
-              <mu2>0.3</mu2>
+              <mu>0.15</mu>
+              <mu2>0.15</mu2>
             </ode>
           </friction>
         </surface>
@@ -52,7 +52,7 @@
         <pose>0 0.182364182 0.280300342 1.30943318 0 0</pose>
         <geometry>
           <box>
-            <size>0.754 0.255683354 0.01</size>
+            <size>0.545211033 0.255683354 0.01</size>
           </box>
         </geometry>
         <material>
@@ -61,26 +61,26 @@
         </material>
       </visual>
       <collision name="left_front_wall_collision">
-        <pose>0.257035534 0.165283989 0.278056797 0 -0.785398163 0</pose>
+        <pose>0.205632885 0.165283989 0.27909233 0 -1.04719755 0</pose>
         <geometry>
           <box>
-            <size>0.34931075 0.0905679774 0.01</size>
+            <size>0.285211033 0.0905679774 0.01</size>
           </box>
         </geometry>
         <surface>
           <friction>
             <ode>
-              <mu>0.3</mu>
-              <mu2>0.3</mu2>
+              <mu>0.15</mu>
+              <mu2>0.15</mu2>
             </ode>
           </friction>
         </surface>
       </collision>
       <visual name="left_front_wall_visual">
-        <pose>0.257035534 0.165283989 0.278056797 0 -0.785398163 0</pose>
+        <pose>0.205632885 0.165283989 0.27909233 0 -1.04719755 0</pose>
         <geometry>
           <box>
-            <size>0.34931075 0.0905679774 0.01</size>
+            <size>0.285211033 0.0905679774 0.01</size>
           </box>
         </geometry>
         <material>
@@ -89,26 +89,26 @@
         </material>
       </visual>
       <collision name="left_rear_wall_collision">
-        <pose>-0.257035534 0.165283989 0.278056797 0 0.785398163 0</pose>
+        <pose>-0.205632885 0.165283989 0.27909233 0 1.04719755 0</pose>
         <geometry>
           <box>
-            <size>0.34931075 0.0905679774 0.01</size>
+            <size>0.285211033 0.0905679774 0.01</size>
           </box>
         </geometry>
         <surface>
           <friction>
             <ode>
-              <mu>0.3</mu>
-              <mu2>0.3</mu2>
+              <mu>0.15</mu>
+              <mu2>0.15</mu2>
             </ode>
           </friction>
         </surface>
       </collision>
       <visual name="left_rear_wall_visual">
-        <pose>-0.257035534 0.165283989 0.278056797 0 0.785398163 0</pose>
+        <pose>-0.205632885 0.165283989 0.27909233 0 1.04719755 0</pose>
         <geometry>
           <box>
-            <size>0.34931075 0.0905679774 0.01</size>
+            <size>0.285211033 0.0905679774 0.01</size>
           </box>
         </geometry>
         <material>
@@ -120,7 +120,7 @@
         <pose>0 0.200567977 0.202546165 0 0 0</pose>
         <geometry>
           <box>
-            <size>0.754 0.02 0.40509233</size>
+            <size>0.545211033 0.02 0.40509233</size>
           </box>
         </geometry>
       </collision>
@@ -128,7 +128,7 @@
         <pose>0 0.200567977 0.202546165 0 0 0</pose>
         <geometry>
           <box>
-            <size>0.754 0.02 0.40509233</size>
+            <size>0.545211033 0.02 0.40509233</size>
           </box>
         </geometry>
         <material>
@@ -140,14 +140,14 @@
         <pose>0 -0.14225 0.0790461652 0 0 0</pose>
         <geometry>
           <box>
-            <size>0.754 0.0445 0.15809233</size>
+            <size>0.545211033 0.0445 0.15809233</size>
           </box>
         </geometry>
         <surface>
           <friction>
             <ode>
-              <mu>0.3</mu>
-              <mu2>0.3</mu2>
+              <mu>0.15</mu>
+              <mu2>0.15</mu2>
             </ode>
           </friction>
         </surface>
@@ -156,7 +156,7 @@
         <pose>0 -0.14225 0.0790461652 0 0 0</pose>
         <geometry>
           <box>
-            <size>0.754 0.0445 0.15809233</size>
+            <size>0.545211033 0.0445 0.15809233</size>
           </box>
         </geometry>
         <material>
@@ -168,14 +168,14 @@
         <pose>0 -0.182364182 0.280300342 -1.30943318 0 0</pose>
         <geometry>
           <box>
-            <size>0.754 0.255683354 0.01</size>
+            <size>0.545211033 0.255683354 0.01</size>
           </box>
         </geometry>
         <surface>
           <friction>
             <ode>
-              <mu>0.3</mu>
-              <mu2>0.3</mu2>
+              <mu>0.15</mu>
+              <mu2>0.15</mu2>
             </ode>
           </friction>
         </surface>
@@ -184,7 +184,7 @@
         <pose>0 -0.182364182 0.280300342 -1.30943318 0 0</pose>
         <geometry>
           <box>
-            <size>0.754 0.255683354 0.01</size>
+            <size>0.545211033 0.255683354 0.01</size>
           </box>
         </geometry>
         <material>
@@ -193,26 +193,26 @@
         </material>
       </visual>
       <collision name="right_front_wall_collision">
-        <pose>0.257035534 -0.165283989 0.278056797 0 -0.785398163 0</pose>
+        <pose>0.205632885 -0.165283989 0.27909233 0 -1.04719755 0</pose>
         <geometry>
           <box>
-            <size>0.34931075 0.0905679774 0.01</size>
+            <size>0.285211033 0.0905679774 0.01</size>
           </box>
         </geometry>
         <surface>
           <friction>
             <ode>
-              <mu>0.3</mu>
-              <mu2>0.3</mu2>
+              <mu>0.15</mu>
+              <mu2>0.15</mu2>
             </ode>
           </friction>
         </surface>
       </collision>
       <visual name="right_front_wall_visual">
-        <pose>0.257035534 -0.165283989 0.278056797 0 -0.785398163 0</pose>
+        <pose>0.205632885 -0.165283989 0.27909233 0 -1.04719755 0</pose>
         <geometry>
           <box>
-            <size>0.34931075 0.0905679774 0.01</size>
+            <size>0.285211033 0.0905679774 0.01</size>
           </box>
         </geometry>
         <material>
@@ -221,26 +221,26 @@
         </material>
       </visual>
       <collision name="right_rear_wall_collision">
-        <pose>-0.257035534 -0.165283989 0.278056797 0 0.785398163 0</pose>
+        <pose>-0.205632885 -0.165283989 0.27909233 0 1.04719755 0</pose>
         <geometry>
           <box>
-            <size>0.34931075 0.0905679774 0.01</size>
+            <size>0.285211033 0.0905679774 0.01</size>
           </box>
         </geometry>
         <surface>
           <friction>
             <ode>
-              <mu>0.3</mu>
-              <mu2>0.3</mu2>
+              <mu>0.15</mu>
+              <mu2>0.15</mu2>
             </ode>
           </friction>
         </surface>
       </collision>
       <visual name="right_rear_wall_visual">
-        <pose>-0.257035534 -0.165283989 0.278056797 0 0.785398163 0</pose>
+        <pose>-0.205632885 -0.165283989 0.27909233 0 1.04719755 0</pose>
         <geometry>
           <box>
-            <size>0.34931075 0.0905679774 0.01</size>
+            <size>0.285211033 0.0905679774 0.01</size>
           </box>
         </geometry>
         <material>
@@ -252,7 +252,7 @@
         <pose>0 -0.200567977 0.202546165 0 0 0</pose>
         <geometry>
           <box>
-            <size>0.754 0.02 0.40509233</size>
+            <size>0.545211033 0.02 0.40509233</size>
           </box>
         </geometry>
       </collision>
@@ -260,7 +260,7 @@
         <pose>0 -0.200567977 0.202546165 0 0 0</pose>
         <geometry>
           <box>
-            <size>0.754 0.02 0.40509233</size>
+            <size>0.545211033 0.02 0.40509233</size>
           </box>
         </geometry>
         <material>
