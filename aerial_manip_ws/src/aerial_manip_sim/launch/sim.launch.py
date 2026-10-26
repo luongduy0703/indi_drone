@@ -3,12 +3,16 @@
     source ~/INDI_drone/indi_sim/env/harmonic.sh
     ros2 launch aerial_manip_sim sim.launch.py [mode:=script|pipeline|idle] [rate_mode:=0|1] [gui:=true]
         [scenario:=reach_slow] [pose_source:=estimate|groundtruth] [bag:=true] [tag:=b_test]
+        [task:=drone|original] [joint_speed:=0.8]
 
 mode script: world with the landing stand, arm_motion plays config/arm_scenarios.yaml on ~/run.
 mode pipeline: world indi_pick_place (stand + table setup of the arm project, make_pick_world.py), the arm
   project's perception (perception.launch.py, unchanged) and task_manager (task.yaml unchanged; its two inputs
   are remapped to arm_motion's relay and two thresholds overridden here, TASK_OVERRIDES), started once the model
   is spawned. Needs the arm project overlay (harmonic.sh sources it).
+  task:=drone (default): aerial_manip_sim's copy of task_manager, planner kept clear of the landing gear / body
+  (config/x500_obstacles.yaml); task:=original: the arm project's task_manager (Part B round 2).
+  joint_speed: task_manager's joint speed [rad/s] (task.yaml 0.8; Part B lever b: 0.4).
 Flight: ros2 service call /offboard_bridge/takeoff std_srvs/srv/Trigger, then setpoints on /manip/setpoint,
   /offboard_bridge/land (stand landing sequence). The drone is spawned on the stand (A1).
 Logs: ULog in PX4 (indi_sim/logs is collected by the flight scripts), rosbag in indi_sim/logs/bags/<tag>_<date>.
@@ -135,8 +139,13 @@ def setup(context):
             IncludeLaunchDescription(PythonLaunchDescriptionSource(str(perception_share / "launch" /
                                                                        "perception.launch.py")),
                                      launch_arguments={"use_sim_time": "true"}.items()),
-            Node(package="assarm_task", executable="task_manager", output="screen",
-                 parameters=[str(task_share / "config" / "task.yaml"), sim_time, TASK_OVERRIDES],
+            Node(package="assarm_task" if a("task") == "original" else "aerial_manip_sim",
+                 executable="task_manager" if a("task") == "original" else "drone_task_manager",
+                 name="task_manager", output="screen",
+                 parameters=[str(task_share / "config" / "task.yaml"), sim_time, TASK_OVERRIDES,
+                             {"joint_speed": float(a("joint_speed"))},
+                             {} if a("task") == "original" else
+                             {"drone_obstacles": str(_share() / "config" / "x500_obstacles.yaml")}],
                  remappings=[("robot_description", "/task/robot_description"),
                              ("object/position", "/task/object_position")]),
         ]
@@ -170,6 +179,8 @@ def generate_launch_description():
         DeclareLaunchArgument("pose_source", default_value="estimate", description="estimate | groundtruth"),
         DeclareLaunchArgument("hover_height", default_value="1.3", description="m above the floor"),
         DeclareLaunchArgument("bag", default_value="true"),
+        DeclareLaunchArgument("task", default_value="drone", description="drone | original task_manager"),
+        DeclareLaunchArgument("joint_speed", default_value="0.8", description="task_manager joint speed [rad/s]"),
         DeclareLaunchArgument("tag", default_value="b_sim"),
         OpaqueFunction(function=setup),
     ])
