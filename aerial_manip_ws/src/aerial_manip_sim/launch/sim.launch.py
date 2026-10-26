@@ -3,7 +3,7 @@
     source ~/INDI_drone/indi_sim/env/harmonic.sh
     ros2 launch aerial_manip_sim sim.launch.py [mode:=script|pipeline|idle] [rate_mode:=0|1] [gui:=true]
         [scenario:=reach_slow] [pose_source:=estimate|groundtruth] [bag:=true] [tag:=b_test]
-        [task:=drone|original] [joint_speed:=0.8]
+        [task:=drone|original] [joint_speed:=0.8] [nav:=flow|gps]
 
 mode script: world with the landing stand, arm_motion plays config/arm_scenarios.yaml on ~/run.
 mode pipeline: world indi_pick_place (stand + table setup of the arm project, make_pick_world.py), the arm
@@ -13,6 +13,8 @@ mode pipeline: world indi_pick_place (stand + table setup of the arm project, ma
   task:=drone (default): aerial_manip_sim's copy of task_manager, planner kept clear of the landing gear / body
   (config/x500_obstacles.yaml); task:=original: the arm project's task_manager (Part B round 2).
   joint_speed: task_manager's joint speed [rad/s] (task.yaml 0.8; Part B lever b: 0.4).
+nav: flow (default, airframe 4022: optical flow + distance sensor, no GNSS, as the real drone indoors) or gps
+  (4023, the GNSS configuration of Part B rounds 1-3).
 Flight: ros2 service call /offboard_bridge/takeoff std_srvs/srv/Trigger, then setpoints on /manip/setpoint,
   /offboard_bridge/land (stand landing sequence). The drone is spawned on the stand (A1).
 Logs: ULog in PX4 (indi_sim/logs is collected by the flight scripts), rosbag in indi_sim/logs/bags/<tag>_<date>.
@@ -87,7 +89,9 @@ def setup(context):
     design = json.loads(xs.STAND_DESIGN.read_text())
     sx, sy, _ = (float(v) for v in spawn_pose.split(",")[:3])
     spawn_enu = [sx, sy, float(spawn_pose.split(",")[2])]
-    px4_env = {**e, "PX4_SYS_AUTOSTART": "4022", "PX4_SIM_MODEL": "gz_x500_arm", "PX4_GZ_WORLD": world_name,
+    # 4022: indoor, optical flow + distance sensor, no GNSS (as the real drone); 4023: GNSS (rounds 1-3)
+    autostart = {"flow": "4022", "gps": "4023"}[a("nav")]
+    px4_env = {**e, "PX4_SYS_AUTOSTART": autostart, "PX4_SIM_MODEL": "gz_x500_arm", "PX4_GZ_WORLD": world_name,
                "PX4_GZ_MODELS": str(xs.MODEL_DIR.parent), "PX4_GZ_MODEL_POSE": spawn_pose, "HEADLESS": "1",
                "PX4_PARAM_MC_RATE_MODE": a("rate_mode")}
     sim_time = {"use_sim_time": True}
@@ -145,7 +149,9 @@ def setup(context):
                  parameters=[str(task_share / "config" / "task.yaml"), sim_time, TASK_OVERRIDES,
                              {"joint_speed": float(a("joint_speed"))},
                              {} if a("task") == "original" else
-                             {"drone_obstacles": str(_share() / "config" / "x500_obstacles.yaml")}],
+                             {"drone_obstacles": str(_share() / "config" / "x500_obstacles.yaml"),
+                              "table_link_clearance": float(a("table_link_clearance")),
+                              "sim_table_contact_stop": True}],  # SIM ONLY (Gazebo contacts)
                  remappings=[("robot_description", "/task/robot_description"),
                              ("object/position", "/task/object_position")]),
         ]
@@ -182,5 +188,11 @@ def generate_launch_description():
         DeclareLaunchArgument("task", default_value="drone", description="drone | original task_manager"),
         DeclareLaunchArgument("joint_speed", default_value="0.8", description="task_manager joint speed [rad/s]"),
         DeclareLaunchArgument("tag", default_value="b_sim"),
+        DeclareLaunchArgument("table_link_clearance", default_value="0.085",
+                              description="task:=drone: every arm link above the table along the transits [m], 0 = off."
+                              " 0.085: worst hover height error measured in round 4 (GNSS, 8.2 cm; flow is worse); with"
+                              " it no object position is plannable (indi_sim/results/PHASE6B_REPORT.md round 4)"),
+        DeclareLaunchArgument("nav", default_value="flow",
+                              description="flow (optical flow + range finder, no GNSS: airframe 4022) | gps (4023)"),
         OpaqueFunction(function=setup),
     ])
