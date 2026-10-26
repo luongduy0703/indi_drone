@@ -1,0 +1,83 @@
+{
+ "what": "script",
+ "rate_mode": 0,
+ "landed_on_stand": true,
+ "events": [
+  {
+   "t": 0.052,
+   "event": "home",
+   "reason": "lock"
+  },
+  {
+   "t": 5.052,
+   "event": "home",
+   "reason": "retry"
+  },
+  {
+   "t": 14.056,
+   "event": "service",
+   "name": "/offboard_bridge/set_indi",
+   "ok": true
+  },
+  {
+   "t": 14.292,
+   "event": "rate_mode",
+   "value": 0
+  },
+  {
+   "t": 14.296,
+   "event": "service",
+   "name": "/offboard_bridge/takeoff",
+   "ok": true
+  },
+  {
+   "t": 19.304,
+   "event": "unlocked"
+  },
+  {
+   "t": 24.3,
+   "event": "airborne"
+  },
+  {
+   "t": 54.304,
+   "event": "hover_not_settled"
+  },
+  {
+   "t": 54.308,
+   "event": "service",
+   "name": "/arm_motion/set_parameters",
+   "ok": true
+  },
+  {
+   "t": 54.328,
+   "event": "scenario_start",
+   "name": "reach_slow",
+   "duration": 14.0
+  },
+  {
+   "t": 54.336,
+   "event": "service",
+   "name": "/arm_motion/run",
+   "ok": true
+  },
+  {
+   "t": 68.852,
+   "event": "scenario_end",
+   "name": "reach_slow"
+  },
+  {
+   "t": 71.86,
+   "event": "service",
+   "name": "/offboard_bridge/land",
+   "ok": true
+  },
+  {
+   "t": 71.9,
+   "event": "locked"
+  },
+  {
+   "t": 116.652,
+   "event": "landed"
+  }
+ ]
+}
