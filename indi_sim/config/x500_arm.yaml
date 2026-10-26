@@ -37,3 +37,13 @@ mount:
 x500:
   body_bottom_z: -0.018            # x500_base base_link_collision_0: box z 0.007 +- 0.025
   motor_constant: 1.07e-05         # x500: 8.54858e-06, x1.25 for T/W ~1.7 with the arm (A0 decision 3)
+
+# Downward optical flow camera + distance sensor (Phase 6 B round 4, decision 0: indoor navigation without GPS, as the
+# real drone). Sensors copied from PX4 x500_flow (model://optical_flow 100x100 px 50 Hz, gpu_lidar 0.1-100 m 50 Hz).
+# Position: the arm sweeps the area under the body (folded rest pose back to x -0.24, picks forward to x +0.27,
+# |y| <= 0.16 down to 0.39 m below base_link): beside the body on the right (-y), clear of the arm in every pose of the
+# pick plans, of the landing gear and of the propeller discs (rotor axis 0.18 m away, prop radius 0.127), the flow
+# camera's 42 deg field of view included. EKF2_OF_POS_* / EKF2_RNG_POS_* in airframe 4022 (FRD: y +0.22, z +0.03).
+flow_rangefinder:
+  xyz: [0.0, -0.22, -0.03]      # base_link FLU
+  mass: 0.015                   # kg, flow + lidar module and bracket (ARK Flow class)
