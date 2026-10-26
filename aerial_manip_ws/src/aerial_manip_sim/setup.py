@@ -27,6 +27,7 @@ setup(
             "arm_motion = aerial_manip_sim.arm_motion:main",
             "stand_publisher = aerial_manip_sim.stand_publisher:main",
             "mission = aerial_manip_sim.mission:main",
+            "wait_topic = aerial_manip_sim.wait_topic:main",
             "drone_task_manager = aerial_manip_sim.assarm_task.task_manager:main",
         ],
     },

@@ -129,8 +129,8 @@ def setup(context):
                                "(harmonic.sh does it)") from err
         # started once the model is spawned and ros2_control runs (/joint_states): starting them together with the
         # spawn raced gz_ros2_control's robot_description request (1/5 starts hung)
-        wait_spawn = ExecuteProcess(cmd=["bash", "-c", "until timeout 5 ros2 topic echo --once /joint_states "
-                                                       "> /dev/null 2>&1; do sleep 1; done"], output="log")
+        wait_spawn = Node(package="aerial_manip_sim", executable="wait_topic", output="log",
+                          arguments=["/joint_states", "sensor_msgs/msg/JointState"])
         pipeline_nodes = [
             Node(package="ros_gz_bridge", executable="parameter_bridge", output="screen",
                  arguments=["/camera/image@sensor_msgs/msg/Image[gz.msgs.Image",
