@@ -1,7 +1,8 @@
 """Gazebo contact sensors of the x500_arm arm links (make_x500_arm.py: one sensor per arm collision, one topic).
 
-Every message on the topic is a contact of an arm link with something outside the model (self collision is off,
-so the drone itself never shows up): the stand, the floor or an object. Contacts are grouped per collision pair
+Every message on the topic is a contact of an arm link with something else: the stand, the floor, an object or,
+since self_collide is on (Phase 6 B), the drone itself (x500 base_link: body / landing gear, rotors). Arm links never
+touch each other (collide_bitmask, make_x500_arm.py). Contacts are grouped per collision pair
 with first / last sim time and the number of messages.
 """
 

@@ -222,6 +222,17 @@ def x500_bodies():
     return out
 
 
+def set_collide_bitmask(collision, mask):
+    """<surface><contact><collide_bitmask> (self collision filter, see main)"""
+    surf = collision.find("surface")
+    if surf is None:
+        surf = ET.SubElement(collision, "surface")
+    con = surf.find("contact")
+    if con is None:
+        con = ET.SubElement(surf, "contact")
+    ET.SubElement(con, "collide_bitmask").text = f"{mask:#06x}"
+
+
 def box_inertia(m, size):
     x, y, z = size
     return np.diag([m * (y * y + z * z), m * (x * x + z * z), m * (x * x + y * y)]) / 12
@@ -307,6 +318,12 @@ def main():
     # 4. model.sdf
     sdf = ET.Element("sdf", version="1.9")
     model = ET.SubElement(sdf, "model", name="x500_arm")
+    # self collision (Phase 6 B decision 2), arm against the drone only (landing gear, body, rotors). dartsim skips
+    # links joined by a joint and otherwise collides two collisions if their collide_bitmask share a bit: every arm
+    # link gets its own bit (no arm-arm contacts: the gripper gears mesh, Servo5 / Idle gear boxes overlap), the x500
+    # parts keep the default 0xffff (contact with every arm link, and with the world), the bracket 0x1 (it touches
+    # the arm base plate by construction). World objects keep 0xffff.
+    ET.SubElement(model, "self_collide").text = "true"
     inc = ET.SubElement(model, "include", merge="true")
     ET.SubElement(inc, "uri").text = "model://x500_base"
     fr = ET.SubElement(model, "frame", name="arm_mount", attached_to="base_link")
@@ -328,11 +345,17 @@ def main():
         e = ET.SubElement(link, kind, name=f"arm_mount_bracket_{kind}")
         ET.SubElement(ET.SubElement(e, "geometry"), "box").append(ET.Element("size"))
         e.find("geometry/box/size").text = fmt(size_br)
+        if kind == "collision":
+            set_collide_bitmask(e, 0x1)
     j = ET.SubElement(model, "joint", name="arm_mount_bracket_joint", type="fixed")
     ET.SubElement(j, "parent").text = "base_link"
     ET.SubElement(j, "child").text = "arm_mount_bracket"
     # arm links / joints
-    for l in arm_sdf.findall("link"):
+    for bit, l in enumerate(arm_sdf.findall("link"), start=1):
+        if bit > 15:
+            raise RuntimeError("more arm links than collide_bitmask bits")
+        for c in l.findall("collision"):
+            set_collide_bitmask(c, 1 << bit)
         # gz sdf -p poses child links relative to their joint frame: only the root link (model frame) is moved
         p = l.find("pose")
         if p is None:
