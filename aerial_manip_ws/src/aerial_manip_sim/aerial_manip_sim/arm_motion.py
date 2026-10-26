@@ -111,6 +111,7 @@ class ArmMotion(Node):
         self.mount_t, self.mount_R = np.array(m[:3]), rot_axis([0, 0, 1], m[3])
         self.base_link_z = g("base_link_z")
         self.spawn = np.array(g("spawn_enu"), float)
+        self.origin = np.zeros(3)  # PX4 local NED of the spawn point (offboard_bridge ~/local_origin)
         tp = g("table_pose")
         self.T_table = (rot_axis([0, 0, 1], tp[3]), np.array(tp[:3], float))
         self.task_offset = np.array(g("task_base_offset"), float)
@@ -156,6 +157,8 @@ class ArmMotion(Node):
             sub(PointStamped, "/object/position", self.on_object, 10)
             if self.pose_source == "estimate":
                 sub(VehicleOdometry, px4_topic(VehicleOdometry, "/fmu/out/vehicle_odometry"), self.on_odometry, PX4_QOS)
+                sub(PointStamped, "/offboard_bridge/local_origin",
+                    lambda m: setattr(self, "origin", np.array([m.point.x, m.point.y, m.point.z])), LATCHED)
             sub(VehicleLocalPosition, px4_topic(VehicleLocalPosition, "/fmu/out/vehicle_local_position"),
                 lambda m: setattr(self, "lpos", m), PX4_QOS)
             sub(TrajectorySetpoint, px4_topic(TrajectorySetpoint, "/fmu/in/trajectory_setpoint"),
@@ -229,8 +232,8 @@ class ArmMotion(Node):
         self.task_state = m.data.split(":")[0]
 
     def on_odometry(self, m):
-        # PX4 local NED (origin = spawn), q body FRD -> NED; model frame FLU, ENU world
-        p_ned = np.array(m.position, float)
+        # PX4 local NED, the spawn point at offboard_bridge's local origin; q body FRD -> NED; model frame FLU, ENU
+        p_ned = np.array(m.position, float) - self.origin
         R_ned_frd = quat_matrix(*m.q)
         self.drone = (R_ENU_NED @ R_ned_frd @ R_FRD_FLU, self.spawn + R_ENU_NED @ p_ned)
 

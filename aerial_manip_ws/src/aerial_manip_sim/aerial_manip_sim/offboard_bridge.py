@@ -23,6 +23,14 @@ sim_test_services (default false, sim.launch.py sets true): ~/test_drop_setpoint
 test_drop_time s (offboard loss failsafe test). If PX4 leaves offboard while flying (failsafe), the bridge logs it
 and keeps streaming; ~/hold switches PX4 back to offboard at the current position.
 
+Local origin: the PX4 local NED frame starts where the EKF puts it, which depends on the height reference. GNSS / baro
+(EKF2_HGT_REF 0, 1): the boot position, i.e. the drone on the stand. Range finder (EKF2_HGT_REF 2, the indoor
+configuration of airframe 4022): z = 0 is the floor under the distance sensor, so the drone on the stand is at
+z = -(its height). The bridge takes the estimate on the stand at ~/takeoff as the origin of the stand / height
+geometry (stand_ne, floor_to_d, the landing sequence frame) and publishes it on ~/local_origin (latched,
+geometry_msgs/PointStamped, PX4 local NED) for the nodes that convert world <-> local (mission, arm_motion).
+Setpoints on /manip/setpoint stay in the PX4 local frame.
+
 ~/takeoff is refused unless the rate controller PX4 is running (indi_status.mode) is the one asked through
 ~/set_indi (or MC_RATE_MODE if nothing was asked) and INDI has no latched fault (checks.rate_mode_check).
 """
@@ -32,7 +40,7 @@ import struct
 import threading
 
 import rclpy
-from geometry_msgs.msg import PoseStamped
+from geometry_msgs.msg import PointStamped, PoseStamped
 from px4_msgs.msg import (EstimatorStatusFlags, IndiStatus, OffboardControlMode, TrajectorySetpoint, VehicleCommand,
                           VehicleLandDetected, VehicleLocalPosition, VehicleStatus)
 from rclpy.node import Node
@@ -51,7 +59,7 @@ NAN = float("nan")
 
 
 def enu_to_local_ned(p_enu, origin_enu):
-    """world ENU point -> PX4 local NED (origin = where the EKF started: the spawn point on the stand)"""
+    """world ENU point -> NED from origin_enu (the spawn point on the stand = the takeoff point, see the module doc)"""
     de, dn, du = (p_enu[i] - origin_enu[i] for i in range(3))
     return dn, de, -du
 
@@ -95,7 +103,9 @@ class OffboardBridge(Node):
         self.arm_err, self.t_arm_err = math.inf, -math.inf
         self._drop_until = -math.inf        # ~/test_drop_setpoints
         self._offboard_lost_logged = False
-        self.stand = None                   # (n, e) local NED, wall_top, pad top height above the floor
+        self._termination_logged = False
+        self.stand = None                   # (n, e) from the takeoff point, wall_top, pad top height above the floor
+        self.origin = (0.0, 0.0, 0.0)       # PX4 local NED of the takeoff point (estimate on the stand at ~/takeoff)
         self.mode = "IDLE"                  # IDLE, TAKEOFF, FOLLOW, LANDING, LAND_HERE
         self.seq = None
         self.heading = None
@@ -109,6 +119,7 @@ class OffboardBridge(Node):
         self.pub_state = self.create_publisher(String, "/manip/state", LATCHED)
         self.pub_unlock = self.create_publisher(Bool, "/manip/arm_unlocked", LATCHED)
         self.pub_home = self.create_publisher(Bool, "/manip/arm_home_request", LATCHED)
+        self.pub_origin = self.create_publisher(PointStamped, "~/local_origin", LATCHED)
         sub = self.create_subscription
         sub(VehicleLocalPosition, px4_topic(VehicleLocalPosition, "/fmu/out/vehicle_local_position"), self.on_pos, PX4_QOS)
         sub(VehicleStatus, px4_topic(VehicleStatus, "/fmu/out/vehicle_status"), self.on_status, PX4_QOS)
@@ -160,7 +171,7 @@ class OffboardBridge(Node):
     def on_stand(self, m):
         n, e, _ = enu_to_local_ned((m.pose.position.x, m.pose.position.y, m.pose.position.z), self.spawn_enu)
         self.stand = (n, e, self.wall_top, m.pose.position.z)
-        self.get_logger().info(f"stand at local NED ({n:+.3f}, {e:+.3f}), pad top {m.pose.position.z:.3f} m "
+        self.get_logger().info(f"stand at ({n:+.3f}, {e:+.3f}) from the takeoff point, pad top {m.pose.position.z:.3f} m "
                                "above the floor")
 
     def on_setpoint(self, m):
@@ -178,9 +189,20 @@ class OffboardBridge(Node):
         return self.indi_released if indi else not self.landed
 
     def floor_to_d(self, h):
-        """height above the floor -> local NED d (origin = takeoff point on the pad)"""
+        """height above the floor -> PX4 local NED d (the takeoff point on the pad is at origin d)"""
         pad = self.stand[3] if self.stand else 0.0
-        return -(h - pad)
+        return self.origin[2] - (h - pad)
+
+    def set_origin(self):
+        """the estimate on the stand = takeoff point (see the module doc)"""
+        self.origin = (float(self.pos.x), float(self.pos.y), float(self.pos.z))
+        m = PointStamped()
+        m.header.stamp = self.get_clock().now().to_msg()
+        m.header.frame_id = "px4_local_ned"
+        m.point.x, m.point.y, m.point.z = self.origin
+        self.pub_origin.publish(m)
+        self.get_logger().info("local origin (takeoff point) at PX4 local NED "
+                               f"({self.origin[0]:+.3f}, {self.origin[1]:+.3f}, {self.origin[2]:+.3f})")
 
     def clamp_d(self, d):
         return max(d, self.floor_to_d(self.max_height))
@@ -223,8 +245,15 @@ class OffboardBridge(Node):
             self._state_txt = state
 
     def new_sequencer(self):
+        """the sequencer works in the takeoff point frame (local NED - origin)"""
         n, e, wall_top, _ = self.stand
         return Sequencer(stand_ne=(n, e), wall_top=wall_top, **self.landing_cfg)
+
+    def to_seq(self, p):
+        return tuple(v - o for v, o in zip(p, self.origin))
+
+    def from_seq(self, p):
+        return tuple(v + o for v, o in zip(p, self.origin))
 
     # ------------------------------------------------------------------ services
     def _ready(self, resp):
@@ -248,6 +277,7 @@ class OffboardBridge(Node):
             resp.success, resp.message = False, f"takeoff refused: {msg}"
             return resp
         self.heading = self.pos.heading  # landing heading = heading on the stand (A1 lesson)
+        self.set_origin()
         self.hold = (self.pos.x, self.pos.y, self.pos.z)
         self.z_ramp = self.pos.z
         self.seq = self.new_sequencer()
@@ -362,7 +392,8 @@ class OffboardBridge(Node):
         unlocked, home_req = False, True
         if self.seq is not None and self.mode in ("TAKEOFF", "FOLLOW", "LANDING"):
             arm_err = self.arm_err if t - self.t_arm_err < 0.5 else math.inf  # arm_motion silent: not home
-            cmd = self.seq.update(t, (self.pos.x, self.pos.y, self.pos.z), self.released(), self.armed(), arm_err)
+            cmd = self.seq.update(t, self.to_seq((self.pos.x, self.pos.y, self.pos.z)), self.released(), self.armed(),
+                                  arm_err)
             unlocked, home_req = cmd.arm_unlocked, cmd.arm_home or not cmd.arm_unlocked
         else:
             cmd = None
@@ -399,7 +430,7 @@ class OffboardBridge(Node):
             else:
                 # no setpoint from the sequencer (ARM_HOMING: waiting for the arm) = hold the last position; the
                 # offboard stream must never stop (COM_OF_LOSS_T 1 s -> failsafe RTL / land with the arm out)
-                self.send(*(cmd.setpoint if cmd.setpoint is not None else self.hold), self.heading)
+                self.send(*(self.from_seq(cmd.setpoint) if cmd.setpoint is not None else self.hold), self.heading)
             if self.seq.state == "LANDED":
                 self.mode, self.seq = "IDLE", None
             elif self.seq.state == "ABORTED" and self._state_txt != "LANDING / ABORTED":
@@ -410,6 +441,13 @@ class OffboardBridge(Node):
                                         f"{self.arm_err:.3f} rad, {t - self.t_arm_err:.1f} s old): hovering in "
                                         "place, no descent; call ~/land to home the arm again or ~/hold")
         elif self.mode == "LAND_HERE" and not self.armed():
+            self.mode, self.seq = "IDLE", None
+        if self.status is not None and self.status.nav_state == VehicleStatus.NAVIGATION_STATE_TERMINATION \
+                and not self._termination_logged:
+            # PX4's failure detector (roll / pitch beyond FD_FAIL_R / FD_FAIL_P): motors off. Logged only, PX4 acts.
+            self.get_logger().error("PX4 flight termination (failure detector: attitude beyond FD_FAIL_R / P), "
+                                    "motors off; reboot PX4 before the next flight")
+            self._termination_logged = True
             self.mode, self.seq = "IDLE", None
         if self.mode in ("FOLLOW", "LANDING") and self.armed() and not (cmd is not None and cmd.land) \
                 and self.status.nav_state != VehicleStatus.NAVIGATION_STATE_OFFBOARD and not self._offboard_lost_logged:
