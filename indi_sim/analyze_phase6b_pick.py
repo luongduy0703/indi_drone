@@ -133,8 +133,22 @@ def run_metrics(ulg, gear):
     c, s = np.cos(T[3]), np.sin(T[3])
     home_w = np.array([T[0] + c * HOME_TABLE[0] - s * HOME_TABLE[1], T[1] + s * HOME_TABLE[0] + c * HOME_TABLE[1]])
     model = ArmModel(tr.urdf)
-    run = {"name": Path(ulg).stem, "group": (src, ctrl), "landed": js["landed_on_stand"],
+    try:
+        from analyze_contacts import episodes, load_contacts
+        contacts = episodes(load_contacts(bag)) or None
+    except Exception:  # noqa: BLE001  (no contact topic in round 2 bags)
+        contacts = None
+    run = {"name": Path(ulg).stem, "group": (src, ctrl), "landed_reported": js["landed_on_stand"],
            "pick_error": js.get("pick_error", js.get("error", "")), "attempts": []}
+    # mission's "landed" is the bridge back in IDLE: after a flip the EKF can be far off and the bridge "lands"
+    # somewhere else; judge with the truth: never tilted > 60 deg and back within 5 cm of the start (the stand)
+    qd = tr.q_d
+    tilt = np.degrees(np.arccos(np.clip(1 - 2 * (qd[:, 1] ** 2 + qd[:, 2] ** 2), -1, 1)))
+    run["max_tilt_deg"] = float(tilt.max())
+    run["flipped"] = bool(tilt.max() > 60)
+    run["t_flip"] = float(tr.t_d[np.argmax(tilt > 60)]) if run["flipped"] else None
+    run["final_from_start"] = float(np.hypot(*(tr.p_d[-1, :2] - tr.p_d[0, :2])))
+    run["landed"] = bool(js["landed_on_stand"] and not run["flipped"] and run["final_from_start"] < 0.05)
     for t_plan, obj, t_end in attempts(tr.states):
         a = {"t_plan": t_plan}
         target_task = np.array([obj[0], obj[1], OBJECT_HEIGHT])
@@ -155,8 +169,9 @@ def run_metrics(ulg, gear):
             ball_w = tr.ball(t_c)
             err = tool_w - ball_w
             a["ee_err_xy"], a["ee_err_z"] = float(np.hypot(*err[:2])), float(err[2])
-            a["base_motion"] = float(np.linalg.norm((task_to_world(target_task, R1, p1) -
-                                                     task_to_world(target_task, R0, p0))[:2]))
+            shift = (task_to_world(target_task, R1, p1) - task_to_world(target_task, R0, p0))[:2]
+            a["base_motion"] = float(np.linalg.norm(shift))
+            a["ee_err_vec"], a["base_motion_vec"] = err[:2].tolist(), shift.tolist()
             a["track_err"] = float(np.linalg.norm((tool_task - target_task)[:2]))
             zb = tr.p_b[(tr.t_b >= t_c) & (tr.t_b <= t_end), 2]
             a["hit"] = bool(len(zb) and zb.max() - ball_w[2] >= LIFT)
@@ -169,6 +184,10 @@ def run_metrics(ulg, gear):
         a["drift_max"] = float(np.hypot(*(xy - xy[0]).T).max())
         a["drift_rms"] = float(np.sqrt(np.mean(np.sum((xy - xy.mean(0)) ** 2, axis=1))))
         a["clearance"] = min(gear(tr.joints(t))[0] for t in np.arange(t_plan, t_end, 0.2))
+        if contacts is not None:  # arm contact sensors (bags from round 3 on)
+            eps = [e for e in contacts if t_plan <= e["start"] <= t_end]
+            a["contacts"] = {k: round(sum(e["duration"] for e in eps if e["kind"] == k), 3)
+                             for k in sorted({e["kind"] for e in eps})}
         run["attempts"].append(a)
     t_over, t_done = ev_time(ev, "over_table"), ev_time(ev, "pick_done") or max(e["t"] for e in ev)
     if t_over is not None:  # relay gate over the table
@@ -198,7 +217,9 @@ def tables(runs):
     def row(label, cells):
         lines.append(f"| {label} | " + " | ".join(cells) + " |")
     row("runs: ball back home (≤ 2 cm) at the end", [f"{sum(r['success'] for r in by[g])}/{len(by[g])}" for g in GROUPS])
-    row("landed on the stand", [f"{sum(r['landed'] for r in by[g])}/{len(by[g])}" for g in GROUPS])
+    row("landed on the stand (truth: back within 5 cm, never flipped)",
+        [f"{sum(r['landed'] for r in by[g])}/{len(by[g])}" for g in GROUPS])
+    row("flipped (tilt > 60 deg)", [f"{sum(r['flipped'] for r in by[g])}/{len(by[g])}" for g in GROUPS])
     row("attempts / run", [fmt([len(r["attempts"]) for r in by[g]], 1) for g in GROUPS])
     row("grasp hit (ball carried), all attempts", [f"{sum(a['hit'] for a in alla[g])}/{len(alla[g])}" for g in GROUPS])
     row("first attempt: hit", [f"{sum(a['hit'] for a in first[g])}/{len(first[g])}" for g in GROUPS])
@@ -242,17 +263,22 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("ulogs", nargs="+")
     ap.add_argument("--plot", default="results/phase6b_pick.png")
+    ap.add_argument("--json", help="per run / attempt metrics (m) to this file")
     a = ap.parse_args()
     from gear_clearance import GearClearance
     gear = GearClearance()
     runs = [run_metrics(f, gear) for f in sorted(a.ulogs)]
     for r in runs:
         print(r["name"], "success" if r["success"] else "FAIL", f"final {100 * r['ball_final_home_err']:.1f} cm",
+              f"landed {r['landed']} (reported {r['landed_reported']}), flipped {r['flipped']} at {r['t_flip']}",
               r["pick_error"][:80])
         for a_ in r["attempts"]:
             print("   ", {k: (round(v * 100, 1) if isinstance(v, float) and k not in ("t_plan", "t_close") else v)
                           for k, v in a_.items()})
     print(tables(runs))
+    if a.json:
+        import json
+        Path(a.json).write_text(json.dumps(runs, indent=1, default=float))
     plot(runs, a.plot)
     print("plot:", a.plot)
 
