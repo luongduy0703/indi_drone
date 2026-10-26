@@ -17,11 +17,22 @@ ros2 launch aerial_manip_sim sim.launch.py mode:=script rate_mode:=1        # PX
 ros2 run aerial_manip_sim mission script --scenario reach_slow               # second shell: takeoff, scenario, land
 ros2 launch aerial_manip_sim sim.launch.py mode:=pipeline                   # pick-and-place world + arm project
 ros2 run aerial_manip_sim mission pick
+# task:=original runs the arm project's task_manager instead of the copy with the landing gear check
+# tests in the sim: mission dropout (offboard loss), mission homing_fail (mode:=script), mission refuse --indi
 ```
 
 Topics: `/manip/setpoint` (px4_msgs/TrajectorySetpoint, local NED: the planner input), `/manip/state`,
 `/manip/stand`, `/manip/arm_unlocked`, `/arm/home_error`, `/arm/com`, `/arm/events`; services
 `/offboard_bridge/{takeoff,land,land_here,hold,disarm,set_indi}`, `/arm_motion/{run,stop}`.
+`/x500_arm/arm_contacts` (ros_gz_interfaces/Contacts): contact sensors of every arm collision, in the bag.
+
+`aerial_manip_sim/assarm_task/`: copy of the arm project's task_manager / planner / kinematics (the original stays
+untouched); the planner keeps every move 10 mm away from the drone boxes of `config/x500_obstacles.yaml`
+(measure the real frame and replace them before flying).
+
+Landing: the stand sequence waits for the arm at home; if it is not home within 10 s (`landing.arm_home_timeout`)
+the bridge reports `HOMING_FAILED` and hovers in place without descending, until `~/land` (home the arm again) or
+`~/hold`. If PX4 leaves offboard (failsafe), the bridge logs it; `~/hold` switches back to offboard.
 
 ## Safety: settings that are for SITL only
 
@@ -30,8 +41,14 @@ Topics: `/manip/setpoint` (px4_msgs/TrajectorySetpoint, local NED: the planner i
   arm without a GCS connection (`NAV_DLL_ACT` > 0) and the SITL has no QGroundControl.
   **Never enable it on the real drone**: PX4 would always see a GCS, so the GCS-loss failsafe could never trigger.
   On the drone, QGroundControl is the GCS.
+- **`offboard_bridge` parameter `sim_test_services`** (default `false`; `sim.launch.py` sets it `true`):
+  `~/test_drop_setpoints` stops the offboard stream for `test_drop_time` s (failsafe test). Not on the drone.
+- PX4 airframe `4022_gz_x500_arm` sets `COM_OBL_RC_ACT` 5 (offboard loss -> Hold). The default (Position mode)
+  cannot run without RC and falls through to the RC-loss action (`NAV_RCL_ACT` 2, Return), which landed the drone
+  with the arm out in round 2. **Set `COM_OBL_RC_ACT` on the real drone too** (check it with the RC setup).
 - Takeoff is refused unless PX4 runs the rate controller asked through `~/set_indi` (`indi_status.mode`, not only
-  the `MC_RATE_MODE` parameter) and INDI has no latched fault.
+  the `MC_RATE_MODE` parameter) and INDI has no latched fault, or if `indi_status` is older than 0.5 s (PX4 stops
+  publishing it when the INDI rotor geometry is invalid, and then runs PID).
 
 ## px4_msgs: keeping the messages in sync with PX4
 
