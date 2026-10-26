@@ -24,3 +24,5 @@ logs/a_old/
 logs/bags/
 logs/**/bags/
 logs/**/*.launch.log
+logs/**/*.db3
+logs/**/metadata.yaml
