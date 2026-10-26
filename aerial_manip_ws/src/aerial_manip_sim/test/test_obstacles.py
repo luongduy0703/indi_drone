@@ -33,3 +33,21 @@ def test_task_frame_gives_the_same_distance():
 def test_grasp_pose_of_round_2_hits_the_gear():
     assert DroneObstacles(URDF.read_text(), CFG)(
         {"Revolute_Joint_1": -1.3, "Revolute_Joint_2": 1.2, "Revolute_Joint_3": -1.3})[0] == 0.0
+
+
+def test_table_clearance_excludes_the_fingers():
+    from aerial_manip_sim.obstacles import FINGERS, ArmTableClearance
+    urdf = URDF.read_text()
+    world = ArmModel(urdf).with_world_root(urdf, [0.0, 0.0, -0.17])
+    q = {"Revolute_Joint_1": 0.0, "Revolute_Joint_2": 0.0, "Revolute_Joint_3": -1.2}
+    z, link = ArmTableClearance(world)(q)
+    z_all, _ = ArmTableClearance(world, exclude=())(q)
+    assert link not in FINGERS and z_all <= z
+
+
+def test_planner_refuses_a_move_that_brings_a_link_to_the_table():
+    from aerial_manip_sim.assarm_task.planner import PlanError, PlanParams, _check_links
+    p = PlanParams(table_links=lambda arm, grip: (0.01 if arm[1] > 0.5 else 0.10, "Servo5_1"), link_clearance=0.02)
+    _check_links(p, "ok", [0, 0, -1.2, 0], [0, 0.4, -1.2, 0], 0.0)
+    with pytest.raises(PlanError, match="Servo5_1"):
+        _check_links(p, "down", [0, 0, -1.2, 0], [0, 1.0, -1.2, 0], 0.0)

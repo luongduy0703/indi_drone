@@ -6,6 +6,11 @@ Perception is ignored while the arm is moving (the gripper hides or carries the 
 Drone copy (aerial_manip_sim): drone_obstacles (path of config/x500_obstacles.yaml, "" = off) and
 task_base_offset (arm base in this node's "world" frame, arm_motion TASK_BASE_OFFSET): the planner keeps every move
 clear of the landing gear / body (planner.PlanParams.obstacle).
+Round 4: table_link_clearance (m, 0 = off): every arm link stays this far above the table along the transits, outside
+the grasp phase (planner.PlanParams.table_links), sized from the drone's height error. sim_table_contact_stop (SIM ONLY, the
+MG996R servos have no force / current feedback): Gazebo contacts of the arm with the table (/x500_arm/arm_contacts)
+outside the grasp phase (a finger during the steps of GRASP_STEPS) stop the arm (goal cancelled), fold the elbow and
+go to rest; the attempt counts as failed.
 """
 import threading
 from collections import deque
@@ -26,7 +31,10 @@ from trajectory_msgs.msg import JointTrajectory, JointTrajectoryPoint
 
 from aerial_manip_sim.assarm_task.kinematics import ARM_JOINTS, GRIPPER_JOINT, ArmModel
 from aerial_manip_sim.assarm_task.planner import PlanError, PlanParams, plan_pick_and_place
-from aerial_manip_sim.obstacles import DroneObstacles
+from aerial_manip_sim.obstacles import FINGERS, ArmTableClearance, DroneObstacles
+
+# steps in which the fingers may touch the table (sim_table_contact_stop)
+GRASP_STEPS = ('down to object', 'close gripper', 'lift object', 'down to home point', 'release', 'back off')
 
 
 class TaskManager(Node):
@@ -48,6 +56,8 @@ class TaskManager(Node):
         self.declare_parameter('joint_speed', 0.8)
         self.declare_parameter('drone_obstacles', '')             # drone copy: config/x500_obstacles.yaml
         self.declare_parameter('task_base_offset', [0.0, 0.0, -0.17])
+        self.declare_parameter('table_link_clearance', 0.0)       # drone copy: m, 0 = off
+        self.declare_parameter('sim_table_contact_stop', False)   # drone copy, SIM ONLY (Gazebo contacts)
 
         p = lambda name: self.get_parameter(name).value
         self.home = np.array(list(p('home_xy')))
@@ -65,6 +75,11 @@ class TaskManager(Node):
                                       joint_speed=float(p('joint_speed')))
         self.obstacles_cfg = yaml.safe_load(open(p('drone_obstacles'))) if p('drone_obstacles') else None
         self.task_base_offset = list(p('task_base_offset'))
+        self.link_clearance = float(p('table_link_clearance'))
+        self.step_label = ''           # step being executed (sim_table_contact_stop)
+        self.goal_handle = None
+        self.contact_stop = None       # reason, set by on_contacts
+        self.joints = {}
 
         self.model = None
         self.state = 'STARTING'
@@ -89,6 +104,14 @@ class TaskManager(Node):
                                  callback_group=logic)
         self.create_subscription(PointStamped, 'object/position', self.on_object, 10, callback_group=logic)
         self.create_timer(0.1, self.tick, callback_group=logic)
+        if p('sim_table_contact_stop'):
+            from ros_gz_interfaces.msg import Contacts
+            from sensor_msgs.msg import JointState
+            self.create_subscription(Contacts, '/x500_arm/arm_contacts', self.on_contacts, 50, callback_group=actions)
+            self.create_subscription(JointState, '/joint_states',
+                                     lambda m: self.joints.update(zip(m.name, m.position)), 10,
+                                     callback_group=actions)
+            self.get_logger().warn('sim_table_contact_stop: Gazebo table contacts stop the arm (SIM ONLY)')
 
     # ------------------------------------------------------------------ inputs
     def now(self):
@@ -104,6 +127,32 @@ class TaskManager(Node):
                 self.plan_params.obstacle_clearance = obs.min_clearance
                 self.get_logger().info(f'drone obstacles: {[b[0] for b in obs.boxes]}, '
                                        f'clearance {obs.min_clearance * 1000:.0f} mm')
+            if self.link_clearance > 0:
+                table = ArmTableClearance(msg.data)
+                self.plan_params.table_links = \
+                    lambda arm, grip: table({**dict(zip(ARM_JOINTS, arm)), GRIPPER_JOINT: grip})
+                self.plan_params.link_clearance = self.link_clearance
+                self.get_logger().info(f'arm links (fingers excepted) >= {self.link_clearance * 1000:.0f} mm above '
+                                       'the table along every move')
+
+    def on_contacts(self, msg):
+        """sim only: an arm-table contact outside the grasp phase stops the arm"""
+        if self.state not in ('RETURNING', 'MOVING_TO_REST') or self.contact_stop is not None:
+            return
+        for c in msg.contacts:
+            names = (c.collision1.name, c.collision2.name)
+            table = [n for n in names if '::' in n and n.split('::')[0] == 'table']
+            arm = [n for n in names if 'x500_arm' in n]
+            if not table or not arm:
+                continue
+            link = arm[0].split('::')[1]
+            if link in FINGERS and self.step_label in GRASP_STEPS:
+                continue
+            self.contact_stop = f'{link} touched the table during "{self.step_label}"'
+            self.get_logger().error(f'table contact: {self.contact_stop}: stopping the arm')
+            if self.goal_handle is not None:
+                self.goal_handle.cancel_goal_async()
+            return
 
     def on_object(self, msg):
         with self.lock:
@@ -193,18 +242,35 @@ class TaskManager(Node):
         self.worker.start()
 
     def go_to_rest(self):
+        self.step_label = 'rest'
         ok = self.send('gripper', [self.plan_params.gripper_open], 1.0) and \
             self.send('arm', self.plan_params.rest, 3.0)
         self.finish(ok, 'at rest')
 
     def execute(self, steps):
         ok = True
+        self.contact_stop = None
         for step in steps:
+            self.step_label = step.label
             self.get_logger().info(f'  {step.label}')
             if not self.send(step.group, step.positions, step.duration, step.via):
                 ok = False
                 break
-        self.finish(ok, 'object put back on the home point' if ok else 'motion failed')
+        note = 'object put back on the home point' if ok else 'motion failed'
+        if self.contact_stop is not None:
+            note = f'stopped, {self.contact_stop}'
+            self.retract()
+        self.finish(ok, note)
+
+    def retract(self):
+        """after a table contact (sim only): fold the elbow where the arm stands (the wrist goes up), then rest"""
+        q = [self.joints.get(j) for j in ARM_JOINTS]
+        if None not in q:
+            self.step_label = 'retract (fold elbow)'
+            self.send('arm', [q[0], q[1], self.plan_params.fold_j3, q[3]], 1.5)
+        self.step_label = 'rest'
+        self.send('arm', self.plan_params.rest, 3.0)
+        self.contact_stop = None
 
     def finish(self, ok, note):
         with self.lock:
@@ -240,6 +306,7 @@ class TaskManager(Node):
 
         def on_goal(future):
             handle = future.result()
+            self.goal_handle = handle
             if not handle.accepted:
                 result['code'] = 'rejected'
                 done.set()

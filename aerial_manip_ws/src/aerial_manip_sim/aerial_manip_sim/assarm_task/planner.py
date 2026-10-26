@@ -3,6 +3,13 @@
 Drone copy (aerial_manip_sim): every move is also checked against the drone (landing gear, body) when
 PlanParams.obstacle is set: a callable (arm angles, gripper) -> (distance m, arm link, drone part), see
 aerial_manip_sim.obstacles; the plan fails if any sample comes closer than obstacle_clearance.
+Round 4: when PlanParams.table_links is set (callable (arm angles, gripper) -> (height of the lowest sample of every
+arm link but the fingers above the table, link), obstacles.ArmTableClearance), every move outside the grasp phase
+(the transits: above object, above home point, rest) must keep those links link_clearance above the table, and the
+fingers as well: the drone's height error (wrist / gear contacts flipped the drone in round 3). The grasp phase (the
+vertical moves and the gripper actions, task_manager GRASP_STEPS) keeps the original finger check (min_clearance):
+there the wrist has to come within a few cm of the table to reach the object, and with the drone low the fingers
+touch first (task_manager allows finger contacts during these steps only).
 """
 from dataclasses import dataclass, field
 
@@ -43,6 +50,8 @@ class PlanParams:
     gripper_time: float = 1.0
     obstacle: object = None           # drone copy: callable (arm, gripper) -> (distance, arm link, drone part)
     obstacle_clearance: float = 0.01  # m between the arm and the drone along every move
+    table_links: object = None        # drone copy: callable (arm, gripper) -> (lowest non-finger height, link)
+    link_clearance: float = 0.0       # m, every link above the table along the transits (height error)
 
 
 @dataclass
@@ -104,6 +113,19 @@ def _check_obstacle(p, label, arm0, arm1, grip0, grip1=None, samples=12):
             raise PlanError(f'"{label}" would bring {link} {d * 1000:.1f} mm from the drone ({part})')
 
 
+def _check_links(p, label, arm0, arm1, grip0, grip1=None, samples=12):
+    """drone copy: raise PlanError if the move arm0 -> arm1 brings a non-finger link closer than link_clearance
+    to the table"""
+    if p.table_links is None:
+        return
+    grip1 = grip0 if grip1 is None else grip1
+    for s in np.linspace(0, 1, samples if not np.allclose(arm0, arm1) else 2):
+        z, link = p.table_links([a + (b - a) * s for a, b in zip(arm0, arm1)], grip0 + (grip1 - grip0) * s)
+        if z < p.link_clearance:
+            raise PlanError(f'"{label}" would bring {link} {z * 1000:.1f} mm from the table '
+                            f'(needs {p.link_clearance * 1000:.0f} mm)')
+
+
 def plan_pick_and_place(model, obj, home, params=PlanParams()):
     """Steps that pick the object centred at obj (x, y, z) and put it down centred at home (x, y, z)."""
     obj, home = np.asarray(obj, dtype=float), np.asarray(home, dtype=float)
@@ -158,6 +180,7 @@ def plan_pick_and_place(model, obj, home, params=PlanParams()):
             if clearance < p.min_clearance:
                 raise PlanError(f'"{label}" would bring a finger {clearance * 1000:.1f} mm from the table')
             _check_obstacle(p, label, arm, target, grip)
+            _check_links(p, label, arm, target, grip)
             waypoints = [target]
         for i, wp in enumerate(waypoints):
             name = label if i == len(waypoints) - 1 else f'{label} (fold elbow)'
@@ -203,17 +226,18 @@ def _transit(model, start, goal, grip, p, label, avoid):
         try:
             for a, b in zip(path, path[1:]):
                 _check_obstacle(p, label, a, b, grip)
+                _check_links(p, label, a, b, grip)
         except PlanError as e:
             return e
         return None
 
-    ok, _, _ = clear([start, goal], p.transit_clearance)
+    ok, _, _ = clear([start, goal], max(p.transit_clearance, p.link_clearance))
     if ok and drone_clear([start, goal]) is None:
         return [goal]
     folded_start = [start[0], start[1], p.fold_j3, start[3]]
     folded_goal = [goal[0], goal[1], p.fold_j3, goal[3]]
     path = [start, folded_start, folded_goal, goal]
-    ok, table, obstacle = clear(path, p.min_clearance)
+    ok, table, obstacle = clear(path, max(p.min_clearance, p.link_clearance))
     if not ok:
         raise PlanError(f'"{label}": no safe path (finger {table * 1000:.1f} mm from the table, '
                         f'{(obstacle - p.object_radius) * 1000:.1f} mm from the object)')
