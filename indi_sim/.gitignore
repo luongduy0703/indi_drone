@@ -19,3 +19,6 @@ gz/models/x500_arm/
 # flight runner state, old Part A logs
 logs/*.pgid
 logs/a_old/
+
+# rosbags of the Part B stack (aerial_manip_ws sim.launch.py), ~20 MB each
+logs/bags/
