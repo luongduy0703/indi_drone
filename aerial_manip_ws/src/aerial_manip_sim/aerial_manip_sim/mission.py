@@ -214,7 +214,7 @@ def main():
     ap.add_argument("--hover", type=float, default=10.0, help="s of hover (cycle)")
     ap.add_argument("--scenario", default="reach_slow")
     ap.add_argument("--ball", type=float, nargs=2, default=[0.10, -0.05], help="table frame x y")
-    ap.add_argument("--pick-timeout", type=float, default=120.0)
+    ap.add_argument("--pick-timeout", type=float, default=240.0, help="s for all attempts (wall clock)")
     ap.add_argument("--out", help="write the JSON summary here")
     args = ap.parse_args(sys.argv[1:] if len(sys.argv) > 1 else None)
     rclpy.init()
@@ -241,16 +241,32 @@ def main():
             m.fly_to(n, e, d)
             hold = m.fly_to(*m.world_to_ned(hx, hy, hh), speed=0.1, settle=5.0)
             m.event("over_table")
-            m.wait(lambda: m.task_state.startswith("IDLE"), 90, "task_manager IDLE (object at home)", every=hold)
             T = info["table_pose"]
-            bx, by = args.ball
-            c, s = math.cos(T[3]), math.sin(T[3])
-            ok_set = gz_set_pose(info["world"], "ball", T[0] + c * bx - s * by, T[1] + s * bx + c * by, T[2] + 0.0234)
-            m.event("ball_moved", table_xy=[bx, by], ok=ok_set)
-            m.log(f"ball moved to table ({bx:+.2f}, {by:+.2f}): {ok_set}")
-            m.wait(lambda: m.task_state.startswith("RETURNING"), 30, "task_manager RETURNING", every=hold)
-            m.wait(lambda: not m.task_state.startswith("RETURNING"), args.pick_timeout, "the return", every=hold)
-            m.spin_for(5.0, every=hold)
+            try:  # a failed pick is a result: still fly back and land
+                # plain "IDLE" = object seen at home (the relay runs only at the working position)
+                m.wait(lambda: m.task_state == "IDLE", 90, "task_manager IDLE (object seen at home)", every=hold)
+                bx, by = args.ball
+                c, s = math.cos(T[3]), math.sin(T[3])
+                ok_set = gz_set_pose(info["world"], "ball", T[0] + c * bx - s * by, T[1] + s * bx + c * by,
+                                     T[2] + 0.0234)
+                m.event("ball_moved", table_xy=[bx, by], ok=ok_set)
+                m.log(f"ball moved to table ({bx:+.2f}, {by:+.2f}): {ok_set}")
+                m.wait(lambda: m.task_state.startswith("RETURNING"), 60, "task_manager RETURNING", every=hold)
+                # done = task_manager quiet (IDLE / GAVE_UP) for 8 s: a missed grasp brings it back to SETTLING ->
+                # RETURNING for another attempt (max_attempts 3), cooldown 2 s + settle 1.5 s in between
+                quiet = [None]
+
+                def done():
+                    if m.task_state.split(":")[0] in ("IDLE", "GAVE_UP"):
+                        quiet[0] = quiet[0] if quiet[0] is not None else m.now()
+                        return m.now() - quiet[0] >= 8.0
+                    quiet[0] = None
+                    return False
+                m.wait(done, args.pick_timeout, "task_manager done (IDLE / GAVE_UP for 8 s)", every=hold)
+                m.event("pick_done", task_state=m.task_state)
+            except TimeoutError as e:
+                m.log(f"pick failed: {e}")
+                summary["pick_error"] = str(e)
             summary["task_result"] = m.task_state
             ball = gz_get_xyz("ball")  # true pose, compared with task.yaml home_xy offline
             summary["ball_final_table_xy"] = list(world_to_table(T, ball[0], ball[1])) if ball else None
