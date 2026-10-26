@@ -7,7 +7,7 @@ package_name = "aerial_manip_sim"
 setup(
     name=package_name,
     version="0.1.0",
-    packages=[package_name],
+    packages=[package_name, package_name + ".assarm_task"],
     data_files=[
         ("share/ament_index/resource_index/packages", ["resource/" + package_name]),
         ("share/" + package_name, ["package.xml"]),
@@ -27,6 +27,7 @@ setup(
             "arm_motion = aerial_manip_sim.arm_motion:main",
             "stand_publisher = aerial_manip_sim.stand_publisher:main",
             "mission = aerial_manip_sim.mission:main",
+            "drone_task_manager = aerial_manip_sim.assarm_task.task_manager:main",
         ],
     },
 )
