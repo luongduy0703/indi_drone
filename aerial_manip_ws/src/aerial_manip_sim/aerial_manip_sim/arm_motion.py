@@ -22,6 +22,12 @@ mode "pipeline" (2): the original pick-and-place pipeline (assarm_perception + a
       (pose_source: "estimate" = /fmu/out/vehicle_odometry, "groundtruth" = Gazebo pose), on
       /task/object_position (remapped for task_manager). task_manager only uses x, y; z is its object_height
       parameter, and home_xy stays fixed: both errors are left in on purpose (Phase 6 C(c) measures them)
+    - relays only while the drone is at its working position: horizontal error of the estimate to the PX4
+      position setpoint < work_tolerance continuously for >= work_time (Phase 6 B decision C; the estimate, also
+      with pose_source groundtruth, because that is what the drone knows). /arm/at_work (Bool) + events.
+      task_manager sees the gate closing as "object not visible" (IDLE) and ignores the object while it moves.
+    - ground truth for the analysis: /truth/drone_pose and /truth/ball_pose (PoseStamped, world ENU, model
+      origins, <= 100 Hz) from the Gazebo pose/info
     - stops relaying when the arm is locked, waits until task_manager is not moving, then sends the arm home
 """
 
@@ -35,7 +41,8 @@ import rclpy
 import yaml
 from control_msgs.action import FollowJointTrajectory
 from geometry_msgs.msg import PointStamped
-from px4_msgs.msg import VehicleOdometry
+from geometry_msgs.msg import PoseStamped
+from px4_msgs.msg import TrajectorySetpoint, VehicleLocalPosition, VehicleOdometry
 from rclpy.action import ActionClient
 from rclpy.callback_groups import ReentrantCallbackGroup
 from rclpy.node import Node
@@ -55,6 +62,9 @@ LATCHED = QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL)
 R_ENU_NED = np.array([[0, 1, 0], [1, 0, 0], [0, 0, -1]], float)
 R_FRD_FLU = np.diag([1.0, -1.0, -1.0])
 MOVING = ("RETURNING", "MOVING_TO_REST")
+ARM_MOUNT = [-0.010795, 0.0, -0.5955, 1.570796]  # arm_base_link in x500 base_link: x y z yaw
+BASE_LINK_Z = 0.24                                # x500 base_link above the model origin (PX4 body point)
+TASK_BASE_OFFSET = [0.0, 0.0, -0.17]              # arm base in the task world frame (assarm.urdf.xacro)
 
 
 def quat_matrix(w, x, y, z):
@@ -78,14 +88,17 @@ class ArmMotion(Node):
         p("x500_arm_config", os.path.expanduser("~/INDI_drone/indi_sim/config/x500_arm.yaml"))
         p("home_tolerance", 0.03)                   # rad
         p("home_time", 2.0)                         # s for the move home
-        p("arm_mount", [-0.010795, 0.0, -0.5955, 1.570796])  # arm_base_link in x500 base_link: x y z yaw
-        p("base_link_z", 0.24)                      # x500 base_link above the model origin (PX4 body point)
+        p("arm_mount", ARM_MOUNT)
+        p("base_link_z", BASE_LINK_Z)
         p("spawn_enu", [0.0, 0.0, 0.0])             # world ENU of the PX4 local origin
         p("pose_source", "estimate")                # estimate | groundtruth
         p("gz_world", "indi_pick_place")
         p("gz_model", "x500_arm_0")
         p("table_pose", [0.0, 0.0, 0.0, 0.0])       # world ENU x y z yaw of the perception / task "world" frame
-        p("task_base_offset", [0.0, 0.0, -0.17])    # arm base in the task world frame (assarm.urdf.xacro)
+        p("task_base_offset", TASK_BASE_OFFSET)
+        p("work_tolerance", 0.03)                   # m, horizontal estimate - setpoint error for the relay gate
+        p("work_time", 1.0)                         # s the error must stay below work_tolerance
+        p("truth_object", "ball")                   # Gazebo model published on /truth/ball_pose
         g = lambda n: self.get_parameter(n).value  # noqa: E731
         self.mode = g("mode")
         self.home_tol, self.home_time = g("home_tolerance"), g("home_time")
@@ -102,6 +115,11 @@ class ArmMotion(Node):
         self.T_table = (rot_axis([0, 0, 1], tp[3]), np.array(tp[:3], float))
         self.task_offset = np.array(g("task_base_offset"), float)
         self.pose_source = g("pose_source")
+        self.work_tol, self.work_time = g("work_tolerance"), g("work_time")
+        self.truth_object = g("truth_object")
+        self.lpos = self.px4_sp = None
+        self.at_work, self.work_since = False, None
+        self._t_truth = -1.0
 
         self.q = {}
         self.model = None
@@ -138,8 +156,15 @@ class ArmMotion(Node):
             sub(PointStamped, "/object/position", self.on_object, 10)
             if self.pose_source == "estimate":
                 sub(VehicleOdometry, px4_topic(VehicleOdometry, "/fmu/out/vehicle_odometry"), self.on_odometry, PX4_QOS)
-            else:
-                self._gz_pose_subscribe(g("gz_world"), g("gz_model"))
+            sub(VehicleLocalPosition, px4_topic(VehicleLocalPosition, "/fmu/out/vehicle_local_position"),
+                lambda m: setattr(self, "lpos", m), PX4_QOS)
+            sub(TrajectorySetpoint, px4_topic(TrajectorySetpoint, "/fmu/in/trajectory_setpoint"),
+                lambda m: setattr(self, "px4_sp", m), PX4_QOS)
+            self.pub_at_work = self.create_publisher(Bool, "/arm/at_work", LATCHED)
+            self.pub_at_work.publish(Bool(data=False))
+            self.pub_truth_drone = self.create_publisher(PoseStamped, "/truth/drone_pose", 10)
+            self.pub_truth_obj = self.create_publisher(PoseStamped, "/truth/ball_pose", 10)
+            self._gz_pose_subscribe(g("gz_world"), g("gz_model"))
         self.create_service(Trigger, "~/run", self.srv_run, callback_group=cb)
         self.create_service(Trigger, "~/stop", self.srv_stop, callback_group=cb)
         self.pub_home.publish(JointState(name=list(self.home), position=list(self.home.values())))
@@ -210,19 +235,56 @@ class ArmMotion(Node):
         self.drone = (R_ENU_NED @ R_ned_frd @ R_FRD_FLU, self.spawn + R_ENU_NED @ p_ned)
 
     def _gz_pose_subscribe(self, world, model):
+        """Gazebo pose/info: the drone pose for pose_source groundtruth, and the ground truth topics"""
         os.environ.setdefault("PROTOCOL_BUFFERS_PYTHON_IMPLEMENTATION", "python")
         from gz.msgs10.pose_v_pb2 import Pose_V
         from gz.transport13 import Node as GzNode
 
+        def to_msg(stamp, ps):
+            out = PoseStamped()
+            out.header.stamp.sec, out.header.stamp.nanosec = stamp.sec, stamp.nsec
+            out.header.frame_id = "world"
+            out.pose.position.x, out.pose.position.y, out.pose.position.z = ps.position.x, ps.position.y, ps.position.z
+            o = ps.orientation
+            out.pose.orientation.w, out.pose.orientation.x, out.pose.orientation.y, out.pose.orientation.z = \
+                o.w, o.x, o.y, o.z
+            return out
+
         def cb(msg):
+            stamp = msg.header.stamp
+            t = stamp.sec + stamp.nsec * 1e-9
+            publish = t - self._t_truth >= 0.01 - 1e-6  # <= 100 Hz
             for ps in msg.pose:
                 if ps.name == model:
                     o, p = ps.orientation, ps.position
-                    self.drone = (quat_matrix(o.w, o.x, o.y, o.z), np.array([p.x, p.y, p.z]))
-                    return
+                    if self.pose_source == "groundtruth":
+                        self.drone = (quat_matrix(o.w, o.x, o.y, o.z), np.array([p.x, p.y, p.z]))
+                    if publish:
+                        self.pub_truth_drone.publish(to_msg(stamp, ps))
+                elif ps.name == self.truth_object and publish:
+                    self.pub_truth_obj.publish(to_msg(stamp, ps))
+            if publish:
+                self._t_truth = t
         self._gz = GzNode()
         if not self._gz.subscribe(Pose_V, f"/world/{world}/pose/info", cb):
             raise RuntimeError(f"cannot subscribe to /world/{world}/pose/info")
+
+    def update_work_gate(self):
+        """C: open once |estimate - setpoint|_xy < work_tolerance continuously for work_time"""
+        sp, pos = self.px4_sp, self.lpos
+        err = math.inf
+        if sp is not None and pos is not None and not math.isnan(sp.position[0]) and not math.isnan(sp.position[1]):
+            err = math.hypot(pos.x - sp.position[0], pos.y - sp.position[1])
+        t = self.now()
+        if err < self.work_tol:
+            self.work_since = self.work_since if self.work_since is not None else t
+        else:
+            self.work_since = None
+        at_work = self.work_since is not None and t - self.work_since >= self.work_time
+        if at_work != self.at_work:
+            self.at_work = at_work
+            self.pub_at_work.publish(Bool(data=at_work))
+            self.event("work_position", at_work=at_work, err=round(err, 4) if math.isfinite(err) else None)
 
     def arm_base_world(self):
         """(R, t) of arm_base_link in the world, from the drone pose"""
@@ -231,7 +293,7 @@ class ArmMotion(Node):
         return R @ self.mount_R, t + R @ p_model
 
     def on_object(self, m):
-        if not (self.unlocked and self.task_desc_sent) or self.drone is None:
+        if not (self.unlocked and self.task_desc_sent and self.at_work) or self.drone is None:
             return
         Rt, tt = self.T_table
         p_world = tt + Rt @ np.array([m.point.x, m.point.y, m.point.z])
@@ -298,6 +360,8 @@ class ArmMotion(Node):
             self.event("scenario_end", name=self.running)
             self.running = None
             self.goals = []
+        if self.mode == "pipeline":
+            self.update_work_gate()
         if self.mode == "pipeline" and self.unlocked and not self.task_desc_sent and self.urdf is not None:
             self.pub_task_desc.publish(String(data=self.model.with_world_root(self.urdf, self.task_offset)))
             self.task_desc_sent = True
