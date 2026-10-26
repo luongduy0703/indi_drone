@@ -45,6 +45,10 @@ def metrics(path, design):
     seq = {e["to"]: e["t"] - t0 for e in ev["sequence"]}
     m = {"offset": ev.get("land_offset_stand", [0, 0])}
     m["realign"] = sum(e["to"] == "REALIGN" for e in ev["sequence"])
+    m["retries"] = ev.get("failed_attempts", 0)
+    m["aborted"] = bool(ev.get("landing_aborted", False))
+    if "ARM_HOMING" in seq and "COMMIT" in seq:
+        m["approach_s"] = seq["COMMIT"] - seq["ARM_HOMING"]
     m["landed"] = "LANDED" in seq
     z = d["pos_gt"][2]
     z_rest = np.median(z[d["t_gt"] < d["t_gt"][0] + 2.0])
@@ -91,6 +95,8 @@ ROWS = [("td_err", "lateral error at touchdown [cm]", 100, "{:.1f}"),
         ("rate_max_land", "max body rate after COMMIT [deg/s]", 1, "{:.1f}"),
         ("commit_s", "COMMIT -> disarmed [s]", 1, "{:.1f}"),
         ("realign", "REALIGN events", 1, "{:.1f}"),
+        ("retries", "failed alignment attempts (timeout -> climb)", 1, "{:.1f}"),
+        ("approach_s", "landing request -> COMMIT [s]", 1, "{:.1f}"),
         ("contacts_takeoff", "arm contact pairs, takeoff", 1, "{:.0f}"),
         ("contacts_landing", "arm contact pairs, landing", 1, "{:.0f}"),
         ("delta_limited", "INDI delta_limited samples", 1, "{:.0f}"),
@@ -153,14 +159,14 @@ def main():
         m["group"], m["name"] = group_of(p), Path(p).stem
         runs.append(m)
     print("| run | offset [cm] | touchdown x / y [cm] | rest x / y [cm] | yaw [deg] | tilt [deg] | seated | "
-          "realign | arm contacts |")
+          "realign / retries | arm contacts |")
     print("|---|---|---|---|---|---|---|---|---|")
     for r in runs:
         td = f"{100 * r['td_x']:+.1f} / {100 * r['td_y']:+.1f}" if "td_x" in r else "–"
         pairs = "; ".join(f"{a}–{b}" for a, b in r["contact_pairs"]) or "none"
         print(f"| {r['name']} | {100 * r['offset'][0]:+.0f} / {100 * r['offset'][1]:+.0f} | {td} | "
               f"{100 * r['end_x']:+.1f} / {100 * r['end_y']:+.1f} | {r['yaw_end']:+.1f} | {r['tilt_end']:.2f} | "
-              f"{'yes' if r['seated'] else 'NO'} | {r['realign']} | {pairs} |")
+              f"{'ABORTED' if r['aborted'] else 'yes' if r['seated'] else 'NO'} | {r['realign']} / {r['retries']} | {pairs} |")
     groups = sorted({r["group"] for r in runs}, key=lambda g: [r["group"] for r in runs].index(g))
     print()
     print("| metric | " + " | ".join(f"{g} (n={sum(r['group'] == g for r in runs)})" for g in groups) + " |")
@@ -172,6 +178,8 @@ def main():
             cells.append("–" if not len(v) else f.format(v[0]) if len(v) == 1
                          else f"{f.format(v.mean())} ± {f.format(v.std(ddof=1))}")
         print(f"| {label} | " + " | ".join(cells) + " |")
+    print("| landing aborted | " + " | ".join(
+        f"{sum(r['aborted'] for r in runs if r['group'] == g)}" for g in groups) + " |")
     print("| seated on the pads | " + " | ".join(
         f"{sum(r['seated'] for r in runs if r['group'] == g)}/{sum(r['group'] == g for r in runs)}"
         for g in groups) + " |")
