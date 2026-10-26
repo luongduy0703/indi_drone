@@ -1,0 +1,60 @@
+{
+ "what": "cycle",
+ "rate_mode": 1,
+ "landed_on_stand": true,
+ "events": [
+  {
+   "t": 0.052,
+   "event": "home",
+   "reason": "lock"
+  },
+  {
+   "t": 5.052,
+   "event": "home",
+   "reason": "retry"
+  },
+  {
+   "t": 13.852,
+   "event": "service",
+   "name": "/offboard_bridge/set_indi",
+   "ok": true
+  },
+  {
+   "t": 14.228,
+   "event": "rate_mode",
+   "value": 1
+  },
+  {
+   "t": 14.228,
+   "event": "service",
+   "name": "/offboard_bridge/takeoff",
+   "ok": true
+  },
+  {
+   "t": 19.3,
+   "event": "unlocked"
+  },
+  {
+   "t": 24.252,
+   "event": "airborne"
+  },
+  {
+   "t": 28.828,
+   "event": "hover_settled"
+  },
+  {
+   "t": 38.828,
+   "event": "service",
+   "name": "/offboard_bridge/land",
+   "ok": true
+  },
+  {
+   "t": 38.856,
+   "event": "locked"
+  },
+  {
+   "t": 61.9,
+   "event": "landed"
+  }
+ ]
+}
