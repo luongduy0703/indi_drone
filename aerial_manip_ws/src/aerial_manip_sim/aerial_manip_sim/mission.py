@@ -5,12 +5,17 @@
     ros2 run aerial_manip_sim mission pick   [--ball X Y]          fly to the table, move the ball off the home point
                                                                    (Gazebo set_pose), wait for task_manager to put it
                                                                    back, fly back, land on the stand
+    ros2 run aerial_manip_sim mission hover_table [--hover 30]     (mode:=pipeline) fly to the pick position over the
+                                                                   table, hover with the arm at rest, fly back, land
     ros2 run aerial_manip_sim mission dropout                       hover, offboard stream stopped 2 s (failsafe test,
                                                                    sim_test_services), ~/hold if PX4 stays out of
                                                                    offboard, land
     ros2 run aerial_manip_sim mission homing_fail                   (mode:=script) arm out, arm_motion killed, land
                                                                    request: the bridge must hover (HOMING_FAILED);
                                                                    ends with the drone hovering (stop the sim)
+    ros2 run aerial_manip_sim mission flip [--motor 1]              hover, one motor failed in Gazebo (MotorFailureSystem):
+                                                                   the drone flips, PX4's failure detector must
+                                                                   terminate (motors off); ends on the floor
     ros2 run aerial_manip_sim mission refuse --indi                 takeoff check test: MC_RATE_MODE reset to 0 behind
                                                                    the bridge (px4-param) and INDI made unavailable
                                                                    (CA_ROTOR_COUNT 0): both takeoffs must be refused;
@@ -28,8 +33,9 @@ import sys
 import time
 
 import rclpy
-from geometry_msgs.msg import PoseStamped
-from px4_msgs.msg import IndiStatus, TrajectorySetpoint, VehicleLocalPosition, VehicleStatus
+from geometry_msgs.msg import PointStamped, PoseStamped
+from px4_msgs.msg import (IndiStatus, TrajectorySetpoint, VehicleAttitude, VehicleLandDetected, VehicleLocalPosition,
+                          VehicleStatus)
 from rcl_interfaces.srv import SetParameters
 from rclpy.node import Node
 from rclpy.parameter import Parameter
@@ -62,9 +68,19 @@ class Mission(Node):
         self.create_subscription(IndiStatus, px4_topic(IndiStatus, "/fmu/out/indi_status"),
                                  self._on_indi, PX4_QOS)
         self.nav_state = None
+        self.armed = False
+        # landing verdict from what the drone itself knows (land detector, attitude, estimate), no ground truth
+        self.tilt, self.max_tilt, self.land_detected = 0.0, 0.0, None
+        self.create_subscription(VehicleAttitude, px4_topic(VehicleAttitude, "/fmu/out/vehicle_attitude"),
+                                 self._on_att, PX4_QOS)
+        self.create_subscription(VehicleLandDetected, px4_topic(VehicleLandDetected, "/fmu/out/vehicle_land_detected"),
+                                 lambda m: setattr(self, "land_detected", m.landed), PX4_QOS)
         self.create_subscription(VehicleStatus, px4_topic(VehicleStatus, "/fmu/out/vehicle_status"), self._on_status,
                                  PX4_QOS)
         self.create_subscription(PoseStamped, "/manip/stand", lambda m: setattr(self, "stand", m), LATCHED)
+        self.origin = None  # PX4 local NED of the takeoff point (offboard_bridge ~/local_origin, set at ~/takeoff)
+        self.create_subscription(PointStamped, "/offboard_bridge/local_origin",
+                                 lambda m: setattr(self, "origin", (m.point.x, m.point.y, m.point.z)), LATCHED)
         self.pub_sp = self.create_publisher(TrajectorySetpoint, "/manip/setpoint", 10)
         self.px4_sp = None  # what the bridge sends to PX4
         self.create_subscription(TrajectorySetpoint, px4_topic(TrajectorySetpoint, "/fmu/in/trajectory_setpoint"),
@@ -78,7 +94,14 @@ class Mission(Node):
     def _on_indi(self, m):
         self.indi, self.t_indi = m, time.time()
 
+    def _on_att(self, m):
+        w, x, y, _ = m.q
+        self.tilt = math.degrees(math.acos(max(-1.0, min(1.0, 1 - 2 * (x * x + y * y)))))
+        if self.armed:
+            self.max_tilt = max(self.max_tilt, self.tilt)
+
     def _on_status(self, m):
+        self.armed = m.arming_state == VehicleStatus.ARMING_STATE_ARMED
         if m.nav_state != self.nav_state:
             self.log(f"PX4 nav_state {m.nav_state} (failsafe {m.failsafe})")
             self.event("nav_state", nav_state=int(m.nav_state), failsafe=bool(m.failsafe))
@@ -179,7 +202,28 @@ class Mission(Node):
                   240, "landing")
         self.event("landed" if self.state.startswith("IDLE") else
                    "arm_homing_failed" if "HOMING_FAILED" in self.state else "landing_aborted")
-        return self.state.startswith("IDLE")
+        if not self.state.startswith("IDLE"):
+            return False
+        self.spin_for(2.0)  # disarm after the touchdown
+        return self.landing_verdict()["on_stand"]
+
+    def landing_verdict(self, flip_deg=60.0, upright_deg=10.0, tol_xy=0.05):
+        """landed on the stand, judged with the drone's own data only: land detector, disarmed, upright now, never
+        tilted beyond flip_deg (FD_FAIL_R / P) while armed, no flight termination, estimate within tol_xy of the
+        stand. A flipped drone can still have an estimate next to the stand (round 3): the attitude decides."""
+        sp = self.stand.pose.position
+        o = self.origin or (0.0, 0.0, 0.0)
+        err = math.hypot(self.pos.x - o[0], self.pos.y - o[1])  # stand centre = takeoff point (spawned on it)
+        terminated = any(e.get("event") == "nav_state" and e.get("nav_state") == VehicleStatus.NAVIGATION_STATE_TERMINATION
+                         for e in self.events)
+        v = {"land_detected": bool(self.land_detected), "disarmed": not self.armed, "tilt_deg": round(self.tilt, 1),
+             "max_tilt_deg": round(self.max_tilt, 1), "terminated": terminated, "est_xy_from_stand": round(err, 4),
+             "flipped": self.max_tilt > flip_deg or self.tilt > flip_deg or terminated}
+        v["on_stand"] = (v["land_detected"] and v["disarmed"] and not v["flipped"] and self.tilt < upright_deg
+                         and err < tol_xy)
+        self.event("landing_verdict", **v)
+        self.log(f"landing verdict (drone data only): {v} (stand pad at {sp.z:.3f} m)")
+        return v
 
     def track_deviation(self, p0):
         """max |estimate - p0| (xy, z) while spinning"""
@@ -210,10 +254,24 @@ class Mission(Node):
         self._hold = send
         return send
 
+    def to_table(self):
+        """fly to the working position over the table (mode pipeline world), hold there; -> (world info, hold)"""
+        info = json.load(open(f"{__import__('os').path.expanduser('~')}/INDI_drone/indi_sim/gz/worlds/"
+                              "indi_pick_place.json"))
+        hx, hy, hh = info["hover"]
+        n, e, d = self.world_to_ned(hx, hy, hh + 0.1)  # approach 0.1 m higher (arm over the table edge)
+        self.log(f"to the table: NED ({n:+.2f}, {e:+.2f}, {d:+.2f})")
+        self.fly_to(n, e, d)
+        hold = self.fly_to(*self.world_to_ned(hx, hy, hh), speed=0.1, settle=5.0)
+        self.event("over_table")
+        return info, hold
+
     def world_to_ned(self, x, y, h):
-        """world ENU point, height above the floor -> local NED (origin = spawn point on the stand)"""
+        """world ENU point, height above the floor -> PX4 local NED (the spawn point on the stand is the takeoff
+        point, at offboard_bridge's local origin)"""
         sp = self.stand.pose.position
-        return y - sp.y, x - sp.x, -(h - sp.z)
+        o = self.origin or (0.0, 0.0, 0.0)
+        return o[0] + y - sp.y, o[1] + x - sp.x, o[2] - (h - sp.z)
 
 
 def px4_param(name, value):
@@ -247,14 +305,17 @@ def world_to_table(T, x, y):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("what", choices=["cycle", "script", "pick", "dropout", "homing_fail", "refuse"])
+    ap.add_argument("what", choices=["cycle", "script", "pick", "hover_table", "dropout", "homing_fail", "refuse",
+                                     "flip"])
     g = ap.add_mutually_exclusive_group()
     g.add_argument("--indi", action="store_const", const=1, dest="rate_mode")
     g.add_argument("--pid", action="store_const", const=0, dest="rate_mode")
-    ap.add_argument("--hover", type=float, default=10.0, help="s of hover (cycle)")
+    ap.add_argument("--hover", type=float, default=10.0, help="s of hover (cycle, hover_table)")
     ap.add_argument("--scenario", default="reach_slow")
     ap.add_argument("--ball", type=float, nargs=2, default=[0.10, -0.05], help="table frame x y")
     ap.add_argument("--pick-timeout", type=float, default=240.0, help="s for all attempts (wall clock)")
+    ap.add_argument("--motor", type=int, default=1, help="flip: motor failed in Gazebo (1-4)")
+    ap.add_argument("--gz-model", default="x500_arm_0", help="flip: Gazebo model name")
     ap.add_argument("--out", help="write the JSON summary here")
     args = ap.parse_args(sys.argv[1:] if len(sys.argv) > 1 else None)
     rclpy.init()
@@ -281,8 +342,9 @@ def main():
             expect_refusal("MC_RATE_MODE 0, INDI asked", lambda: m.indi.mode_requested == 0)
             px4_param("MC_RATE_MODE", 1)
             m.wait(lambda: m.indi.mode_requested == 1 and m.indi.mode == 1, 20, "INDI again")
-            px4_param("CA_ROTOR_COUNT", 0)  # INDI geometry invalid -> PX4 runs PID and stops publishing indi_status
-            expect_refusal("INDI unavailable (CA_ROTOR_COUNT 0)", lambda: time.time() - m.t_indi > 1.0)
+            px4_param("CA_ROTOR_COUNT", 0)  # INDI geometry invalid -> PX4 runs PID, indi_status keeps coming, mode PID
+            expect_refusal("INDI unavailable (CA_ROTOR_COUNT 0)", lambda: m.indi.mode == 0 and m.indi.mode_requested == 1
+                           and time.time() - m.t_indi < 0.5)
             px4_param("CA_ROTOR_COUNT", 4)
             m.wait(lambda: m.indi.mode == 1, 20, "INDI running again")
             m.spin_for(2.0)
@@ -296,6 +358,25 @@ def main():
             m.call(Trigger, "/arm_motion/run")
             m.wait(lambda: any(e.get("event") == "scenario_end" for e in m.events), 120, "scenario end")
             m.spin_for(3.0)
+        elif args.what == "flip":
+            m.spin_for(5.0)
+            # gz MotorFailureSystem (PX4 plugin, on the model): the motor joint is held at 0 rad/s, PX4 not told
+            ok_cmd = subprocess.run(["gz", "topic", "-t", f"/model/{args.gz_model}/motor_failure/motor_number",
+                                     "-m", "gz.msgs.Int32", "-p", f"data: {args.motor}"],
+                                    capture_output=True, text=True, timeout=10).returncode == 0
+            m.event("motor_failure", motor=args.motor, ok=ok_cmd)
+            m.log(f"motor {args.motor} failed (gz): {ok_cmd}")
+            t_fail = m.now()
+            m.wait(lambda: m.nav_state == VehicleStatus.NAVIGATION_STATE_TERMINATION or not m.armed, 15,
+                   "flight termination / disarm")
+            summary["terminated"] = m.nav_state == VehicleStatus.NAVIGATION_STATE_TERMINATION
+            summary["time_to_termination"] = round(m.now() - t_fail, 3)
+            m.event("terminated", nav_state=int(m.nav_state), armed=m.armed)
+            m.log(f"nav_state {m.nav_state}, armed {m.armed}, {summary['time_to_termination']} s after the failure")
+            m.spin_for(5.0)
+            summary["armed_5s_later"] = m.armed
+            ok = summary["terminated"]
+            raise StopIteration
         elif args.what == "dropout":
             m.spin_for(5.0)
             p0 = (m.pos.x, m.pos.y, m.pos.z)
@@ -329,15 +410,15 @@ def main():
             m.log(f"still {m.state} after 15 s, max deviation {summary['deviation']}")
             ok = "HOMING_FAILED" in m.state and m.nav_state == VehicleStatus.NAVIGATION_STATE_OFFBOARD
             raise StopIteration
+        elif args.what == "hover_table":
+            info, hold = m.to_table()
+            m.spin_for(args.hover, every=hold)
+            m.event("table_hover_end")
+            n, e, d = m.world_to_ned(m.stand.pose.position.x, m.stand.pose.position.y, info["hover"][2] + 0.1)
+            m.fly_to(n, e, d, settle=2.0)
         elif args.what == "pick":
-            info = json.load(open(f"{__import__('os').path.expanduser('~')}/INDI_drone/indi_sim/gz/worlds/"
-                                  "indi_pick_place.json"))
-            hx, hy, hh = info["hover"]
-            n, e, d = m.world_to_ned(hx, hy, hh + 0.1)  # approach 0.1 m higher (arm over the table edge)
-            m.log(f"to the table: NED ({n:+.2f}, {e:+.2f}, {d:+.2f})")
-            m.fly_to(n, e, d)
-            hold = m.fly_to(*m.world_to_ned(hx, hy, hh), speed=0.1, settle=5.0)
-            m.event("over_table")
+            info, hold = m.to_table()
+            hh = info["hover"][2]
             T = info["table_pose"]
             try:  # a failed pick is a result: still fly back and land
                 # plain "IDLE" = object seen at home (the relay runs only at the working position)
@@ -371,12 +452,12 @@ def main():
             n, e, d = m.world_to_ned(m.stand.pose.position.x, m.stand.pose.position.y, hh + 0.1)
             m.fly_to(n, e, d, settle=2.0)
         ok = m.land()
-    except StopIteration:  # homing_fail: the drone stays in the air, no landing
+    except StopIteration:  # homing_fail: the drone stays in the air, flip: on the floor, no landing
         pass
     except Exception as e:  # noqa: BLE001
         m.log(f"ERROR: {e}")
         summary["error"] = str(e)
-    summary["ok" if args.what == "homing_fail" else "landed_on_stand"] = ok
+    summary["ok" if args.what in ("homing_fail", "flip") else "landed_on_stand"] = ok
     summary["events"] = m.events
     text = json.dumps(summary, indent=1)
     if args.out:
