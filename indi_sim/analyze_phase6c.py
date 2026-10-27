@@ -4,6 +4,7 @@ PID vs INDI, and the floor drag test of offboard_bridge's ground monitor (round 
 
     python3 analyze_phase6c.py logs/c_pick_*.ulg [--floor logs/c_floor_*.ulg] [--out results/phase6c]
     python3 analyze_phase6c.py logs/c_pick_gt_indi_*.ulg logs/p70_pick_*.ulg --out results/p70_pick  (P7-0)
+    python3 analyze_phase6c.py logs/p70_pick_gt_indi_db1_*.ulg logs/p70b_pick_*.ulg --out results/p70b_pick  (P7-0b)
 
 Pick runs (tag c_pick_<none|gt>_<pid|indi>, P7-0: p70_pick_gt_indi_<db1|db0> with the servo model; group = tag;
 nav:=gps, ball at task (0, -0.19), clearance 5 cm, hover +4 cm): per grasp attempt (task_manager "RETURNING: object
@@ -43,10 +44,11 @@ import matplotlib.pyplot as plt  # noqa: E402
 
 HERE = Path(__file__).parent
 ORDER = ["c_pick_none_pid", "c_pick_none_indi", "c_pick_gt_pid", "c_pick_gt_indi", "p70_pick_gt_indi_db1",
-         "p70_pick_gt_indi_db0"]
+         "p70_pick_gt_indi_db0", "p70b_pick_gt_indi_db1"]
 LABEL = {"c_pick_none_pid": "original PID", "c_pick_none_indi": "original INDI", "c_pick_gt_pid": "comp (truth) PID",
          "c_pick_gt_indi": "comp (truth) INDI\nPart C", "p70_pick_gt_indi_db1": "comp INDI\nservo, dead band 1°",
-         "p70_pick_gt_indi_db0": "comp INDI\nservo, no dead band"}
+         "p70_pick_gt_indi_db0": "comp INDI\nservo, no dead band",
+         "p70b_pick_gt_indi_db1": "comp INDI, servo 1°\n+ joint limits (P7-0b)"}
 COLORS = ["#7fb3d5", "#1f618d", "#f0b27a", "#ba4a00", "#1e8449", "#7d3c98"]
 GROUPS = []  # tags present, in ORDER (main)
 

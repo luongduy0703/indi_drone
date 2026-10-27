@@ -175,6 +175,62 @@ def run(ulg):
     return out
 
 
+def window_metrics(ulg):
+    """over the whole window (P7-0b verification): the largest reaction estimate per body axis (joint inertias at
+    the pose every 0.1 s, aerial_manip_sim joint_limits) against the budget, and the smallest arm - drone clearance
+    (the planner's obstacle model, config/x500_obstacles.yaml) on /joint_states"""
+    import yaml
+    from sensor_msgs.msg import JointState
+    from aerial_manip_sim.joint_limits import JointLimits
+    from aerial_manip_sim.obstacles import DroneObstacles
+    from analyze_phase6b_pick import Truth
+    cfg_dir = Path.home() / "INDI_drone/aerial_manip_ws/src/aerial_manip_sim/config"
+    ev = mission(ulg)["events"]
+    t0, t1 = ev_time(ev, "over_table"), ev_time(ev, "pick_done")
+    bag = bag_for(ulg)
+    tr = Truth(bag)
+    t1 = t1 if t1 is not None else tr.t_j[-1]
+    urdf = (Path(__file__).parent / "gz/models/x500_arm/arm_x500.urdf").read_text()  # rooted at the arm base
+    lim = JointLimits(urdf, yaml.safe_load((cfg_dir / "joint_limits.yaml").read_text()))
+    obs = DroneObstacles(urdf, yaml.safe_load((cfg_dir / "x500_obstacles.yaml").read_text()))
+    msgs = read_bag(bag, "/joint_states", JointState)
+    st = lambda m: m.header.stamp.sec + m.header.stamp.nanosec * 1e-9  # noqa: E731
+    tj = np.array([st(m) for _, m in msgs])
+    Q = np.array([[dict(zip(m.name, m.position)).get(j, np.nan) for j in JOINTS] for _, m in msgs])
+    grid = np.arange(max(t0 - 0.5, tj[0]), min(t1 + 0.5, tj[-1]), 0.01)
+    Qg = np.c_[[np.interp(grid, tj, Q[:, i]) for i in range(3)]].T
+    k = np.ones(3) / 3
+    V = np.c_[[np.convolve(np.gradient(Qg[:, i], 0.01), k, "same") for i in range(3)]].T
+    A = np.c_[[np.convolve(np.gradient(V[:, i], 0.01), k, "same") for i in range(3)]].T
+    w = (grid >= t0) & (grid <= t1)
+    Rm = np.array([[np.cos(MOUNT_YAW), -np.sin(MOUNT_YAW), 0], [np.sin(MOUNT_YAW), np.cos(MOUNT_YAW), 0], [0, 0, 1]])
+    body = np.zeros((len(grid), 3))
+    for i0 in range(0, len(grid), 10):  # inertias and axes every 0.1 s
+        q = tr.joints(grid[i0])
+        qa = {j: q.get(j, 0.0) for j in (*JOINTS, "Revolute_Joint_4", "Revolute_Joint_Active")}
+        T = lim.fk.frames(qa)
+        axes = []
+        for j in JOINTS:
+            R, _ = T[lim.joint_el[j].find("child").get("link")]
+            axes.append(Rm @ R @ np.array([float(v) for v in lim.joint_el[j].find("axis").get("xyz").split()]))
+        inert = np.array([lim.inertia(j, qa) for j in JOINTS])
+        sl = slice(i0, i0 + 10)
+        body[sl] = (A[sl] * inert) @ np.array(axes)
+    peak = np.abs(body[w]).max(0)
+    budget = {ax: 0.5 * CAPACITY[ax] for ax in AXES}
+    clear = []
+    for t, m in msgs[::4]:
+        ts = st(m)
+        if t0 <= ts <= t1:
+            q = dict(zip(m.name, m.position))
+            clear.append((obs(q)[0], ts, obs(q)[1], obs(q)[2]))
+    cmin = min(clear) if clear else (np.nan, None, None, None)
+    return {"reaction_peak_nm": dict(zip(AXES, peak.round(3).tolist())),
+            "reaction_peak_budget_share": {ax: float(v / budget[ax]) for ax, v in zip(AXES, peak)},
+            "reaction_p99_nm": dict(zip(AXES, np.percentile(np.abs(body[w]), 99, axis=0).round(3).tolist())),
+            "clearance_min_mm": float(cmin[0] * 1000), "clearance_at": cmin[1:]}
+
+
 def plot(ulg, t_at, png):
     """J1 command (arm_servo) and joint, reaction torque estimates per body axis, motor commands around t_at"""
     import matplotlib
@@ -241,6 +297,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("ulogs", nargs="+")
     ap.add_argument("--out", default="results/p70_sat.json")
+    ap.add_argument("--window", action="store_true", help="also reaction peak per axis and the smallest clearance")
     ap.add_argument("--png")
     ap.add_argument("--example", help="ULog of the figure")
     ap.add_argument("--at", type=float, help="time of the figure (sim s)")
@@ -248,10 +305,17 @@ def main():
     if a.png:
         plot(a.example, a.at, a.png)
     res = [run(u) for u in a.ulogs]
+    if a.window:
+        for r, u in zip(res, a.ulogs):
+            r.update(window_metrics(u))
     Path(a.out).write_text(json.dumps(res, indent=1, default=float))
     for r in res:
         print(f"\n### {r['name']}: saturated {100 * r['sat_share']:.2f} % of {r['window_s']:.0f} s, "
               f"motors high {r['motors_high']} low {r['motors_low']}, |J1| max {r.get('j1_abs_max_deg') or 0:.1f} deg")
+        if "reaction_peak_nm" in r:
+            print(f"reaction peak (r, p, y) {list(r['reaction_peak_nm'].values())} N m = "
+                  f"{[round(v, 2) for v in r['reaction_peak_budget_share'].values()]} of the budget, "
+                  f"clearance min {r['clearance_min_mm']:.1f} mm {r['clearance_at']}")
         if "unalloc_mean_abs" in r:
             print("unallocated torque |mean| during saturation (r, p, y):",
                   ", ".join(f"{v:.4f}" for v in r["unalloc_mean_abs"].values()),
