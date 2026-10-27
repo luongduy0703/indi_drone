@@ -6,11 +6,13 @@ import sys
 import time
 
 import rclpy
+from rclpy.utilities import remove_ros_args
 
 
 def main():
-    topic, typ = sys.argv[1], sys.argv[2]
-    timeout = float(sys.argv[3]) if len(sys.argv) > 3 else 600.0
+    argv = remove_ros_args(sys.argv)  # launch's Node appends --ros-args (it crashed the timeout parsing until round 4)
+    topic, typ = argv[1], argv[2]
+    timeout = float(argv[3]) if len(argv) > 3 else 600.0
     pkg, _, name = typ.split("/")
     cls = getattr(importlib.import_module(f"{pkg}.msg"), name)
     rclpy.init()
