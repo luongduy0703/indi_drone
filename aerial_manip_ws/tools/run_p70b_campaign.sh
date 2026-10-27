@@ -5,16 +5,18 @@
 #   verify  pick, INDI, comp:=groundtruth, dead band 1 deg (the default), n=3 (indi_sim analyze_p70_sat.py --window,
 #           analyze_phase6c.py)
 # One SITL at a time, logs are never deleted.
-#   source ~/INDI_drone/indi_sim/env/harmonic.sh && tools/run_p70b_campaign.sh [osc|verify|all]
+#   source ~/INDI_drone/indi_sim/env/harmonic.sh && [PREFIX=p70c] tools/run_p70b_campaign.sh [osc|verify|all]
+# PREFIX: tag prefix (default p70b; p70c: after the hysteresis / limiter fix / gripper homing)
 cd "$(dirname "$0")/.." || exit 1
 WHAT=${1:-all}
+PREFIX=${PREFIX:-p70b}
 RUNS=()
 if [ "$WHAT" = osc ] || [ "$WHAT" = all ]; then
     for i in 1 2; do
         for db in 1 0; do
             for comp in groundtruth none; do
                 c=$([ $comp = groundtruth ] && echo gt || echo none)
-                RUNS+=("p70b_osc_db${db}_comp$c|mode:=pipeline rate_mode:=1 nav:=gps comp:=$comp arm_actuator:=servo \
+                RUNS+=("${PREFIX}_osc_db${db}_comp$c|mode:=pipeline rate_mode:=1 nav:=gps comp:=$comp arm_actuator:=servo \
 servo_deadband_deg:=$db.0|pick --indi --ball 0 -0.19")
             done
         done
@@ -22,7 +24,7 @@ servo_deadband_deg:=$db.0|pick --indi --ball 0 -0.19")
 fi
 if [ "$WHAT" = verify ] || [ "$WHAT" = all ]; then
     for i in 1 2 3; do
-        RUNS+=("p70b_pick_gt_indi_db1|mode:=pipeline rate_mode:=1 nav:=gps comp:=groundtruth arm_actuator:=servo|\
+        RUNS+=("${PREFIX}_pick_gt_indi_db1|mode:=pipeline rate_mode:=1 nav:=gps comp:=groundtruth arm_actuator:=servo|\
 pick --indi --ball 0 -0.19")
     done
 fi
