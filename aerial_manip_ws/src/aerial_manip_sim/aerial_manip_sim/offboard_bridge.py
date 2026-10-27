@@ -31,6 +31,13 @@ geometry (stand_ne, floor_to_d, the landing sequence frame) and publishes it on 
 geometry_msgs/PointStamped, PX4 local NED) for the nodes that convert world <-> local (mission, arm_motion).
 Setpoints on /manip/setpoint stay in the PX4 local frame.
 
+Ground contact monitor (round 4 decision 3, ground_monitor.GroundMonitor, parameters monitor.*): second layer behind
+PX4's failure detector (and, on the real drone, the RC kill switch): armed in FOLLOW or hovering in the landing sequence
+before the alignment (ARM_HOMING, HOMING_FAILED, ABORTED), ground contact (land detector or distance sensor) for > 1 s,
+or tilt > 20 deg for > 2 s below 0.5 m -> forced disarm (VehicleCommand ARM_DISARM, param2 21196), mode KILLED (a new
+flight needs a restart of the bridge). The takeoff (the drone starts on the stand) and the landing from ALIGN on are
+the "landing phase" and not monitored. /fmu/out/distance_sensor: airframe 4022 (fused) and 4023 (read, not fused).
+
 ~/takeoff is refused unless the rate controller PX4 is running (indi_status.mode) is the one asked through
 ~/set_indi (or MC_RATE_MODE if nothing was asked) and INDI has no latched fault (checks.rate_mode_check).
 """
@@ -41,14 +48,15 @@ import threading
 
 import rclpy
 from geometry_msgs.msg import PointStamped, PoseStamped
-from px4_msgs.msg import (EstimatorStatusFlags, IndiStatus, OffboardControlMode, TrajectorySetpoint, VehicleCommand,
-                          VehicleLandDetected, VehicleLocalPosition, VehicleStatus)
+from px4_msgs.msg import (DistanceSensor, EstimatorStatusFlags, IndiStatus, OffboardControlMode, TrajectorySetpoint,
+                          VehicleAttitude, VehicleCommand, VehicleLandDetected, VehicleLocalPosition, VehicleStatus)
 from rclpy.node import Node
 from rclpy.qos import DurabilityPolicy, HistoryPolicy, QoSProfile, ReliabilityPolicy
 from std_msgs.msg import Bool, Float64, String
 from std_srvs.srv import SetBool, Trigger
 
 from aerial_manip_sim.checks import rate_mode_check
+from aerial_manip_sim.ground_monitor import GroundMonitor
 from aerial_manip_sim.px4_topics import px4_topic
 from aerial_manip_sim.sequence import Sequencer
 
@@ -56,6 +64,7 @@ PX4_QOS = QoSProfile(reliability=ReliabilityPolicy.BEST_EFFORT, durability=Durab
                      history=HistoryPolicy.KEEP_LAST, depth=1)
 LATCHED = QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL)
 NAN = float("nan")
+MONITORED_LANDING = ("ARM_HOMING", "HOMING_FAILED", "ABORTED")  # landing sequence states hovering before the alignment
 
 
 def enu_to_local_ned(p_enu, origin_enu):
@@ -83,6 +92,12 @@ class OffboardBridge(Node):
                    ("align_timeout", 15.0), ("retry_climb", 0.30), ("max_attempts", 3))
         for k, v in landing:
             p(f"landing.{k}", v)
+        # ground monitor; ground_range: the range on the stand (0.355 m, the sensor sees the floor beside it) minus the
+        # pad height (0.158 m), i.e. the reading with the drone level on the floor
+        monitor = (("contact_time", 1.0), ("tilt_deg", 20.0), ("tilt_time", 2.0), ("low_height", 0.5),
+                   ("ground_range", 0.20), ("contact_margin", 0.08))
+        for k, v in monitor:
+            p(f"monitor.{k}", v)
         g = lambda n: self.get_parameter(n).value  # noqa: E731
         self.hover_height, self.max_height = g("hover_height"), g("max_height")
         self.climb_speed, self.sp_timeout = g("climb_speed"), g("setpoint_timeout")
@@ -94,6 +109,8 @@ class OffboardBridge(Node):
         self.wall_top = g("stand_wall_top")
         self.landing_cfg = {k: g(f"landing.{k}") for k, _ in landing}
         self.landing_cfg["max_attempts"] = int(self.landing_cfg["max_attempts"])
+        self.monitor = GroundMonitor(**{k: float(g(f"monitor.{k}")) for k, _ in monitor})
+        self.tilt, self.range, self.ground_contact = 0.0, None, False
 
         self.pos = None                     # VehicleLocalPosition
         self.yaw_aligned = False            # EKF yaw alignment (heading_good_for_control stays false on ground)
@@ -125,6 +142,8 @@ class OffboardBridge(Node):
         sub(VehicleStatus, px4_topic(VehicleStatus, "/fmu/out/vehicle_status"), self.on_status, PX4_QOS)
         sub(VehicleLandDetected, px4_topic(VehicleLandDetected, "/fmu/out/vehicle_land_detected"), self.on_land, PX4_QOS)
         sub(IndiStatus, px4_topic(IndiStatus, "/fmu/out/indi_status"), self.on_indi, PX4_QOS)
+        sub(VehicleAttitude, px4_topic(VehicleAttitude, "/fmu/out/vehicle_attitude"), self.on_att, PX4_QOS)
+        sub(DistanceSensor, px4_topic(DistanceSensor, "/fmu/out/distance_sensor"), self.on_range, PX4_QOS)
         sub(EstimatorStatusFlags, px4_topic(EstimatorStatusFlags, "/fmu/out/estimator_status_flags"),
             lambda m: setattr(self, "yaw_aligned", m.cs_yaw_align), PX4_QOS)
         sub(TrajectorySetpoint, "/manip/setpoint", self.on_setpoint, 10)
@@ -158,6 +177,15 @@ class OffboardBridge(Node):
 
     def on_land(self, m):
         self.landed = m.landed
+        self.ground_contact = m.ground_contact
+
+    def on_att(self, m):
+        _, x, y, _ = m.q
+        self.tilt = math.degrees(math.acos(max(-1.0, min(1.0, 1 - 2 * (x * x + y * y)))))
+
+    def on_range(self, m):
+        ok = math.isfinite(m.current_distance) and m.min_distance <= m.current_distance <= m.max_distance
+        self.range = float(m.current_distance) if ok else None
 
     def on_indi(self, m):
         self.indi_released = not m.landed_hold and not m.takeoff_hold
@@ -449,12 +477,33 @@ class OffboardBridge(Node):
                                     "motors off; reboot PX4 before the next flight")
             self._termination_logged = True
             self.mode, self.seq = "IDLE", None
+        self.ground_check(t)
         if self.mode in ("FOLLOW", "LANDING") and self.armed() and not (cmd is not None and cmd.land) \
                 and self.status.nav_state != VehicleStatus.NAVIGATION_STATE_OFFBOARD and not self._offboard_lost_logged:
             self.get_logger().error(f"PX4 left offboard (nav_state {self.status.nav_state}, failsafe "
                                     f"{self.status.failsafe}): PX4 holds the vehicle, call ~/hold to resume")
             self._offboard_lost_logged = True
         self.publish_flags(unlocked, home_req)
+
+    def ground_check(self, t):
+        """second layer behind PX4's failure detector (module doc): forced disarm on ground contact / low tilt"""
+        if self.mode == "KILLED":
+            if self.armed() and t - self._t_cmd > 1.0:
+                self.command(VehicleCommand.VEHICLE_CMD_COMPONENT_ARM_DISARM, 0.0, 21196.0)
+                self._t_cmd = t
+            return
+        active = self.armed() and (self.mode == "FOLLOW" or (self.mode == "LANDING" and self.seq is not None
+                                                             and self.seq.state in MONITORED_LANDING))
+        pad = self.stand[3] if self.stand else 0.0
+        est_h = pad + (self.origin[2] - self.pos.z)  # above the floor
+        why = self.monitor.update(t, active, self.landed or self.ground_contact, self.range, self.tilt, est_h)
+        if why is None:
+            return
+        self.get_logger().error(f"ground monitor: {why} (mode {self.mode}"
+                                f"{' / ' + self.seq.state if self.seq else ''}): forced disarm")
+        self.command(VehicleCommand.VEHICLE_CMD_COMPONENT_ARM_DISARM, 0.0, 21196.0)
+        self._t_cmd = t
+        self.mode, self.seq = "KILLED", None
 
 
 def main():
