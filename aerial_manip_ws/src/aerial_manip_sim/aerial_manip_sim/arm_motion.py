@@ -20,7 +20,9 @@ mode "pipeline" (2): the original pick-and-place pipeline (assarm_perception + a
       only once the arm is unlocked: task_manager waits for it before moving
     - re-expresses each /object/position (table frame) in that virtual frame with the drone pose
       (pose_source: "estimate" = /fmu/out/vehicle_odometry, "groundtruth" = Gazebo pose), on
-      /task/object_position (remapped for task_manager). task_manager only uses x, y; z is its object_height
+      /task/object_position (remapped for task_manager). relay_frame "table" (Part C, arm_servo): the object is
+      relayed in the table frame unchanged, i.e. the task frame of a drone exactly at its work position, and arm_servo
+      moves the arm for the real drone pose; pose_source is then unused for the relay. task_manager only uses x, y; z is its object_height
       parameter, and home_xy stays fixed: both errors are left in on purpose (Phase 6 C(c) measures them)
     - relays only while the drone is at its working position: horizontal error of the estimate to the PX4
       position setpoint < work_tolerance continuously for >= work_time (Phase 6 B decision C; the estimate, also
@@ -99,6 +101,7 @@ class ArmMotion(Node):
         p("work_tolerance", 0.03)                   # m, horizontal estimate - setpoint error for the relay gate
         p("work_time", 1.0)                         # s the error must stay below work_tolerance
         p("truth_object", "ball")                   # Gazebo model published on /truth/ball_pose
+        p("relay_frame", "arm")                     # arm (drone pose) | table (Part C, arm_servo compensates)
         g = lambda n: self.get_parameter(n).value  # noqa: E731
         self.mode = g("mode")
         self.home_tol, self.home_time = g("home_tolerance"), g("home_time")
@@ -118,6 +121,7 @@ class ArmMotion(Node):
         self.pose_source = g("pose_source")
         self.work_tol, self.work_time = g("work_tolerance"), g("work_time")
         self.truth_object = g("truth_object")
+        self.relay_frame = g("relay_frame")
         self.lpos = self.px4_sp = None
         self.at_work, self.work_since = False, None
         self._t_truth = -1.0
@@ -298,11 +302,14 @@ class ArmMotion(Node):
     def on_object(self, m):
         if not (self.unlocked and self.task_desc_sent and self.at_work) or self.drone is None:
             return
-        Rt, tt = self.T_table
-        p_world = tt + Rt @ np.array([m.point.x, m.point.y, m.point.z])
-        Rb, tb = self.arm_base_world()
-        p_base = Rb.T @ (p_world - tb)
-        p_task = p_base + self.task_offset  # task world frame, rotation-free like world_to_base
+        if self.relay_frame == "table":  # the planner works in the table frame, arm_servo compensates
+            p_task = np.array([m.point.x, m.point.y, m.point.z])
+        else:
+            Rt, tt = self.T_table
+            p_world = tt + Rt @ np.array([m.point.x, m.point.y, m.point.z])
+            Rb, tb = self.arm_base_world()
+            p_base = Rb.T @ (p_world - tb)
+            p_task = p_base + self.task_offset  # task world frame, rotation-free like world_to_base
         out = PointStamped()
         out.header.stamp, out.header.frame_id = m.header.stamp, "world"
         out.point.x, out.point.y, out.point.z = (float(v) for v in p_task)

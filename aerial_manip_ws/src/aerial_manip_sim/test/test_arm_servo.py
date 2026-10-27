@@ -1,0 +1,66 @@
+"""pytest test/test_arm_servo.py (needs the generated indi_sim model: python3 gz/x500_arm/make_x500_arm.py)"""
+
+from pathlib import Path
+
+import numpy as np
+import pytest
+from trajectory_msgs.msg import JointTrajectory, JointTrajectoryPoint
+from builtin_interfaces.msg import Duration
+
+from aerial_manip_sim.arm_model import ArmModel as FK, rot_axis
+from aerial_manip_sim.arm_servo import Plan, compensate_joints, weight_for_height
+from aerial_manip_sim.assarm_task.kinematics import ARM_JOINTS, ArmModel
+
+URDF = Path.home() / "INDI_drone/indi_sim/gz/models/x500_arm/arm_x500.urdf"
+OFF = np.array([0.0, 0.0, -0.13])
+needs_model = pytest.mark.skipif(not URDF.exists(), reason="x500_arm model not generated")
+
+
+def model():
+    raw = URDF.read_text()
+    return ArmModel(FK(raw).with_world_root(raw, list(OFF)))
+
+
+def grasp(m):
+    """the planner's grasp pose for the Part C ball (task (0, -0.19), 2 cm above the object centre)"""
+    return np.array(m.inverse([0.0, -0.19, 0.045]))
+
+
+@needs_model
+def test_nominal_pose_keeps_the_plan():
+    m = model()
+    q = compensate_joints(m, grasp(m), np.eye(3), OFF, OFF)
+    assert np.allclose(q, grasp(m), atol=1e-6)
+
+
+@needs_model
+def test_tool_point_stays_fixed_in_the_table_frame():
+    m = model()
+    Q = grasp(m)
+    target = m.tool_point(list(Q))
+    Ra, ta = rot_axis([1, 0, 0], np.radians(2.0)) @ rot_axis([0, 0, 1], np.radians(3.0)), OFF + [0.02, -0.015, 0.01]
+    q = compensate_joints(m, Q, Ra, ta, OFF)
+    # the compensated arm, mounted at (Ra, ta), puts its tool point on the planned one
+    p_arm = m.tool_point(list(q)) - OFF
+    assert np.linalg.norm(Ra @ p_arm + ta - target) < 1e-6
+
+
+def test_plan_sampling_is_linear_from_the_start():
+    traj = JointTrajectory(joint_names=ARM_JOINTS)
+    traj.points.append(JointTrajectoryPoint(positions=[1.0, 0.0, -1.0, 0.0], time_from_start=Duration(sec=2)))
+    p = Plan(10.0, [0.0, 0.0, -1.0, 0.0], traj)
+    assert np.allclose(p.sample(11.0), [0.5, 0.0, -1.0, 0.0])
+    assert np.allclose(p.sample(20.0), [1.0, 0.0, -1.0, 0.0]) and p.end == 12.0
+
+
+def test_weight_fades_with_height():
+    assert weight_for_height(0.05, 0.09, 0.15) == 1.0
+    assert weight_for_height(0.12, 0.09, 0.15) == 0.5
+    assert weight_for_height(0.20, 0.09, 0.15) == 0.0
+
+
+@needs_model
+def test_zero_weight_keeps_the_plan():
+    m = model()
+    q = compensate_joints(m, grasp(m), np.eye(3), OFF + [0.03, 0.0, 0.0], OFF, weight=0.0)
+    assert np.allclose(q, grasp(m), atol=1e-6)
