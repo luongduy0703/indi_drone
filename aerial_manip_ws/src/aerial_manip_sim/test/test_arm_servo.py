@@ -64,3 +64,24 @@ def test_zero_weight_keeps_the_plan():
     m = model()
     q = compensate_joints(m, grasp(m), np.eye(3), OFF + [0.03, 0.0, 0.0], OFF, weight=0.0)
     assert np.allclose(q, grasp(m), atol=1e-6)
+
+
+@needs_model
+def test_clearance_check_stops_short_of_the_landing_gear():
+    """P7-0 6.1: J1 from home towards the -y leg (contact at about 52 deg): the command stops at >= 10 mm"""
+    from types import SimpleNamespace
+    import yaml
+    from aerial_manip_sim.arm_servo import ArmServo
+    from aerial_manip_sim.obstacles import DroneObstacles
+    cfg = yaml.safe_load((Path(__file__).resolve().parents[1] / "config" / "x500_obstacles.yaml").read_text())
+    raw = URDF.read_text()
+    obs = DroneObstacles(FK(raw).with_world_root(raw, list(OFF)), cfg, list(OFF))
+    fake = SimpleNamespace(obstacles=obs, q_meas={})
+    q_prev = np.array([0.5, 0.524, -1.571, 0.0])
+    info = {}
+    q, projected = ArmServo.clear_of_drone(fake, q_prev, np.array([1.0, 0.524, -1.571, 0.0]), info)
+    d = obs({**dict(zip(ARM_JOINTS, q))})[0]
+    assert projected and 0.010 <= d < 0.012
+    assert 0.5 < q[0] < 1.0
+    q, projected = ArmServo.clear_of_drone(fake, q_prev, np.array([0.55, 0.524, -1.571, 0.0]), {})
+    assert not projected and q[0] == 0.55

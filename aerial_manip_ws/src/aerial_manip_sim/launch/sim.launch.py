@@ -170,6 +170,7 @@ def setup(context):
                              {"joint_speed": float(a("joint_speed"))},
                              {} if a("task") == "original" else
                              {"drone_obstacles": str(_share() / "config" / "x500_obstacles.yaml"),
+                              "joint_limits": str(_share() / "config" / "joint_limits.yaml"),
                               "table_link_clearance": float(a("table_link_clearance")),
                               "task_base_offset": task_offset,
                               "arm_action": "/arm_servo/follow_joint_trajectory" if comp else
@@ -180,8 +181,10 @@ def setup(context):
         ]
         if comp:  # SIM ONLY: ground truth drone pose
             pipeline_nodes.append(Node(package="aerial_manip_sim", executable="arm_servo", output="screen",
-                                       parameters=[sim_time, {"table_pose": table_pose,
-                                                              "task_base_offset": task_offset}]))
+                                       parameters=[sim_time, {
+                                           "table_pose": table_pose, "task_base_offset": task_offset,
+                                           "joint_limits": str(_share() / "config" / "joint_limits.yaml"),
+                                           "drone_obstacles": str(_share() / "config" / "x500_obstacles.yaml")}]))
         actions += [wait_spawn, RegisterEventHandler(OnProcessExit(target_action=wait_spawn,
                                                                    on_exit=pipeline_nodes))]
     if a("bag") == "true":

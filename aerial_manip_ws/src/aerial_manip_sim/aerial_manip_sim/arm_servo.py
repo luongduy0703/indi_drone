@@ -23,7 +23,21 @@ max_jump from the plan, half the correction is tried, then none (counted in /ser
 After the last point the final pose stays compensated while task_manager is RETURNING / MOVING_TO_REST (the gripper
 closes / opens with the arm goal finished). Nothing is streamed while the arm is locked / homing (arm_motion moves it).
 
-/servo/state (String JSON, every sample): t, truth age, compute time, compensated or why not, base offset
+P7-0 decisions 2 / 4 (2026-10-27): the jumps of the command (up to 1 rad in one sample when the IK switched between
+failed / half / full correction) drove J1 at servo speed and saturated the drone's yaw; the compensation brought the
+arm 2.4 mm from the landing gear. Now:
+  - the correction weight moves towards its target (height weight, 0 without a usable pose) by at most
+    dt / blend_time per sample (fades in and out over blend_time); if the IK fails (or moves a joint more than
+    max_jump from the plan) the last command is held and the weight decreases each sample until the IK succeeds:
+    never a jump back to the plan; without a fresh pose the last correction fades out
+  - the command passes the joint speed / acceleration limiter of the reaction torque budget (joint_limits, the
+    planner's limits, aerial_manip_sim.joint_limits.RateLimiter)
+  - then the drone clearance check of the planner (drone_obstacles, its min_clearance, 10 mm): a command closer to the
+    drone is moved back along the step from the last command to the closest valid point, and the limiter stops there
+    (a speed step within the speed limit, the limit's own definition)
+
+/servo/state (String JSON, every sample): t, truth age, compute time, compensated or why not, base offset, weight,
+held (IK failed), limited (rad, largest limiter cut), clearance_mm and obstacle (projected)
 /servo/command (JointState): the joints sent (latency analysis against /joint_states)
 """
 
@@ -34,6 +48,7 @@ import time
 
 import numpy as np
 import rclpy
+import yaml
 from control_msgs.action import FollowJointTrajectory
 from geometry_msgs.msg import PoseStamped
 from rclpy.action import ActionServer, CancelResponse, GoalResponse
@@ -47,9 +62,14 @@ from trajectory_msgs.msg import JointTrajectory, JointTrajectoryPoint
 
 from aerial_manip_sim.arm_model import rot_axis
 from aerial_manip_sim.arm_motion import ARM_MOUNT, BASE_LINK_Z, TASK_BASE_OFFSET, duration, quat_matrix
-from aerial_manip_sim.assarm_task.kinematics import ARM_JOINTS, ArmModel
+from aerial_manip_sim.assarm_task.kinematics import ARM_JOINTS, GRIPPER_JOINT, ArmModel
+from aerial_manip_sim.joint_limits import JointLimits, RateLimiter
+from aerial_manip_sim.obstacles import DroneObstacles
 
 LATCHED = QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL)
+# m, no point of the arm is farther from any joint axis (J1 to the finger tips ~0.45 m): a joint move dq moves every
+# point by at most REACH * sum |dq|, so the clearance cannot drop by more (skips the full check far from the drone)
+REACH = 0.5
 ACTIVE_TASK = ("RETURNING", "MOVING_TO_REST")
 
 
@@ -105,6 +125,9 @@ class ArmServo(Node):
         p("z_full", 0.09)                       # m above the table: full correction (approach 0.075 m)
         p("z_none", 0.15)                       # m: no correction
         p("truth_timeout", 0.1)                 # s
+        p("blend_time", 0.25)                   # s, correction weight 0 <-> 1 (P7-0 decision 2026-10-27)
+        p("joint_limits", "")                   # config/joint_limits.yaml ("" = no limiter)
+        p("drone_obstacles", "")                # config/x500_obstacles.yaml ("" = no clearance check)
         g = lambda n: self.get_parameter(n).value  # noqa: E731
         self.dt = 1.0 / g("rate")
         tp = g("table_pose")
@@ -115,6 +138,14 @@ class ArmServo(Node):
         self.max_offset, self.max_angle, self.max_jump = g("max_offset"), g("max_angle"), g("max_jump")
         self.truth_timeout = g("truth_timeout")
         self.z_full, self.z_none = g("z_full"), g("z_none")
+        self.blend_step = self.dt / g("blend_time")
+        self.limits_cfg = yaml.safe_load(open(g("joint_limits"))) if g("joint_limits") else None
+        self.obstacles_cfg = yaml.safe_load(open(g("drone_obstacles"))) if g("drone_obstacles") else None
+        self.limiter, self.obstacles = None, None
+        self.w, self.failing = 0.0, False       # correction weight (blended), IK failing
+        self.dq, self.w_dq = np.zeros(4), 0.0   # last correction and its weight
+        self.q_out = None                       # last command sent
+        self.checked = None                     # (joints + gripper, clearance) of the last full clearance check
         self.model = None
         self.drone = None                       # (R, t, stamp) model origin, world
         self.q_meas = {}
@@ -154,6 +185,12 @@ class ArmServo(Node):
         if self.model is None:
             self.model = ArmModel(m.data)
             self.get_logger().info("arm model from /task/robot_description")
+            if self.limits_cfg is not None:
+                self.limiter = RateLimiter(JointLimits(m.data, self.limits_cfg))
+                self.get_logger().info("joint limiter on the output (reaction budget, joint_limits)")
+            if self.obstacles_cfg is not None:
+                self.obstacles = DroneObstacles(m.data, self.obstacles_cfg, list(self.off))
+                self.get_logger().info(f"drone clearance check {self.obstacles.min_clearance * 1000:.0f} mm")
 
     def on_truth(self, m):
         o, q = m.pose.position, m.pose.orientation
@@ -189,33 +226,78 @@ class ArmServo(Node):
 
     # ------------------------------------------------------------------ loop
     def compensate(self, q_plan):
-        """-> (joints to send, info dict)"""
-        info = {}
+        """-> (joints to send or None = hold the last command, info dict)"""
+        info, target, pose = {}, 0.0, None
         if self.model is None or self.drone is None:
-            return q_plan, {"why": "no model / truth"}
-        R, t, stamp = self.drone
-        info["truth_age"] = round(self.now() - stamp, 4)
-        if info["truth_age"] > self.truth_timeout:
-            return q_plan, {**info, "why": "truth stale"}
-        Rb, tb = R @ self.mount_R, t + R @ self.mount_t
-        Ra, ta = self.Rt.T @ Rb, self.Rt.T @ (tb - self.tt)  # arm base in the table frame
-        dev, ang = ta - self.off, rotation_angle(Ra)
-        info["base_offset"] = [round(float(v), 4) for v in dev]
-        info["base_angle"] = round(ang, 2)
-        if np.linalg.norm(dev) > self.max_offset or ang > self.max_angle:
-            return q_plan, {**info, "why": "far from the work pose"}
-        w = weight_for_height(self.model.tool_point(list(q_plan))[2], self.z_full, self.z_none)
-        info["weight"] = w
-        if w == 0.0:
-            return q_plan, {**info, "why": "transit"}
-        for k, wk in enumerate((w, w / 2)):
-            q = compensate_joints(self.model, q_plan, Ra, ta, self.off, wk)
-            if q is not None and np.max(np.abs(q - q_plan)) <= self.max_jump:
-                info["dq"] = [round(float(v), 4) for v in q - q_plan]
-                if k:
-                    info["weight"], info["reduced"] = wk, True
-                return q, info
-        return q_plan, {**info, "why": "IK failed" if q is None else "jump"}
+            info["why"] = "no model / truth"
+        else:
+            R, t, stamp = self.drone
+            info["truth_age"] = round(self.now() - stamp, 4)
+            Rb, tb = R @ self.mount_R, t + R @ self.mount_t
+            Ra, ta = self.Rt.T @ Rb, self.Rt.T @ (tb - self.tt)  # arm base in the table frame
+            dev, ang = ta - self.off, rotation_angle(Ra)
+            info["base_offset"] = [round(float(v), 4) for v in dev]
+            info["base_angle"] = round(ang, 2)
+            if info["truth_age"] > self.truth_timeout:
+                info["why"] = "truth stale"
+            elif np.linalg.norm(dev) > self.max_offset or ang > self.max_angle:
+                info["why"] = "far from the work pose"
+            else:
+                target = weight_for_height(self.model.tool_point(list(q_plan))[2], self.z_full, self.z_none)
+                pose = (Ra, ta)
+                if target == 0.0:
+                    info["why"] = "transit"
+        # blend: towards the target, down while the IK fails
+        goal = 0.0 if self.failing else target
+        self.w = min(goal, self.w + self.blend_step) if self.w < goal else max(goal, self.w - self.blend_step)
+        info["weight"] = round(self.w, 3)
+        if self.w <= 0.0:
+            self.dq, self.w_dq, self.failing = np.zeros(4), 0.0, False
+            return q_plan, {**info, "why": info.get("why", "faded out")}
+        if pose is None:  # no usable pose: fade the last correction out
+            return q_plan + self.dq * (self.w / self.w_dq if self.w_dq > 0 else 0.0), \
+                {**info, "why": info.get("why", "") + ", fading"}
+        q = compensate_joints(self.model, q_plan, *pose, self.off, self.w)
+        if q is None or np.max(np.abs(q - q_plan)) > self.max_jump:
+            self.failing = True
+            return None, {**info, "why": "IK failed" if q is None else "jump", "held": True}
+        self.failing = False
+        self.dq, self.w_dq = q - q_plan, self.w
+        info["dq"] = [round(float(v), 4) for v in self.dq]
+        return q, info
+
+    def clear_of_drone(self, q_prev, q, info):
+        """q, or the point closest to it on the step from q_prev that keeps the drone clearance"""
+        if self.obstacles is None:
+            return q, False
+        grip = self.q_meas.get(GRIPPER_JOINT, 0.0)
+        dist = lambda x: self.obstacles({**dict(zip(ARM_JOINTS, x)), GRIPPER_JOINT: grip})[0]  # noqa: E731
+        clr = self.obstacles.min_clearance
+        x = np.append(q, grip)
+        checked = getattr(self, "checked", None)
+        if checked is not None:
+            bound = checked[1] - REACH * float(np.sum(np.abs(x - checked[0])))
+            if bound >= 2 * clr:  # surely clear: no full check
+                info["clearance_bound_mm"] = round(bound * 1000, 1)
+                return q, False
+        d = dist(q)
+        self.checked = (x, d)
+        info["clearance_mm"] = round(d * 1000, 1)
+        if d >= clr:
+            return q, False
+        d0 = dist(q_prev)
+        if d0 < clr:  # already too close (should not happen): only moves that do not come closer
+            return (q, False) if d >= d0 else (q_prev, True)
+        lo, hi = 0.0, 1.0
+        for _ in range(8):
+            mid = 0.5 * (lo + hi)
+            if dist(q_prev + mid * (q - q_prev)) >= clr:
+                lo = mid
+            else:
+                hi = mid
+        q = q_prev + lo * (q - q_prev)
+        self.checked = None
+        return q, True
 
     def tick(self):
         t = self.now()
@@ -223,12 +305,31 @@ class ArmServo(Node):
             plan = self.plan
             active = plan is not None and self.unlocked and not self.home_req and \
                 (t < plan.end + 2 * self.dt or self.task_state in ACTIVE_TASK)
+            started = active and not self.streaming
             self.streaming = active
             if not active:
                 return
             q_plan = plan.sample(t)
         c0 = time.perf_counter()
+        if started or self.q_out is None:  # from where the arm is
+            q0 = np.array([self.q_meas.get(j, v) for j, v in zip(ARM_JOINTS, q_plan)])
+            self.q_out = q0
+            self.w, self.failing, self.dq, self.w_dq = 0.0, False, np.zeros(4), 0.0
+            if self.limiter is not None:
+                self.limiter.reset(q0)
         q, info = self.compensate(q_plan)
+        q_des = self.q_out if q is None else q
+        if self.limiter is not None:
+            q = self.limiter.step(q_des, self.dt)
+            info["limited"] = round(float(np.max(np.abs(q - q_des))), 4)
+        else:
+            q = np.array(q_des, float)
+        q, projected = self.clear_of_drone(self.q_out, q, info)
+        if projected:
+            info["obstacle"] = True
+            if self.limiter is not None:
+                self.limiter.reset(q)
+        self.q_out = q
         info["compute_ms"] = round((time.perf_counter() - c0) * 1e3, 3)
         msg = JointTrajectory(joint_names=ARM_JOINTS)
         msg.points.append(JointTrajectoryPoint(positions=[float(v) for v in q], time_from_start=duration(2 * self.dt)))
