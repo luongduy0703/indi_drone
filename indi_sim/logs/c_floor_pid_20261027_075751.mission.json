@@ -1,0 +1,77 @@
+{
+ "what": "floor",
+ "rate_mode": 0,
+ "disarmed": true,
+ "bridge_state": "KILLED",
+ "time_push_to_disarm": 8.524,
+ "max_tilt_deg": 17.9,
+ "ok": true,
+ "events": [
+  {
+   "t": 0.052,
+   "event": "home",
+   "reason": "lock"
+  },
+  {
+   "t": 5.052,
+   "event": "home",
+   "reason": "retry"
+  },
+  {
+   "t": 15.1,
+   "event": "nav_state",
+   "nav_state": 4,
+   "failsafe": false
+  },
+  {
+   "t": 15.156,
+   "event": "service",
+   "name": "/offboard_bridge/set_indi",
+   "ok": true
+  },
+  {
+   "t": 15.156,
+   "event": "rate_mode",
+   "value": 0
+  },
+  {
+   "t": 16.012,
+   "event": "range_on_stand",
+   "range": 0.3551153242588043
+  },
+  {
+   "t": 16.016,
+   "event": "service",
+   "name": "/offboard_bridge/takeoff",
+   "ok": true
+  },
+  {
+   "t": 16.72,
+   "event": "nav_state",
+   "nav_state": 14,
+   "failsafe": false
+  },
+  {
+   "t": 21.2,
+   "event": "unlocked"
+  },
+  {
+   "t": 25.652,
+   "event": "airborne"
+  },
+  {
+   "t": 31.76,
+   "event": "hover_settled"
+  },
+  {
+   "t": 38.084,
+   "event": "floor_push"
+  },
+  {
+   "t": 46.608,
+   "event": "floor_end",
+   "armed": false,
+   "bridge": "KILLED"
+  }
+ ]
+}
