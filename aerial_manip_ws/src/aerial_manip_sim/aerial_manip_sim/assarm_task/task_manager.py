@@ -12,6 +12,11 @@ MG996R servos have no force / current feedback): Gazebo contacts of the arm with
 outside the grasp phase (a finger during the steps of GRASP_STEPS) stop the arm (goal cancelled), fold the elbow and
 go to rest; the attempt counts as failed.
 Part C: arm_action (default the arm controller): arm_servo's action for the base-motion compensation.
+P7-0 decision 4: joint_limits (path of config/joint_limits.yaml, "" = off): every arm move is sent as a trapezoidal
+speed profile through its waypoints, sampled every 20 ms, within the joint speed / acceleration limits of the reaction
+torque budget (aerial_manip_sim.joint_limits, the same limits as arm_servo's output); never faster than the plan's
+own timing (joint_speed). The move starts from the last commanded arm target (the measured joints before the first
+move, after a failed one, or when the arm is more than 0.5 rad away from it).
 """
 import threading
 from collections import deque
@@ -33,6 +38,7 @@ from trajectory_msgs.msg import JointTrajectory, JointTrajectoryPoint
 
 from aerial_manip_sim.assarm_task.kinematics import ARM_JOINTS, GRIPPER_JOINT, ArmModel
 from aerial_manip_sim.assarm_task.planner import PlanError, PlanParams, plan_pick_and_place
+from aerial_manip_sim.joint_limits import JointLimits, profile
 from aerial_manip_sim.obstacles import FINGERS, ArmTableClearance, DroneObstacles
 
 # steps in which the fingers may touch the table (sim_table_contact_stop)
@@ -61,6 +67,7 @@ class TaskManager(Node):
         self.declare_parameter('table_link_clearance', 0.0)       # drone copy: m, 0 = off
         self.declare_parameter('sim_table_contact_stop', False)   # drone copy, SIM ONLY (Gazebo contacts)
         self.declare_parameter('arm_action', '/arm_controller/follow_joint_trajectory')  # drone copy: arm_servo
+        self.declare_parameter('joint_limits', '')                # drone copy: config/joint_limits.yaml
 
         p = lambda name: self.get_parameter(name).value
         self.home = np.array(list(p('home_xy')))
@@ -79,6 +86,9 @@ class TaskManager(Node):
         self.obstacles_cfg = yaml.safe_load(open(p('drone_obstacles'))) if p('drone_obstacles') else None
         self.task_base_offset = list(p('task_base_offset'))
         self.link_clearance = float(p('table_link_clearance'))
+        self.limits_cfg = yaml.safe_load(open(p('joint_limits'))) if p('joint_limits') else None
+        self.limits = None             # JointLimits, from robot_description
+        self.last_arm = None           # last commanded arm target (start of the next profile)
         self.step_label = ''           # step being executed (sim_table_contact_stop)
         self.goal_handle = None
         self.contact_stop = None       # reason, set by on_contacts
@@ -106,13 +116,12 @@ class TaskManager(Node):
                                  callback_group=logic)
         self.create_subscription(PointStamped, 'object/position', self.on_object, 10, callback_group=logic)
         self.create_timer(0.1, self.tick, callback_group=logic)
+        from sensor_msgs.msg import JointState
+        self.create_subscription(JointState, '/joint_states', lambda m: self.joints.update(zip(m.name, m.position)),
+                                 10, callback_group=actions)
         if p('sim_table_contact_stop'):
             from ros_gz_interfaces.msg import Contacts
-            from sensor_msgs.msg import JointState
             self.create_subscription(Contacts, '/x500_arm/arm_contacts', self.on_contacts, 50, callback_group=actions)
-            self.create_subscription(JointState, '/joint_states',
-                                     lambda m: self.joints.update(zip(m.name, m.position)), 10,
-                                     callback_group=actions)
             self.get_logger().warn('sim_table_contact_stop: Gazebo table contacts stop the arm (SIM ONLY)')
 
     # ------------------------------------------------------------------ inputs
@@ -129,6 +138,11 @@ class TaskManager(Node):
                 self.plan_params.obstacle_clearance = obs.min_clearance
                 self.get_logger().info(f'drone obstacles: {[b[0] for b in obs.boxes]}, '
                                        f'clearance {obs.min_clearance * 1000:.0f} mm')
+            if self.limits_cfg is not None:
+                self.limits = JointLimits(msg.data, self.limits_cfg)
+                self.get_logger().info(f'joint limits (reaction budget {self.limits.budget:.0%}): '
+                                       f'J2 / J3 inertia {[round(v, 4) for v in self.limits.fixed.values()]} kg m2, '
+                                       'J1 at the pose')
             if self.link_clearance > 0:
                 table = ArmTableClearance(msg.data)
                 self.plan_params.table_links = \
@@ -293,9 +307,19 @@ class TaskManager(Node):
     def send(self, group, positions, duration, via=()):
         client, joints = (self.arm_client, ARM_JOINTS) if group == 'arm' else (self.gripper_client, [GRIPPER_JOINT])
         targets = list(via) + [positions]
+        measured = [self.joints.get(j) for j in ARM_JOINTS]
+        start = self.last_arm
+        # the measured joints if there is no last target or it is far from them (the arm was moved meanwhile, e.g.
+        # homed by arm_motion); not otherwise: with arm_servo the joints carry the compensation, the plan does not
+        if start is None or (None not in measured and np.max(np.abs(np.subtract(start, measured))) > 0.5):
+            start = measured
+        if group == 'arm' and self.limits is not None and None not in start:
+            times, targets = profile(self.limits, [start] + targets, dt=0.02, min_time=duration)
+            duration = times[-1]
+        else:
+            times = [duration * i / len(targets) for i in range(1, len(targets) + 1)]
         points = []
-        for i, target in enumerate(targets, start=1):
-            t = duration * i / len(targets)
+        for t, target in zip(times, targets):
             points.append(JointTrajectoryPoint(positions=[float(v) for v in target],
                                                time_from_start=DurationMsg(sec=int(t), nanosec=int((t % 1) * 1e9))))
         goal = FollowJointTrajectory.Goal(trajectory=JointTrajectory(joint_names=joints, points=points))
@@ -320,12 +344,16 @@ class TaskManager(Node):
 
         client.send_goal_async(goal).add_done_callback(on_goal)
         # wall-clock timeout, generous because sim time may run slower than real time
+        if group == 'arm':
+            self.last_arm = None  # until the move succeeds: the next one starts from the measured joints
         if not done.wait(timeout=duration * 5 + 10):
             self.get_logger().error(f'{group} move timed out')
             return False
         if result.get('code') != FollowJointTrajectory.Result.SUCCESSFUL:
             self.get_logger().error(f'{group} move failed: {result.get("code")}')
             return False
+        if group == 'arm':
+            self.last_arm = [float(v) for v in positions]
         return True
 
 
