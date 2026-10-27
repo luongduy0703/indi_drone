@@ -1,0 +1,16 @@
+# Arm joint limits from a reaction torque budget (aerial_manip_sim/joint_limits.py; P7-0 decision 4, approved
+# 2026-10-27; indi_sim results/P70_REPORT.md 6.3). Used by drone_task_manager (trajectory profiles) and arm_servo
+# (output limiter): one set of numbers.
+# Drone torque capacity at hover thrust, x500_arm (indi_sim gz/x500_arm/make_x500_arm.py report). Real drone: replace.
+capacity_nm: {roll: 3.00, pitch: 3.00, yaw: 0.276}
+budget: 0.5             # share of the capacity the arm's reaction may take per axis
+rise_time: 0.035        # s, servo speed step (sim estimate, P7-0 6.3); measure the real servos on the bench
+servo_speed: 6.98       # rad/s, MG996R 0.15 s/60 deg (servo_model max_speed)
+joints:
+  Revolute_Joint_1: {axis: yaw, inertia: pose}            # vertical axis: yaw, inertia at the current pose
+  Revolute_Joint_2: {axis: pitch, inertia: workspace}     # horizontal: pitch at J1 = 0 (roll otherwise, same capacity)
+  Revolute_Joint_3: {axis: pitch, inertia: workspace}
+# workspace for the largest J2 / J3 inertia (rad)
+workspace:
+  Revolute_Joint_2: [0.0, 1.570796]
+  Revolute_Joint_3: [-1.570796, 0.0]

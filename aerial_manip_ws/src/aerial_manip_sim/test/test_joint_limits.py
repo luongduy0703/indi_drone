@@ -1,0 +1,90 @@
+"""pytest test/test_joint_limits.py (needs the generated indi_sim model: python3 gz/x500_arm/make_x500_arm.py)"""
+
+from pathlib import Path
+
+import numpy as np
+import pytest
+import yaml
+
+from aerial_manip_sim.joint_limits import JointLimits, RateLimiter, profile, trapezoid
+
+URDF = Path.home() / "INDI_drone/indi_sim/gz/models/x500_arm/arm_x500.urdf"
+CFG = Path(__file__).resolve().parents[1] / "config" / "joint_limits.yaml"
+needs_model = pytest.mark.skipif(not URDF.exists(), reason="x500_arm model not generated")
+HOME = [0.0, 0.524, -1.571, 0.0]
+STRETCHED = [0.0, 1.5708, 0.0, 0.0]
+
+
+def lim():
+    return JointLimits(URDF.read_text(), yaml.safe_load(CFG.read_text()))
+
+
+@needs_model
+def test_limits_follow_the_approved_table():
+    m = lim()
+    v, a = m.limits(STRETCHED)  # J1 at the largest inertia: 0.27 rad/s, 7.7 rad/s^2
+    assert v[0] == pytest.approx(0.27, abs=0.01) and a[0] == pytest.approx(7.7, abs=0.1)
+    assert v[1] == pytest.approx(2.9, abs=0.05) and a[1] == pytest.approx(84, abs=1)
+    assert v[2] == pytest.approx(6.98) and a[2] == pytest.approx(320, abs=5)  # J3: the servo speed limits
+    assert v[3] == pytest.approx(6.98) and np.isinf(a[3])
+    vh, ah = m.limits(HOME)  # J1 at home (I 0.0014): far less restrictive, J2 / J3 do not depend on the pose
+    assert vh[0] > 3.0 and ah[0] > 90 and vh[1] == v[1] and ah[1] == a[1]
+
+
+def test_trapezoid_time():
+    assert trapezoid(1.0, 1.0, np.inf) == pytest.approx(1.0)
+    assert trapezoid(1.0, 1.0, 10.0) == pytest.approx(1.1)        # cruise + one ramp time
+    assert trapezoid(0.01, 1.0, 10.0) == pytest.approx(2 * np.sqrt(0.001))  # triangular
+
+
+@needs_model
+def test_profile_keeps_the_limits_and_ends_on_the_goal():
+    m = lim()
+    # a fold-and-swing transit (sharp corners: stops) and a near straight descent (no stop)
+    path = [HOME, [0.0, 0.524, -0.9, 0.0], [0.4, 0.6, -0.9, 0.1], [0.4, 0.62, -0.88, 0.1], [0.4, 0.64, -0.86, 0.1]]
+    times, points = profile(m, path, dt=0.002)
+    q = np.vstack([path[0]] + points)
+    t = np.concatenate([[0.0], times])
+    np.testing.assert_allclose(q[-1], path[-1])
+    v = np.diff(q, axis=0) / np.diff(t)[:, None]
+    for k in range(len(v)):
+        assert np.all(np.abs(v[k]) <= m.limits(q[k])[0] * 1.02 + 1e-9)
+    # speed steps (corners, ramp ends sampled by dt) stay within the speed limit, the step budget
+    dv = np.abs(np.diff(v, axis=0))
+    for k in range(len(dv)):
+        assert np.all(dv[k] <= m.limits(q[k])[0] * 1.02 + 1e-9)
+    # acceleration within the limit away from the corners (samples with a speed step > 10 % of the limit)
+    h = np.diff(t)
+    acc = dv / (0.5 * (h[:-1] + h[1:]))[:, None]  # the last interval is shorter
+    smooth = np.all(dv <= 0.1 * m.limits(HOME)[0], axis=1)
+    for k in np.flatnonzero(smooth):
+        amax = np.minimum(m.limits(q[k])[1], m.limits(q[k + 2])[1])
+        assert np.all(acc[k] <= amax * 1.05)
+    # a stop at the fold corner: the speed there drops to a few acceleration steps (dt 2 ms)
+    k = np.argmin(np.linalg.norm(q - path[1], axis=1))
+    speed = np.linalg.norm(v, axis=1)
+    assert speed[k - 2:k + 2].min() < 0.1 * speed.max()
+
+
+@needs_model
+def test_profile_stretches_to_the_planned_time():
+    times, points = profile(lim(), [HOME, [0.05, 0.6, -1.5, 0.0]], min_time=2.0)
+    assert times[-1] == pytest.approx(2.0)
+    np.testing.assert_allclose(points[-1], [0.05, 0.6, -1.5, 0.0])
+
+
+@needs_model
+def test_rate_limiter_smooths_a_jump_without_overshoot():
+    m = lim()
+    rl = RateLimiter(m)
+    q0 = np.array([0.0, 1.2, -1.5, 0.0])
+    rl.reset(q0)
+    target = q0 + [-0.44, 0.07, -0.07, 0.0]  # the P7-0 arm_servo jump (db0_111843, t 47.56 s)
+    qs = [rl.step(target, 0.02) for _ in range(200)]
+    q = np.vstack([q0] + qs)
+    v = np.diff(q, axis=0) / 0.02
+    for k in range(len(v)):
+        assert np.all(np.abs(v[k]) <= m.limits(q[k])[0] * 1.001 + 1e-9)
+    assert np.all(np.abs(np.diff(v[:, 0])) <= m.limits(q0)[1][0] * 0.02 * 1.5)
+    np.testing.assert_allclose(q[-1], target)
+    assert np.all(q[:, 0] >= target[0] - 1e-12)  # no overshoot
