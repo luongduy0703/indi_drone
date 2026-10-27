@@ -45,8 +45,8 @@ HERE = Path(__file__).parent
 ORDER = ["c_pick_none_pid", "c_pick_none_indi", "c_pick_gt_pid", "c_pick_gt_indi", "p70_pick_gt_indi_db1",
          "p70_pick_gt_indi_db0"]
 LABEL = {"c_pick_none_pid": "original PID", "c_pick_none_indi": "original INDI", "c_pick_gt_pid": "comp (truth) PID",
-         "c_pick_gt_indi": "comp (truth) INDI", "p70_pick_gt_indi_db1": "comp INDI\nservo model, dead band 1°",
-         "p70_pick_gt_indi_db0": "comp INDI\nservo model, no dead band"}
+         "c_pick_gt_indi": "comp (truth) INDI\nPart C", "p70_pick_gt_indi_db1": "comp INDI\nservo, dead band 1°",
+         "p70_pick_gt_indi_db0": "comp INDI\nservo, no dead band"}
 COLORS = ["#7fb3d5", "#1f618d", "#f0b27a", "#ba4a00", "#1e8449", "#7d3c98"]
 GROUPS = []  # tags present, in ORDER (main)
 
@@ -322,7 +322,7 @@ def servo_rows():
             ("largest correction [rad]", lambda x: x["dq_max_rad"], 1, "{:.3f}")]
 
 
-def plot(runs, out, title):
+def plot(runs, out, suptitle):
     fig, axes = plt.subplots(1, 3, figsize=(max(14, 3.3 * len(GROUPS) + 1), 4.4))
     for gi, g in enumerate(GROUPS):
         att = [a for r in runs if r["group"] == g for a in r["attempts"] if "ee_err_xy" in a]
@@ -347,7 +347,7 @@ def plot(runs, out, title):
     axes[0].scatter([], [], color="0.4", marker="o", label="hit (ball carried)")
     axes[0].scatter([], [], color="0.4", marker="x", label="miss")
     axes[0].legend(fontsize=8)
-    fig.suptitle(title, fontsize=11)
+    fig.suptitle(suptitle, fontsize=11)
     fig.tight_layout()
     fig.savefig(out, dpi=120)
 
