@@ -3,9 +3,11 @@
 PID vs INDI, and the floor drag test of offboard_bridge's ground monitor (round 4 decision 3).
 
     python3 analyze_phase6c.py logs/c_pick_*.ulg [--floor logs/c_floor_*.ulg] [--out results/phase6c]
+    python3 analyze_phase6c.py logs/c_pick_gt_indi_*.ulg logs/p70_pick_*.ulg --out results/p70_pick  (P7-0)
 
-Pick runs (tag c_pick_<none|gt>_<pid|indi>, nav:=gps, ball at task (0, -0.19), clearance 5 cm, hover +4 cm): per
-grasp attempt (task_manager "RETURNING: object at (x, y), attempt k"), everything in the world frame with Gazebo truth:
+Pick runs (tag c_pick_<none|gt>_<pid|indi>, P7-0: p70_pick_gt_indi_<db1|db0> with the servo model; group = tag;
+nav:=gps, ball at task (0, -0.19), clearance 5 cm, hover +4 cm): per grasp attempt (task_manager "RETURNING: object
+at (x, y), attempt k"), everything in the world frame with Gazebo truth:
   target      planner target (x, y, object_height): comp none = task frame of the arm at t_plan (the drone pose then),
               comp gt = table frame (arm_motion relay_frame table)
   tool        assarm_task tool point of the joints at t_close (gripper starts closing), arm base from the TRUE pose
@@ -18,7 +20,7 @@ contact is a failure) AND not flipped; landing verdict (drone data) vs truth.
 Hover at the work position (over_table -> pick_done): truth position error to the setpoint (local NED -> world through
 the takeoff point), attitude error to the setpoint (ULog), motor saturation.
 Servo (comp gt): sample rate, truth age at the command, compute time, compensated share, actuation lag (cross
-correlation of /servo/command with /joint_states).
+correlation of /servo/command with /joint_states, shift searched over 0-1.5 s; Part C first used 0-0.6 s).
 Floor runs (c_floor_*): first ground contact from the range (skids < 8 cm) -> disarm (actuator_armed), tilt, the
 bridge's reason (launch log).
 """
@@ -40,9 +42,21 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 
 HERE = Path(__file__).parent
-GROUPS = [("none", "pid"), ("none", "indi"), ("gt", "pid"), ("gt", "indi")]
-LABEL = {"none": "original", "gt": "comp (truth)"}
-COLORS = {("none", "pid"): "#7fb3d5", ("none", "indi"): "#1f618d", ("gt", "pid"): "#f0b27a", ("gt", "indi"): "#ba4a00"}
+ORDER = ["c_pick_none_pid", "c_pick_none_indi", "c_pick_gt_pid", "c_pick_gt_indi", "p70_pick_gt_indi_db1",
+         "p70_pick_gt_indi_db0"]
+LABEL = {"c_pick_none_pid": "original PID", "c_pick_none_indi": "original INDI", "c_pick_gt_pid": "comp (truth) PID",
+         "c_pick_gt_indi": "comp (truth) INDI", "p70_pick_gt_indi_db1": "comp INDI\nservo model, dead band 1°",
+         "p70_pick_gt_indi_db0": "comp INDI\nservo model, no dead band"}
+COLORS = ["#7fb3d5", "#1f618d", "#f0b27a", "#ba4a00", "#1e8449", "#7d3c98"]
+GROUPS = []  # tags present, in ORDER (main)
+
+
+def color(g):
+    return COLORS[ORDER.index(g) % len(COLORS)] if g in ORDER else "0.4"
+
+
+def group_label(g, sep=" "):
+    return LABEL.get(g, g).replace("\n", sep)
 
 
 def fmt(v, scale=100, f="{:.1f}"):
@@ -129,7 +143,7 @@ def servo_stats(bag, active):
         if len(grid) < 200 or np.ptp(qc) < 0.05:
             continue
         best = None
-        for lag in np.arange(0.0, 0.6, 0.005):
+        for lag in np.arange(0.0, 1.5, 0.005):
             e = np.interp(grid - lag, tc, qc) - np.interp(grid, tj, qj)
             rms = float(np.sqrt(np.nanmean(e ** 2)))
             if best is None or rms < best[1]:
@@ -145,7 +159,8 @@ def pick_run(ulg):
     js = mission(ulg)
     ev = js["events"]
     tag = Path(ulg).stem.rsplit("_", 2)[0]
-    comp, ctrl = tag.split("_")[-2:]
+    words = tag.split("_")
+    comp = "gt" if "gt" in words else "none"
     bag = bag_for(ulg)
     tr = Truth(bag)
     Rt, tt, info = table_T()
@@ -158,7 +173,7 @@ def pick_run(ulg):
     model = ArmModel(tr.urdf)
     from analyze_contacts import episodes, load_contacts
     contacts = episodes(load_contacts(bag))
-    run = {"name": Path(ulg).stem, "group": (comp, ctrl), "attempts": [],
+    run = {"name": Path(ulg).stem, "group": tag, "attempts": [],
            "pick_error": js.get("pick_error", js.get("error", ""))}
     verdict = next((e for e in reversed(ev) if e["event"] == "landing_verdict"), None)
     run["verdict_on_stand"] = bool(verdict and verdict["on_stand"])
@@ -252,7 +267,7 @@ def floor_run(ulg):
 def tables(runs):
     by = {g: [r for r in runs if r["group"] == g] for g in GROUPS}
     alla = {g: [a for r in by[g] for a in r["attempts"]] for g in GROUPS}
-    lines = ["| | " + " | ".join(f"{LABEL[c]} {k.upper()}" for c, k in GROUPS) + " |", "|---" * (len(GROUPS) + 1) + "|"]
+    lines = ["| | " + " | ".join(group_label(g) for g in GROUPS) + " |", "|---" * (len(GROUPS) + 1) + "|"]
 
     def row(label, cells):
         lines.append(f"| {label} | " + " | ".join(cells) + " |")
@@ -285,35 +300,41 @@ def tables(runs):
 
 
 def servo_table(runs):
-    s = [r["servo"] for r in runs if r.get("servo")]
-    if not s:
+    gs = [g for g in GROUPS if any(r.get("servo") for r in runs if r["group"] == g)]
+    if not gs:
         return ""
-    rows = [("sample rate [Hz]", [x["rate_hz"] for x in s], 1, "{:.1f}"),
-            ("period p95 [ms]", [x["period_p95_ms"] for x in s], 1, "{:.1f}"),
-            ("truth pose age at the command, mean [ms]", [x["truth_age_ms"][0] for x in s if x["truth_age_ms"]], 1,
-             "{:.1f}"),
-            ("truth pose age, p95 [ms]", [x["truth_age_ms"][1] for x in s if x["truth_age_ms"]], 1, "{:.1f}"),
-            ("compute time, mean [ms]", [x["compute_ms"][0] for x in s], 1, "{:.2f}"),
-            ("actuation lag command -> /joint_states [ms]", [x["actuation_lag_ms"] for x in s], 1, "{:.0f}"),
-            ("compensated samples [%]", [x["compensated"] for x in s], 100, "{:.1f}"),
-            ("largest correction [rad]", [x["dq_max_rad"] for x in s], 1, "{:.3f}")]
-    return "\n".join(["| servo (comp truth runs) | mean ± std |", "|---|---|"] +
-                     [f"| {lab} | {fmt(v, sc, f)} |" for lab, v, sc, f in rows])
+    by = {g: [r["servo"] for r in runs if r["group"] == g and r.get("servo")] for g in gs}
+    lines = ["| servo | " + " | ".join(group_label(g) for g in gs) + " |", "|---" * (len(gs) + 1) + "|"]
+    for lab, key, sc, f in servo_rows():
+        lines.append(f"| {lab} | " + " | ".join(fmt([key(x) for x in by[g]], sc, f) for g in gs) + " |")
+    return "\n".join(lines)
 
 
-def plot(runs, out):
-    fig, axes = plt.subplots(1, 3, figsize=(14, 4.2))
+def servo_rows():
+    t = lambda k, i: lambda x: x[k][i] if x.get(k) else None  # noqa: E731
+    return [("sample rate [Hz]", lambda x: x["rate_hz"], 1, "{:.1f}"),
+            ("period p95 [ms]", lambda x: x["period_p95_ms"], 1, "{:.1f}"),
+            ("truth pose age at the command, mean [ms]", t("truth_age_ms", 0), 1, "{:.1f}"),
+            ("truth pose age, p95 [ms]", t("truth_age_ms", 1), 1, "{:.1f}"),
+            ("compute time, mean [ms]", t("compute_ms", 0), 1, "{:.2f}"),
+            ("actuation lag command -> /joint_states [ms]", lambda x: x["actuation_lag_ms"], 1, "{:.0f}"),
+            ("compensated samples [%]", lambda x: x["compensated"], 100, "{:.1f}"),
+            ("largest correction [rad]", lambda x: x["dq_max_rad"], 1, "{:.3f}")]
+
+
+def plot(runs, out, title):
+    fig, axes = plt.subplots(1, 3, figsize=(max(14, 3.3 * len(GROUPS) + 1), 4.4))
     for gi, g in enumerate(GROUPS):
         att = [a for r in runs if r["group"] == g for a in r["attempts"] if "ee_err_xy" in a]
         x = gi + np.linspace(-0.2, 0.2, max(len(att), 1))[:len(att)]
         for ax, key in zip(axes[:2], ("ee_err_xy", "base_motion")):
             for xi, a in zip(x, att):
-                ax.scatter(xi, 100 * a[key], color=COLORS[g], marker="o" if a["hit"] else "x", s=45, lw=1.5)
+                ax.scatter(xi, 100 * a[key], color=color(g), marker="o" if a["hit"] else "x", s=45, lw=1.5)
         rr = [r for r in runs if r["group"] == g]
         ok = sum(r["success"] for r in rr)
-        axes[2].bar(gi, ok, color=COLORS[g], width=0.6)
+        axes[2].bar(gi, ok, color=color(g), width=0.6)
         axes[2].text(gi, ok + 0.05, f"{ok}/{len(rr)}", ha="center", fontsize=9)
-    ticks = [f"{LABEL[c]}\n{k.upper()}" for c, k in GROUPS]
+    ticks = [group_label(g, "\n") for g in GROUPS]
     for ax, title in zip(axes, ("end effector - true ball at grasp [cm]", "arm base motion plan -> grasp [cm]",
                                 "runs: ball home, no table contact, no flip")):
         ax.set_xticks(range(len(GROUPS)), ticks, fontsize=8)
@@ -322,12 +343,11 @@ def plot(runs, out):
         ax.set_ylim(bottom=0)
     axes[2].set_ylim(0, 3.5)
     axes[0].axhline(1.0, color="0.4", lw=1, ls="--")
-    axes[0].text(3.45, 1.05, "~capture", fontsize=7, ha="right", color="0.3")
+    axes[0].text(len(GROUPS) - 0.55, 1.05, "~capture", fontsize=7, ha="right", color="0.3")
     axes[0].scatter([], [], color="0.4", marker="o", label="hit (ball carried)")
     axes[0].scatter([], [], color="0.4", marker="x", label="miss")
     axes[0].legend(fontsize=8)
-    fig.suptitle("Phase 6 C: original pipeline vs base-motion compensation with the ground truth pose (nav gps, ball "
-                 "task (0, -0.19))", fontsize=11)
+    fig.suptitle(title, fontsize=11)
     fig.tight_layout()
     fig.savefig(out, dpi=120)
 
@@ -337,14 +357,17 @@ def main():
     ap.add_argument("ulogs", nargs="*")
     ap.add_argument("--floor", nargs="*", default=[])
     ap.add_argument("--out", default=str(HERE / "results" / "phase6c"))
+    ap.add_argument("--title", default="Phase 6 C: original pipeline vs base-motion compensation with the ground truth "
+                                       "pose (nav gps, ball task (0, -0.19))")
     a = ap.parse_args()
     out = {}
     if a.ulogs:
         runs = [pick_run(u) for u in a.ulogs]
+        GROUPS[:] = sorted({r["group"] for r in runs}, key=lambda g: (ORDER.index(g) if g in ORDER else 99, g))
         print(tables(runs))
         print()
         print(servo_table(runs))
-        plot(runs, Path(a.out + "_pick.png"))
+        plot(runs, Path(a.out + "_pick.png"), a.title)
         out["pick"] = runs
     if a.floor:
         fl = [floor_run(u) for u in a.floor]
