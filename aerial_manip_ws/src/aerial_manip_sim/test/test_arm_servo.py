@@ -85,3 +85,19 @@ def test_clearance_check_stops_short_of_the_landing_gear():
     assert 0.5 < q[0] < 1.0
     q, projected = ArmServo.clear_of_drone(fake, q_prev, np.array([0.55, 0.524, -1.571, 0.0]), {})
     assert not projected and q[0] == 0.55
+
+
+def test_blend_weight_fades_and_waits_after_a_failure():
+    from aerial_manip_sim.arm_servo import blend_weight
+    step, hold = 0.08, 0.25  # 50 Hz, blend_time 0.25 s
+    w = 0.0
+    for _ in range(5):
+        w = blend_weight(w, 1.0, False, 1e9, step, hold)
+    assert w == pytest.approx(0.4)                            # rises by dt / blend_time per sample
+    w = blend_weight(w, 1.0, True, 0.0, step, hold)
+    assert w == pytest.approx(0.32)                           # IK failing: falls
+    for k in range(12):                                       # IK fine again, 0.02..0.24 s after the failure
+        w = blend_weight(w, 1.0, False, 0.02 * (k + 1), step, hold)
+        assert w == pytest.approx(0.32)                       # holds: no rise within blend_time
+    assert blend_weight(w, 1.0, False, 0.26, step, hold) == pytest.approx(0.40)
+    assert blend_weight(0.32, 0.1, False, 0.1, step, hold) == pytest.approx(0.24)  # may still fall to a lower target

@@ -30,6 +30,9 @@ arm 2.4 mm from the landing gear. Now:
     dt / blend_time per sample (fades in and out over blend_time); if the IK fails (or moves a joint more than
     max_jump from the plan) the last command is held and the weight decreases each sample until the IK succeeds:
     never a jump back to the plan; without a fresh pose the last correction fades out
+  - hysteresis (P7-0b decision): after an IK failure the weight may rise again only blend_time later (it holds or
+    falls until then); without it the weight chattered at the reach boundary (fail, hold, lower, succeed, raise,
+    fail: 12-24 switches in 0.3 s, J3 targets jumping 0.13 rad)
   - the command passes the joint speed / acceleration limiter of the reaction torque budget (joint_limits, the
     planner's limits, aerial_manip_sim.joint_limits.RateLimiter)
   - then the drone clearance check of the planner (drone_obstacles, its min_clearance, 10 mm): a command closer to the
@@ -91,6 +94,13 @@ def weight_for_height(z, z_full, z_none):
     return float(np.clip((z_none - z) / (z_none - z_full), 0.0, 1.0))
 
 
+def blend_weight(w, target, failing, since_fail, step, hold):
+    """next correction weight: towards target by at most step; towards 0 while the IK fails; no rise within hold s
+    of the last failure (hysteresis)"""
+    goal = 0.0 if failing else min(target, w) if since_fail < hold else target
+    return min(goal, w + step) if w < goal else max(goal, w - step)
+
+
 class Plan:
     """a FollowJointTrajectory goal from t0 (sim s), linear between start and the points"""
 
@@ -138,11 +148,13 @@ class ArmServo(Node):
         self.max_offset, self.max_angle, self.max_jump = g("max_offset"), g("max_angle"), g("max_jump")
         self.truth_timeout = g("truth_timeout")
         self.z_full, self.z_none = g("z_full"), g("z_none")
-        self.blend_step = self.dt / g("blend_time")
+        self.blend_time = g("blend_time")
+        self.blend_step = self.dt / self.blend_time
         self.limits_cfg = yaml.safe_load(open(g("joint_limits"))) if g("joint_limits") else None
         self.obstacles_cfg = yaml.safe_load(open(g("drone_obstacles"))) if g("drone_obstacles") else None
         self.limiter, self.obstacles = None, None
         self.w, self.failing = 0.0, False       # correction weight (blended), IK failing
+        self.t_fail = -math.inf                 # last IK failure (hysteresis)
         self.dq, self.w_dq = np.zeros(4), 0.0   # last correction and its weight
         self.q_out = None                       # last command sent
         self.checked = None                     # (joints + gripper, clearance) of the last full clearance check
@@ -247,9 +259,8 @@ class ArmServo(Node):
                 pose = (Ra, ta)
                 if target == 0.0:
                     info["why"] = "transit"
-        # blend: towards the target, down while the IK fails
-        goal = 0.0 if self.failing else target
-        self.w = min(goal, self.w + self.blend_step) if self.w < goal else max(goal, self.w - self.blend_step)
+        self.w = blend_weight(self.w, target, self.failing, self.now() - self.t_fail, self.blend_step,
+                              self.blend_time)
         info["weight"] = round(self.w, 3)
         if self.w <= 0.0:
             self.dq, self.w_dq, self.failing = np.zeros(4), 0.0, False
@@ -259,7 +270,7 @@ class ArmServo(Node):
                 {**info, "why": info.get("why", "") + ", fading"}
         q = compensate_joints(self.model, q_plan, *pose, self.off, self.w)
         if q is None or np.max(np.abs(q - q_plan)) > self.max_jump:
-            self.failing = True
+            self.failing, self.t_fail = True, self.now()
             return None, {**info, "why": "IK failed" if q is None else "jump", "held": True}
         self.failing = False
         self.dq, self.w_dq = q - q_plan, self.w
