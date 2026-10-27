@@ -3,7 +3,9 @@
 Always:
   - home pose (indi_sim/config/x500_arm.yaml arm.home) on /arm/home_pose (latched), max joint error to it on
     /arm/home_error (offboard_bridge / sequencer: landing waits for it)
-  - arm lock from offboard_bridge: /manip/arm_home_request true -> running motions stop and the arm goes home;
+  - arm lock from offboard_bridge: /manip/arm_home_request true -> running motions stop and the arm goes home,
+    the gripper too (home Revolute_Joint_Active, 0 = open; P7-0b: after a pick it stayed at the release opening and
+    the fingers, colliding again since aad7292, touched the stand); /arm/home_error includes the gripper;
     nothing may leave home unless /manip/arm_unlocked is true (A1: on the stand and during takeoff)
   - arm CoM by forward kinematics on /arm/com (PointStamped, x500 base_link frame, FLU) + /arm/com_offset
     (lateral distance from the J1 axis, m)
@@ -107,6 +109,7 @@ class ArmMotion(Node):
         self.home_tol, self.home_time = g("home_tolerance"), g("home_time")
         cfg = yaml.safe_load(open(g("x500_arm_config")))
         self.home = {j: float(cfg["arm"]["home"].get(j, 0.0)) for j in ARM_JOINTS}
+        self.home_grip = float(cfg["arm"]["home"].get(GRIPPER_JOINT, 0.0))
         sc = yaml.safe_load(open(g("scenarios_file"))) if g("scenarios_file") else {"poses": {}, "scenarios": {}}
         self.poses = {**sc.get("poses", {}), "home": self.home}
         self.scenarios = sc.get("scenarios", {})
@@ -187,9 +190,9 @@ class ArmMotion(Node):
         self.get_logger().info(f"{kind} {info if info else ''}")
 
     def home_error(self):
-        if not all(j in self.q for j in ARM_JOINTS):
+        if not all(j in self.q for j in (*ARM_JOINTS, GRIPPER_JOINT)):
             return math.inf
-        return max(abs(self.q[j] - self.home[j]) for j in ARM_JOINTS)
+        return max(max(abs(self.q[j] - self.home[j]) for j in ARM_JOINTS), abs(self.q[GRIPPER_JOINT] - self.home_grip))
 
     def send(self, client, joints, times, positions):
         traj = JointTrajectory(joint_names=joints)
@@ -213,6 +216,7 @@ class ArmMotion(Node):
         self.running = None
         self.homing_since = self.now()
         self.send(self.arm_ac, ARM_JOINTS, [self.home_time], [[self.home[j] for j in ARM_JOINTS]])
+        self.send(self.grip_ac, [GRIPPER_JOINT], [self.home_time], [[self.home_grip]])
         self.event("home", reason=why)
 
     # ------------------------------------------------------------------ inputs
