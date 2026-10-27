@@ -358,8 +358,14 @@ def main():
     # self collision (Phase 6 B decision 2), arm against the drone only (landing gear, body, rotors). dartsim skips
     # links joined by a joint and otherwise collides two collisions if their collide_bitmask share a bit: every arm
     # link gets its own bit (no arm-arm contacts: the gripper gears mesh, Servo5 / Idle gear boxes overlap), the x500
-    # parts keep the default 0xffff (contact with every arm link, and with the world), the bracket 0x1 (it touches
-    # the arm base plate by construction). World objects keep 0xffff.
+    # parts keep the default, the bracket 0x1 (it touches the arm base plate by construction).
+    # The default collide_bitmask of a collision without <surface><contact> is 0xFF in sdformat 14 (sdf::Contact; the
+    # spec text says 65535), so the world objects and the x500 parts only have bits 0-7: an arm link with a higher bit
+    # collides with nothing (P7-0: Servo5_Pinion_Gear_1 0x100 and Gripper_Right_1 0x200 never touched the ball, the
+    # table or the drone in Phase 6 B round 3 - Part C, the right finger closed through the ball). Arm links use bits
+    # 1-7; the links after them share bit 0 with the bracket, allowed only for a link joined by a joint to the one
+    # before it (dartsim never checks those against each other) - the gripper's right side, Servo5_Pinion_Gear_1 ->
+    # Gripper_Right_1 (Revolute_Joint_8).
     ET.SubElement(model, "self_collide").text = "true"
     inc = ET.SubElement(model, "include", merge="true")
     ET.SubElement(inc, "uri").text = "model://x500_base"
@@ -388,11 +394,12 @@ def main():
     ET.SubElement(j, "parent").text = "base_link"
     ET.SubElement(j, "child").text = "arm_mount_bracket"
     # arm links / joints
+    shared = []  # arm links on bit 0 (with the bracket)
     for bit, l in enumerate(arm_sdf.findall("link"), start=1):
-        if bit > 15:
-            raise RuntimeError("more arm links than collide_bitmask bits")
+        if bit > 7:
+            shared.append(l.get("name"))
         for c in l.findall("collision"):
-            set_collide_bitmask(c, 1 << bit)
+            set_collide_bitmask(c, 1 << bit if bit <= 7 else 0x1)
         # gz sdf -p poses child links relative to their joint frame: only the root link (model frame) is moved
         p = l.find("pose")
         if p is None:
@@ -402,6 +409,9 @@ def main():
         if p.get("relative_to", "__model__") == "__model__":
             p.attrib = {"relative_to": "arm_mount"}
         model.append(l)
+    pairs = {(j.find("parent").text, j.find("child").text) for j in arm_sdf.findall("joint")}
+    if len(shared) > 2 or (len(shared) == 2 and tuple(shared) not in pairs):
+        raise RuntimeError(f"arm links {shared} cannot share collide_bitmask bit 0 (8 bits only, see above)")
     for jt in arm_sdf.findall("joint"):
         model.append(jt)
     j = ET.SubElement(model, "joint", name="arm_mount_joint", type="fixed")
