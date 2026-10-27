@@ -98,7 +98,15 @@ def run(ulg):
     ts = d["vehicle_torque_setpoint"]
     tt = ts["timestamp"] * 1e-6
     S = np.c_[[ts[f"xyz[{i}]"] for i in range(3)]].T
+    # longest run of consecutive saturated samples (250 Hz: neighbours closer than 6 ms)
+    longest, run_start, prev, dt_m = 0.0, None, None, float(np.median(np.diff(tm)))
+    for t in tm[sat]:
+        if prev is None or t - prev > 0.006:
+            run_start = t
+        longest = max(longest, t - run_start + dt_m)
+        prev = t
     out = {"name": Path(ulg).stem, "window_s": float(t1 - t0), "sat_share": float(sat.sum() / max(w.sum(), 1)),
+           "sat_longest_ms": 1000 * longest,
            "motors_high": [int(((M[sat] > 0.99)[:, i]).sum()) for i in range(4)],
            "motors_low": [int(((M[sat] < 0.01)[:, i]).sum()) for i in range(4)], "episodes": []}
     if not sat.any():
@@ -225,7 +233,38 @@ def window_metrics(ulg):
             q = dict(zip(m.name, m.position))
             clear.append((obs(q)[0], ts, obs(q)[1], obs(q)[2]))
     cmin = min(clear) if clear else (np.nan, None, None, None)
-    return {"reaction_peak_nm": dict(zip(AXES, peak.round(3).tolist())),
+    # arm_servo: command speed steps against the acceleration limit (projections at the drone clearance excluded),
+    # compute time, late cycles (/servo/command interval > 1.5 periods)
+    from std_msgs.msg import String
+    cmd = read_bag(bag, "/servo/command", JointState)
+    sv = {}
+    if cmd:
+        tc = np.array([st(m) for _, m in cmd])
+        C = np.array([[dict(zip(m.name, m.position))[j] for j in (*JOINTS, "Revolute_Joint_4")] for _, m in cmd])
+        states = [json.loads(m.data) for _, m in read_bag(bag, "/servo/state", String)]
+        proj = np.array([s["t"] for s in states if s.get("obstacle")])
+        comp_ms = np.array([s["compute_ms"] for s in states])
+        # the command sequence at the nominal period (what the limiter bounds; late cycles reported apart):
+        # |q[k+1] - 2 q[k] + q[k-1]| <= a_max dt^2
+        dt, period = np.diff(tc), 0.02
+        ratios, viol = [], 0
+        for k in range(1, len(C) - 1):
+            if not (t0 <= tc[k] <= t1) or dt[k] > 0.03 or dt[k - 1] > 0.03:
+                continue  # window only, consecutive periods only
+            if len(proj) and np.min(np.abs(proj - tc[k + 1])) < 0.03:
+                continue
+            amax = lim.limits(C[k])[1]
+            r = np.abs(C[k + 1] - 2 * C[k] + C[k - 1]) / (amax * period ** 2)
+            ratios.append(float(np.nanmax(r[np.isfinite(r)])) if np.isfinite(r).any() else 0.0)
+            viol += int(ratios[-1] > 1.1)
+        wc = (tc >= t0) & (tc <= t1)
+        sv = {"cmd_accel_ratio_max": max(ratios) if ratios else None, "cmd_accel_violations": viol,
+              "cmd_steps": len(ratios), "projections": int(len(proj)),
+              "compute_p95_ms": float(np.percentile(comp_ms, 95)), "compute_p99_ms": float(np.percentile(comp_ms, 99)),
+              "compute_over_20ms": int((comp_ms > 20).sum()), "cycles": int(wc.sum()),
+              "late_cycles": int((np.diff(tc[wc]) > 0.03).sum()),
+              "period_p99_ms": float(1000 * np.percentile(np.diff(tc[wc]), 99))}
+    return {**sv, "reaction_peak_nm": dict(zip(AXES, peak.round(3).tolist())),
             "reaction_peak_budget_share": {ax: float(v / budget[ax]) for ax, v in zip(AXES, peak)},
             "reaction_p99_nm": dict(zip(AXES, np.percentile(np.abs(body[w]), 99, axis=0).round(3).tolist())),
             "clearance_min_mm": float(cmin[0] * 1000), "clearance_at": cmin[1:]}
@@ -315,7 +354,14 @@ def main():
         if "reaction_peak_nm" in r:
             print(f"reaction peak (r, p, y) {list(r['reaction_peak_nm'].values())} N m = "
                   f"{[round(v, 2) for v in r['reaction_peak_budget_share'].values()]} of the budget, "
-                  f"clearance min {r['clearance_min_mm']:.1f} mm {r['clearance_at']}")
+                  f"clearance min {r['clearance_min_mm']:.1f} mm {r['clearance_at']}, "
+                  f"longest saturation {r['sat_longest_ms']:.0f} ms")
+            if r.get("cmd_steps"):
+                print(f"arm_servo: command speed step / (a_max dt) max {r['cmd_accel_ratio_max']:.2f}, "
+                      f"> 1.1: {r['cmd_accel_violations']}/{r['cmd_steps']}, projections {r['projections']}, "
+                      f"compute p95 {r['compute_p95_ms']:.1f} p99 {r['compute_p99_ms']:.1f} ms "
+                      f"(> 20 ms: {r['compute_over_20ms']}), late cycles {r['late_cycles']}/{r['cycles']}, "
+                      f"period p99 {r['period_p99_ms']:.1f} ms")
         if "unalloc_mean_abs" in r:
             print("unallocated torque |mean| during saturation (r, p, y):",
                   ", ".join(f"{v:.4f}" for v in r["unalloc_mean_abs"].values()),

@@ -44,11 +44,12 @@ import matplotlib.pyplot as plt  # noqa: E402
 
 HERE = Path(__file__).parent
 ORDER = ["c_pick_none_pid", "c_pick_none_indi", "c_pick_gt_pid", "c_pick_gt_indi", "p70_pick_gt_indi_db1",
-         "p70_pick_gt_indi_db0", "p70b_pick_gt_indi_db1"]
+         "p70_pick_gt_indi_db0", "p70b_pick_gt_indi_db1", "p70c_pick_gt_indi_db1"]
 LABEL = {"c_pick_none_pid": "original PID", "c_pick_none_indi": "original INDI", "c_pick_gt_pid": "comp (truth) PID",
          "c_pick_gt_indi": "comp (truth) INDI\nPart C", "p70_pick_gt_indi_db1": "comp INDI\nservo, dead band 1°",
          "p70_pick_gt_indi_db0": "comp INDI\nservo, no dead band",
-         "p70b_pick_gt_indi_db1": "comp INDI, servo 1°\n+ joint limits (P7-0b)"}
+         "p70b_pick_gt_indi_db1": "comp INDI, servo 1°\n+ joint limits (P7-0b)",
+         "p70c_pick_gt_indi_db1": "P7-0b + hysteresis,\nlimiter fix, gripper home"}
 COLORS = ["#7fb3d5", "#1f618d", "#f0b27a", "#ba4a00", "#1e8449", "#7d3c98"]
 GROUPS = []  # tags present, in ORDER (main)
 
