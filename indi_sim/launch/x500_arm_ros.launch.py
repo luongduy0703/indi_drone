@@ -6,11 +6,14 @@ robot_state_publisher with the generated arm_x500.urdf (the gz_ros2_control plug
 it can read robot_description from this node), /clock bridge, then the controllers of the arm project
 (joint_state_broadcaster, arm_controller, gripper_controller) once the controller manager is up.
 Start it before or together with 'make px4_sitl gz_x500_arm'.
+arm_actuator:=gz (default): the arm project's JTC arm_controller on gz_ros2_control; servo (Phase 7 P7-0):
+arm_position_controller, driven by aerial_manip_sim servo_model (MG996R model, it serves the arm_controller
+action and topic itself).
 """
 from pathlib import Path
 
 from launch import LaunchDescription
-from launch.actions import RegisterEventHandler
+from launch.actions import DeclareLaunchArgument, OpaqueFunction, RegisterEventHandler
 from launch.event_handlers import OnProcessExit
 from launch_ros.actions import Node
 
@@ -30,9 +33,14 @@ def generate_launch_description():
                     arguments=[name, "--controller-manager", "/controller_manager",
                                "--controller-manager-timeout", "300"])
 
-    jsb = spawner("joint_state_broadcaster")
+    def controllers(context):
+        jsb = spawner("joint_state_broadcaster")
+        actuator = context.launch_configurations["arm_actuator"]
+        arm = {"gz": "arm_controller", "servo": "arm_position_controller"}[actuator]
+        return [jsb, RegisterEventHandler(OnProcessExit(target_action=jsb,
+                                                        on_exit=[spawner(arm), spawner("gripper_controller")]))]
+
     return LaunchDescription([
-        rsp, bridge, jsb,
-        RegisterEventHandler(OnProcessExit(target_action=jsb,
-                                           on_exit=[spawner("arm_controller"), spawner("gripper_controller")])),
+        DeclareLaunchArgument("arm_actuator", default_value="gz", description="gz | servo"),
+        rsp, bridge, OpaqueFunction(function=controllers),
     ])

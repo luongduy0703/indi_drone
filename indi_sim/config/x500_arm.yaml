@@ -7,6 +7,10 @@ arm:
   description_dir: ~/realtime-object-detection-for-robotic-arm-applications/ros2_ws/src/assarm_description
   # renamed in the copy: the x500 already has a link called base_link
   base_link_name: arm_base_link
+  # joint velocity limit [rad/s] of the gz joints (original servo_velocity 5.0, used in Phase 6): Phase 7 P7-0 raises it so
+  # that it does not bind the MG996R model of aerial_manip_sim servo_model (6.98 rad/s); the Phase 6 picks never went
+  # above 1.9 rad/s, so they are not affected
+  joint_velocity_limit: 10.0
   # home (rest) pose on the drone: CoM 0.26 cm off the J1 axis (A0), gripper open
   home:
     Revolute_Joint_1: 0.0

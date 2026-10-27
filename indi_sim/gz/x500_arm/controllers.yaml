@@ -13,6 +13,11 @@ controller_manager:
     gripper_controller:
       type: joint_trajectory_controller/JointTrajectoryController
 
+    # Phase 7 P7-0 (launch arm_actuator:=servo): position pass-through for aerial_manip_sim servo_model (MG996R
+    # model), spawned instead of arm_controller (same command interfaces, only one of them is active)
+    arm_position_controller:
+      type: position_controllers/JointGroupPositionController
+
 arm_controller:
   ros__parameters:
     joints:
@@ -40,3 +45,11 @@ gripper_controller:
     constraints:
       goal_time: 0.0
       stopped_velocity_tolerance: 0.0
+
+arm_position_controller:
+  ros__parameters:
+    joints:
+      - Revolute_Joint_1
+      - Revolute_Joint_2
+      - Revolute_Joint_3
+      - Revolute_Joint_4

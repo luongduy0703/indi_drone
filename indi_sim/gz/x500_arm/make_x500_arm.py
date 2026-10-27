@@ -313,6 +313,9 @@ def main():
     root = ET.fromstring(expand_xacro(cfg, desc_dir))
     base = cfg["arm"]["base_link_name"]
     rename_link(root, "base_link", base)
+    for lim in root.iter("limit"):  # arm joint speed (config arm.joint_velocity_limit, P7-0)
+        if lim.get("velocity") is not None:
+            lim.set("velocity", f"{float(cfg['arm']['joint_velocity_limit']):g}")
     added = add_collisions(root, desc_dir / "meshes")
     fk = ArmFK(root, desc_dir / "meshes", base)
 
