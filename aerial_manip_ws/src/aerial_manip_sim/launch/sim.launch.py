@@ -3,7 +3,8 @@
     source ~/INDI_drone/indi_sim/env/harmonic.sh
     ros2 launch aerial_manip_sim sim.launch.py [mode:=script|pipeline|idle] [rate_mode:=0|1] [gui:=true]
         [scenario:=reach_slow] [pose_source:=estimate|groundtruth] [bag:=true] [tag:=b_test]
-        [task:=drone|original] [joint_speed:=0.8] [nav:=flow|gps]
+        [task:=drone|original] [joint_speed:=0.8] [nav:=flow|gps] [table_link_clearance:=0.05] [hover_up:=0.04]
+        [comp:=none|groundtruth]
 
 mode script: world with the landing stand, arm_motion plays config/arm_scenarios.yaml on ~/run.
 mode pipeline: world indi_pick_place (stand + table setup of the arm project, make_pick_world.py), the arm
@@ -13,6 +14,12 @@ mode pipeline: world indi_pick_place (stand + table setup of the arm project, ma
   task:=drone (default): aerial_manip_sim's copy of task_manager, planner kept clear of the landing gear / body
   (config/x500_obstacles.yaml); task:=original: the arm project's task_manager (Part B round 2).
   joint_speed: task_manager's joint speed [rad/s] (task.yaml 0.8; Part B lever b: 0.4).
+hover_up: the drone works this much above the table frame's hover height (indi_pick_place.json, 1.3 m): the arm base
+  is then hover_up higher in the task frame (task_base_offset of arm_motion / task_manager / arm_servo), mission flies
+  there (round 4 decision 2: clearance 5 cm needs +4 cm).
+comp: none (the pipeline of Part B: object relayed in the arm frame with the drone pose, joint trajectories straight to
+  the arm controller) | groundtruth (Part C: object in the table frame, arm_servo compensates the drone motion with the
+  Gazebo pose at 50 Hz, SIM ONLY).
 nav: flow (default, airframe 4022: optical flow + distance sensor, no GNSS, as the real drone indoors) or gps
   (4023, the GNSS configuration of Part B rounds 1-3).
 Flight: ros2 service call /offboard_bridge/takeoff std_srvs/srv/Trigger, then setpoints on /manip/setpoint,
@@ -40,7 +47,8 @@ BAG_TOPICS = ["/joint_states", "/arm/com", "/arm/com_offset", "/arm/home_error",
               "/fmu/out/vehicle_odometry", "/fmu/out/vehicle_local_position", "/fmu/out/vehicle_status",
               "/fmu/in/trajectory_setpoint", "/task/state", "/task/object_position", "/object/position",
               "/perception/camera_pose", "/clock", "/arm/at_work", "/truth/drone_pose", "/truth/ball_pose",
-              "/task/robot_description", "/x500_arm/arm_contacts"]
+              "/task/robot_description", "/x500_arm/arm_contacts", "/fmu/out/distance_sensor", "/fmu/out/vehicle_attitude",
+              "/fmu/out/vehicle_land_detected", "/servo/state", "/servo/command"]
 # Phase 6 B decision A: task_manager's stillness / displacement thresholds for an arm on a hovering drone (the object
 # moves 2-3 cm per 1.5 s in the arm frame). Consequence: an object moved < 6 cm from home is not put back.
 TASK_OVERRIDES = {"settle_tolerance": 0.04, "displaced_threshold": 0.06}
@@ -95,6 +103,9 @@ def setup(context):
                "PX4_GZ_MODELS": str(xs.MODEL_DIR.parent), "PX4_GZ_MODEL_POSE": spawn_pose, "HEADLESS": "1",
                "PX4_PARAM_MC_RATE_MODE": a("rate_mode")}
     sim_time = {"use_sim_time": True}
+    from aerial_manip_sim.arm_motion import TASK_BASE_OFFSET
+    task_offset = [TASK_BASE_OFFSET[0], TASK_BASE_OFFSET[1], TASK_BASE_OFFSET[2] + float(a("hover_up"))]
+    comp = a("comp") == "groundtruth"
     actions = [SetEnvironmentVariable(k, v) for k, v in e.items() if os.environ.get(k) != v]
     actions += [
         ExecuteProcess(cmd=["gz", "sim", "--verbose=2", "-r", "-s", str(world)], env=e, output="log",
@@ -119,7 +130,8 @@ def setup(context):
              additional_env={"PROTOCOL_BUFFERS_PYTHON_IMPLEMENTATION": "python"},
              parameters=[sim_time, {"mode": a("mode"), "scenario": a("scenario"), "pose_source": a("pose_source"),
                                     "scenarios_file": str(_share() / "config" / "arm_scenarios.yaml"),
-                                    "spawn_enu": spawn_enu, "table_pose": table_pose, "gz_world": world_name}]),
+                                    "spawn_enu": spawn_enu, "table_pose": table_pose, "gz_world": world_name,
+                                    "task_base_offset": task_offset, "relay_frame": "table" if comp else "arm"}]),
     ]
     if a("gui") == "true":
         actions.append(ExecuteProcess(cmd=["gz", "sim", "-g"], env=e, output="log"))
@@ -151,10 +163,17 @@ def setup(context):
                              {} if a("task") == "original" else
                              {"drone_obstacles": str(_share() / "config" / "x500_obstacles.yaml"),
                               "table_link_clearance": float(a("table_link_clearance")),
+                              "task_base_offset": task_offset,
+                              "arm_action": "/arm_servo/follow_joint_trajectory" if comp else
+                              "/arm_controller/follow_joint_trajectory",
                               "sim_table_contact_stop": True}],  # SIM ONLY (Gazebo contacts)
                  remappings=[("robot_description", "/task/robot_description"),
                              ("object/position", "/task/object_position")]),
         ]
+        if comp:  # SIM ONLY: ground truth drone pose
+            pipeline_nodes.append(Node(package="aerial_manip_sim", executable="arm_servo", output="screen",
+                                       parameters=[sim_time, {"table_pose": table_pose,
+                                                              "task_base_offset": task_offset}]))
         actions += [wait_spawn, RegisterEventHandler(OnProcessExit(target_action=wait_spawn,
                                                                    on_exit=pipeline_nodes))]
     if a("bag") == "true":
@@ -188,10 +207,14 @@ def generate_launch_description():
         DeclareLaunchArgument("task", default_value="drone", description="drone | original task_manager"),
         DeclareLaunchArgument("joint_speed", default_value="0.8", description="task_manager joint speed [rad/s]"),
         DeclareLaunchArgument("tag", default_value="b_sim"),
-        DeclareLaunchArgument("table_link_clearance", default_value="0.085",
+        DeclareLaunchArgument("table_link_clearance", default_value="0.05",
                               description="task:=drone: every arm link above the table along the transits [m], 0 = off."
-                              " 0.085: worst hover height error measured in round 4 (GNSS, 8.2 cm; flow is worse); with"
-                              " it no object position is plannable (indi_sim/results/PHASE6B_REPORT.md round 4)"),
+                              " 0.05 with hover_up 0.04 (round 4 decision 2, 312 cm2 usable); the measured worst hover"
+                              " height error (GNSS, 8.2 cm) leaves no plannable object position"),
+        DeclareLaunchArgument("hover_up", default_value="0.04",
+                              description="m above the table frame's hover height (round 4 decision 2)"),
+        DeclareLaunchArgument("comp", default_value="none",
+                              description="none | groundtruth (arm_servo base-motion compensation, SIM ONLY)"),
         DeclareLaunchArgument("nav", default_value="flow",
                               description="flow (optical flow + range finder, no GNSS: airframe 4022) | gps (4023)"),
         OpaqueFunction(function=setup),
