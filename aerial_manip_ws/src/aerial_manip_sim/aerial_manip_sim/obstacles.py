@@ -85,12 +85,17 @@ class DroneObstacles(ArmBoxes):
                                np.asarray(b["size"], float)))
 
     def __call__(self, q):
+        """(distance, arm link, drone part) of the closest pair; all arm samples at once per drone box"""
+        pts = self.points(q)
+        links = list(pts)
+        P = np.vstack([pts[k] for k in links])
+        owner = np.repeat(np.arange(len(links)), [len(pts[k]) for k in links])
         best = (np.inf, "", "")
-        for link, p in self.points(q).items():
-            for part, c, R, size in self.boxes:
-                d = np.linalg.norm(np.maximum(np.abs((p - c) @ R) - size / 2, 0.0), axis=1).min()
-                if d < best[0]:
-                    best = (float(d), link, part)
+        for part, c, R, size in self.boxes:
+            d = np.linalg.norm(np.maximum(np.abs((P - c) @ R) - size / 2, 0.0), axis=1)
+            i = int(np.argmin(d))
+            if d[i] < best[0]:
+                best = (float(d[i]), links[owner[i]], part)
         return best
 
 

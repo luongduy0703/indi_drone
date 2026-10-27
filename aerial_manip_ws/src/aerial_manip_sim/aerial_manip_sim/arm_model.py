@@ -36,8 +36,24 @@ class ArmModel:
             self.children.setdefault(j.find("parent").get("link"), []).append(j)
         self.revolute = [j.get("name") for j in self.joints
                          if j.get("type") == "revolute" and j.find("mimic") is None]
+        self._cache = {}
         self.mass = sum(float(l.find("inertial/mass").get("value")) for l in self.links.values()
                         if l.find("inertial") is not None)
+
+    def _parsed(self, j):
+        """joint origin / axis / mimic parsed once (frames runs at 50 Hz in arm_servo)"""
+        key = id(j)
+        if key not in self._cache:
+            o = j.find("origin")
+            mim = j.find("mimic")
+            moving = j.get("type") in ("revolute", "continuous")
+            self._cache[key] = (_vec(o.get("xyz") if o is not None else None),
+                                rpy_matrix(_vec(o.get("rpy") if o is not None else None)),
+                                _vec(j.find("axis").get("xyz")) if moving else None,
+                                (mim.get("joint"), float(mim.get("multiplier", 1)), float(mim.get("offset", 0)))
+                                if mim is not None else None,
+                                j.get("name"), j.find("child").get("link"))
+        return self._cache[key]
 
     def frames(self, q):
         """{link: (R, t)} in the root frame for the joint positions q (dict name -> rad)"""
@@ -47,15 +63,12 @@ class ArmModel:
             p = stack.pop()
             R0, t0 = T[p]
             for j in self.children.get(p, []):
-                o = j.find("origin")
-                t = t0 + R0 @ _vec(o.get("xyz") if o is not None else None)
-                R = R0 @ rpy_matrix(_vec(o.get("rpy") if o is not None else None))
-                if j.get("type") in ("revolute", "continuous"):
-                    mim = j.find("mimic")
-                    qq = (q.get(mim.get("joint"), 0.0) * float(mim.get("multiplier", 1)) + float(mim.get("offset", 0))
-                          if mim is not None else q.get(j.get("name"), 0.0))
-                    R = R @ rot_axis(_vec(j.find("axis").get("xyz")), qq)
-                c = j.find("child").get("link")
+                xyz, Ro, axis, mim, name, c = self._parsed(j)
+                t = t0 + R0 @ xyz
+                R = R0 @ Ro
+                if axis is not None:
+                    qq = q.get(mim[0], 0.0) * mim[1] + mim[2] if mim is not None else q.get(name, 0.0)
+                    R = R @ rot_axis(axis, qq)
                 T[c] = (R, t)
                 stack.append(c)
         return T
