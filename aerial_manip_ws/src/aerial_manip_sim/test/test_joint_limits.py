@@ -88,3 +88,34 @@ def test_rate_limiter_smooths_a_jump_without_overshoot():
     assert np.all(np.abs(np.diff(v[:, 0])) <= m.limits(q0)[1][0] * 0.02 * 1.5)
     np.testing.assert_allclose(q[-1], target)
     assert np.all(q[:, 0] >= target[0] - 1e-12)  # no overshoot
+
+
+@needs_model
+def test_rate_limiter_keeps_the_acceleration_when_the_target_comes_back():
+    """P7-0b: the compensation target reversed faster than J1 could brake; stopping dead on it stepped the speed"""
+    m = lim()
+    rl = RateLimiter(m)
+    q0 = np.array([-0.1, 1.2, -1.5, 0.0])
+    rl.reset(q0)
+    qs = [q0]
+    for k in range(60):
+        target = q0 + [-0.3, 0, 0, 0] if k < 8 else q0 + [-0.12, 0, 0, 0]  # away, then back towards the joint
+        qs.append(rl.step(target, 0.02))
+    q = np.vstack(qs)
+    d2 = np.abs(q[2:, 0] - 2 * q[1:-1, 0] + q[:-2, 0])
+    for k in range(len(d2)):
+        assert d2[k] <= m.limits(q[k + 1])[1][0] * 0.02 ** 2 * 1.001 + 1e-12
+    np.testing.assert_allclose(q[-1], q0 + [-0.12, 0, 0, 0], atol=1e-9)
+
+
+@needs_model
+def test_j1_inertia_table_is_conservative():
+    m = lim()
+    rng = np.random.default_rng(0)
+    for _ in range(50):
+        q = [0.0, rng.uniform(0, 1.5708), rng.uniform(-1.5708, 0), 0.0]
+        exact = m.inertia("Revolute_Joint_1", q)
+        table = m.joint_inertia("Revolute_Joint_1", q)
+        assert exact * 0.999 <= table <= exact * 1.25 + 2e-4
+    assert m.joint_inertia("Revolute_Joint_1", [0, -0.3, 0.2, 0]) == pytest.approx(
+        m.inertia("Revolute_Joint_1", [0, -0.3, 0.2, 0]))  # outside the table: computed

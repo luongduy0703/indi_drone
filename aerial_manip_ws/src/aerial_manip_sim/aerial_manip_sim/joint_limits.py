@@ -58,6 +58,15 @@ class JointLimits:
         for j, s in self.spec.items():
             if s["inertia"] == "workspace":
                 self.fixed[j] = max(self.inertia(j, dict(zip(ws, g))) for g in itertools.product(*grid))
+        # pose joints (J1): table over the workspace joints (41 x 41, other joints at 0), the largest of the 4 cell
+        # corners (cost: 0.7 ms -> a lookup, arm_servo runs it every 20 ms); outside the workspace: computed
+        self.ws_names = list(ws)
+        self.ws_axes = [np.linspace(*ws[j], 41) for j in ws]
+        self.table = {}
+        for j, s in self.spec.items():
+            if s["inertia"] == "pose" and len(ws) == 2:
+                self.table[j] = np.array([[self.inertia(j, {self.ws_names[0]: a, self.ws_names[1]: b})
+                                           for b in self.ws_axes[1]] for a in self.ws_axes[0]])
 
     def _distal(self, link):
         out, todo = [], [link]
@@ -88,8 +97,17 @@ class JointLimits:
         return tot
 
     def joint_inertia(self, joint, q):
-        """the inertia the limits of joint use: at q (pose) or the workspace maximum"""
-        return self.fixed[joint] if joint in self.fixed else self.inertia(joint, q)
+        """the inertia the limits of joint use: the workspace maximum, the table at q (pose) or computed at q"""
+        if joint in self.fixed:
+            return self.fixed[joint]
+        if joint in self.table:
+            qd = self._q(q)
+            x = [qd.get(n, 0.0) for n in self.ws_names]
+            if all(ax[0] <= v <= ax[-1] for v, ax in zip(x, self.ws_axes)):
+                i, k = (min(int(np.searchsorted(ax, v, side="right")) - 1, len(ax) - 2)
+                        for v, ax in zip(x, self.ws_axes))
+                return float(self.table[joint][i:i + 2, k:k + 2].max())
+        return self.inertia(joint, q)
 
     def limits(self, q):
         """(speed, acceleration) limits per joint (ARM_JOINTS order) at the pose q"""
@@ -195,8 +213,9 @@ def profile(lim, waypoints, dt=0.02, min_time=0.0):
 
 
 class RateLimiter:
-    """per joint speed / acceleration limiter (the limits at the current output pose), stops on the target without
-    overshoot"""
+    """per joint speed / acceleration limiter (the limits at the current output pose): brakes to stop on a still
+    target; a target that comes back faster than the joint can brake is overshot and returned to within the limits
+    (P7-0b: stopping dead on it stepped the speed by up to 2.6 rad/s)"""
 
     def __init__(self, lim):
         self.lim = lim
@@ -219,7 +238,8 @@ class RateLimiter:
         dv = np.where(np.isfinite(amax), amax * dt, np.inf)
         v = np.clip(v_stop, self.v - dv, self.v + dv)
         q = self.q + v * dt
-        done = np.sign(target - q) != np.sign(e)  # passed the target
+        # passed the target at a speed it can lose in one step: stop on it; faster: overshoot, come back next steps
+        done = (np.sign(target - q) != np.sign(e)) & (np.abs(v) <= dv)
         q[done] = target[done]
         v[done] = 0.0
         self.q, self.v = q, v
