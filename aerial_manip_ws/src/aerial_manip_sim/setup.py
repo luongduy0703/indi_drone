@@ -30,6 +30,7 @@ setup(
             "wait_topic = aerial_manip_sim.wait_topic:main",
             "arm_servo = aerial_manip_sim.arm_servo:main",
             "joint_step_test = aerial_manip_sim.joint_step_test:main",
+            "servo_model = aerial_manip_sim.servo_model:main",
             "drone_task_manager = aerial_manip_sim.assarm_task.task_manager:main",
         ],
     },

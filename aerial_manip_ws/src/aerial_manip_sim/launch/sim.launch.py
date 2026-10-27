@@ -4,7 +4,7 @@
     ros2 launch aerial_manip_sim sim.launch.py [mode:=script|pipeline|idle] [rate_mode:=0|1] [gui:=true]
         [scenario:=reach_slow] [pose_source:=estimate|groundtruth] [bag:=true] [tag:=b_test]
         [task:=drone|original] [joint_speed:=0.8] [nav:=flow|gps] [table_link_clearance:=0.05] [hover_up:=0.04]
-        [comp:=none|groundtruth]
+        [comp:=none|groundtruth] [arm_actuator:=gz|servo] [servo_deadband_deg:=1.0]
 
 mode script: world with the landing stand, arm_motion plays config/arm_scenarios.yaml on ~/run.
 mode pipeline: world indi_pick_place (stand + table setup of the arm project, make_pick_world.py), the arm
@@ -20,6 +20,9 @@ hover_up: the drone works this much above the table frame's hover height (indi_p
 comp: none (the pipeline of Part B: object relayed in the arm frame with the drone pose, joint trajectories straight to
   the arm controller) | groundtruth (Part C: object in the table frame, arm_servo compensates the drone motion with the
   Gazebo pose at 50 Hz, SIM ONLY).
+arm_actuator: gz (default, the JTC arm_controller on gz_ros2_control, Phase 6) | servo (Phase 7 P7-0: servo_model,
+  MG996R model with speed limit, PWM command delay and dead band servo_deadband_deg; it serves the arm_controller
+  action and topic itself).
 nav: flow (default, airframe 4022: optical flow + distance sensor, no GNSS, as the real drone indoors) or gps
   (4023, the GNSS configuration of Part B rounds 1-3).
 Flight: ros2 service call /offboard_bridge/takeoff std_srvs/srv/Trigger, then setpoints on /manip/setpoint,
@@ -48,7 +51,8 @@ BAG_TOPICS = ["/joint_states", "/arm/com", "/arm/com_offset", "/arm/home_error",
               "/fmu/in/trajectory_setpoint", "/task/state", "/task/object_position", "/object/position",
               "/perception/camera_pose", "/clock", "/arm/at_work", "/truth/drone_pose", "/truth/ball_pose",
               "/task/robot_description", "/x500_arm/arm_contacts", "/fmu/out/distance_sensor", "/fmu/out/vehicle_attitude",
-              "/fmu/out/vehicle_land_detected", "/servo/state", "/servo/command"]
+              "/fmu/out/vehicle_land_detected", "/servo/state", "/servo/command",
+              "/servo_model/state"]
 # Phase 6 B decision A: task_manager's stillness / displacement thresholds for an arm on a hovering drone (the object
 # moves 2-3 cm per 1.5 s in the arm frame). Consequence: an object moved < 6 cm from home is not put back.
 TASK_OVERRIDES = {"settle_tolerance": 0.04, "displaced_threshold": 0.06}
@@ -115,7 +119,8 @@ def setup(context):
                                           "done; exec ./bin/px4 -d"],
                        cwd=str(sitl.BUILD_DIR), env=px4_env, output="log", sigterm_timeout="5"),
         ExecuteProcess(cmd=["MicroXRCEAgent", "udp4", "-p", "8888"], output="log"),
-        IncludeLaunchDescription(PythonLaunchDescriptionSource(str(xs.ROS_LAUNCH))),
+        IncludeLaunchDescription(PythonLaunchDescriptionSource(str(xs.ROS_LAUNCH)),
+                                 launch_arguments={"arm_actuator": a("arm_actuator")}.items()),
         # contact sensors of every arm collision (make_x500_arm.py): table, ball, stand, floor and, with self_collide,
         # the drone itself; for the bag (Phase 6 B decision 4)
         Node(package="ros_gz_bridge", executable="parameter_bridge", name="contacts_bridge", output="log",
@@ -133,6 +138,9 @@ def setup(context):
                                     "spawn_enu": spawn_enu, "table_pose": table_pose, "gz_world": world_name,
                                     "task_base_offset": task_offset, "relay_frame": "table" if comp else "arm"}]),
     ]
+    if a("arm_actuator") == "servo":
+        actions.append(Node(package="aerial_manip_sim", executable="servo_model", output="screen",
+                            parameters=[sim_time, {"deadband_deg": float(a("servo_deadband_deg"))}]))
     if a("gui") == "true":
         actions.append(ExecuteProcess(cmd=["gz", "sim", "-g"], env=e, output="log"))
     if pipeline:
@@ -217,5 +225,9 @@ def generate_launch_description():
                               description="none | groundtruth (arm_servo base-motion compensation, SIM ONLY)"),
         DeclareLaunchArgument("nav", default_value="flow",
                               description="flow (optical flow + range finder, no GNSS: airframe 4022) | gps (4023)"),
+        DeclareLaunchArgument("arm_actuator", default_value="gz",
+                              description="gz (JTC on gz_ros2_control) | servo (servo_model, MG996R model, P7-0)"),
+        DeclareLaunchArgument("servo_deadband_deg", default_value="1.0",
+                              description="arm_actuator:=servo: dead band width [deg]"),
         OpaqueFunction(function=setup),
     ])
