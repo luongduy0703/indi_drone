@@ -238,9 +238,10 @@ class RateLimiter:
         dv = np.where(np.isfinite(amax), amax * dt, np.inf)
         v = np.clip(v_stop, self.v - dv, self.v + dv)
         q = self.q + v * dt
-        # passed the target at a speed it can lose in one step: stop on it; faster: overshoot, come back next steps
+        # passed the target at a speed it can lose in one step: stop on it; faster: overshoot, come back next steps.
+        # The speed is the step actually taken (P7-0c: a speed of 0 there let the next step reverse by 2 a dt)
         done = (np.sign(target - q) != np.sign(e)) & (np.abs(v) <= dv)
         q[done] = target[done]
-        v[done] = 0.0
+        v[done] = e[done] / dt
         self.q, self.v = q, v
         return self.q.copy()

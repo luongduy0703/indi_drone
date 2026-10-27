@@ -109,6 +109,25 @@ def test_rate_limiter_keeps_the_acceleration_when_the_target_comes_back():
 
 
 @needs_model
+def test_rate_limiter_keeps_the_acceleration_when_it_stops_on_a_target_that_reverses():
+    """P7-0c: stopping on the target set the speed to 0 although the last step moved; a target that then reverses
+    stepped the command by up to 2 a dt^2"""
+    m = lim()
+    rl = RateLimiter(m)
+    q0 = np.array([0.0, 1.2, -1.5, 0.0])
+    rl.reset(q0)
+    a1 = m.limits(q0)[1][0]
+    qs, target = [q0], q0.copy()
+    for k in range(80):
+        target = target + [0.5 * a1 * 0.02 ** 2 if k < 40 else -0.9 * a1 * 0.02 ** 2, 0, 0, 0]  # slow, then reverses
+        qs.append(rl.step(target, 0.02))
+    q = np.vstack(qs)
+    d2 = np.abs(q[2:, 0] - 2 * q[1:-1, 0] + q[:-2, 0])
+    for k in range(len(d2)):
+        assert d2[k] <= m.limits(q[k + 1])[1][0] * 0.02 ** 2 * 1.001 + 1e-12
+
+
+@needs_model
 def test_j1_inertia_table_is_conservative():
     m = lim()
     rng = np.random.default_rng(0)
