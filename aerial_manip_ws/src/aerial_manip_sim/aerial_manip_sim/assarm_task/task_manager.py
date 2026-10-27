@@ -11,6 +11,7 @@ the grasp phase (planner.PlanParams.table_links), sized from the drone's height 
 MG996R servos have no force / current feedback): Gazebo contacts of the arm with the table (/x500_arm/arm_contacts)
 outside the grasp phase (a finger during the steps of GRASP_STEPS) stop the arm (goal cancelled), fold the elbow and
 go to rest; the attempt counts as failed.
+Part C: arm_action (default the arm controller): arm_servo's action for the base-motion compensation.
 """
 import threading
 from collections import deque
@@ -19,6 +20,7 @@ import numpy as np
 import rclpy
 import yaml
 from builtin_interfaces.msg import Duration as DurationMsg
+from action_msgs.msg import GoalStatus
 from control_msgs.action import FollowJointTrajectory
 from geometry_msgs.msg import PointStamped
 from rclpy.action import ActionClient
@@ -58,6 +60,7 @@ class TaskManager(Node):
         self.declare_parameter('task_base_offset', [0.0, 0.0, -0.17])
         self.declare_parameter('table_link_clearance', 0.0)       # drone copy: m, 0 = off
         self.declare_parameter('sim_table_contact_stop', False)   # drone copy, SIM ONLY (Gazebo contacts)
+        self.declare_parameter('arm_action', '/arm_controller/follow_joint_trajectory')  # drone copy: arm_servo
 
         p = lambda name: self.get_parameter(name).value
         self.home = np.array(list(p('home_xy')))
@@ -94,8 +97,7 @@ class TaskManager(Node):
 
         actions = ReentrantCallbackGroup()       # action callbacks complete while the worker waits
         logic = MutuallyExclusiveCallbackGroup()  # timer + inputs run one at a time
-        self.arm_client = ActionClient(self, FollowJointTrajectory, '/arm_controller/follow_joint_trajectory',
-                                       callback_group=actions)
+        self.arm_client = ActionClient(self, FollowJointTrajectory, p('arm_action'), callback_group=actions)
         self.gripper_client = ActionClient(self, FollowJointTrajectory,
                                            '/gripper_controller/follow_joint_trajectory', callback_group=actions)
         self.state_pub = self.create_publisher(String, 'task/state', 10)
@@ -253,8 +255,8 @@ class TaskManager(Node):
         for step in steps:
             self.step_label = step.label
             self.get_logger().info(f'  {step.label}')
-            if not self.send(step.group, step.positions, step.duration, step.via):
-                ok = False
+            if not self.send(step.group, step.positions, step.duration, step.via) or self.contact_stop is not None:
+                ok = False  # drone copy: a cancelled goal (contact stop) ends the plan
                 break
         note = 'object put back on the home point' if ok else 'motion failed'
         if self.contact_stop is not None:
@@ -301,7 +303,10 @@ class TaskManager(Node):
         result = {}
 
         def on_result(future):
-            result['code'] = future.result().result.error_code
+            res = future.result()
+            # drone copy: a cancelled goal reports error_code 0 (SUCCESSFUL) too: check the goal status
+            result['code'] = res.result.error_code if res.status == GoalStatus.STATUS_SUCCEEDED else \
+                f'status {res.status}'
             done.set()
 
         def on_goal(future):
