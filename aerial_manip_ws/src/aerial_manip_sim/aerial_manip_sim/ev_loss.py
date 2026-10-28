@@ -6,8 +6,8 @@ reports it invalid; offboard position control then cannot run and PX4 falls back
   1. EV missing or stale for > timeout (0.3 s): LOST. The bridge homes the arm and stops the pick at once (arm lock).
      Height: the height at the detection, raised by up to max_climb when the distance sensor sees a surface closer
      than safe_range (arm near the table); never above the bridge's max_height (indoors, no position: no climbing).
-     The climb (decision 2026-10-28): at once if the arm is out (picking) and the range is short, otherwise only
-     once EV has been missing for > LATE_CLIMB s (a short gap: the arm homes, the height stays).
+     The climb (decision 2026-10-28): at once if picking and the range is short, otherwise only once EV has been
+     missing for > LATE_CLIMB s (a short gap: the arm homes, the height stays).
   2. HOLD_POS while PX4 still has a horizontal position (dead reckoning) for at most POS_HOLD s: offboard position
      hold, then HOLD_ALT: offboard attitude, level, heading kept, the thrust from AltitudeHold on the PX4 height
      (barometer without vision). The switch comes before PX4 invalidates the position (1.5 s after the last sample).
@@ -26,7 +26,7 @@ G = 9.81
 # s after the detection in position hold at most: PX4 flagged the position invalid 1.5 s after the last EV sample in
 # SITL (EKF2_NOAID_TOUT 2 s), the detection comes at 0.3 s
 POS_HOLD = 0.5
-LATE_CLIMB = 1.0     # s of EV missing before the climb when the arm was home at the detection
+LATE_CLIMB = 1.0     # s of EV missing before the climb when not picking at the detection
 CONTACT_TIME = 0.5   # s of contact before LANDED
 
 
@@ -82,11 +82,11 @@ class EvLossHandler:
             return 0.0
         return max(0.0, min(self.max_climb, self.safe_range - rng))
 
-    def update(self, t, flying, ev_age, pos_ok, z, rng=None, contact=False, z_min=-math.inf, arm_out=False):
+    def update(self, t, flying, ev_age, pos_ok, z, rng=None, contact=False, z_min=-math.inf, picking=False):
         """t: s; flying: armed and airborne under the bridge; ev_age: s since the last EV sample (inf: none);
         pos_ok: PX4 horizontal position usable (xy_valid, not local_position_invalid); z: PX4 local NED height;
         rng: distance sensor [m]; contact: land detector / distance sensor contact; z_min: the most negative z
-        allowed (max_height); arm_out: the arm away from home (picking). -> state"""
+        allowed (max_height); picking: the pick phase (the arm moving to the object). -> state"""
         dt = 0.0 if self._t_last is None else t - self._t_last
         self._t_last = t
         if self.state == "LANDED":
@@ -97,7 +97,7 @@ class EvLossHandler:
             self.state, self.t_lost = "HOLD_POS", t
             self._z_hold, self._climbed = z, False
             self.z_sp = z
-            if arm_out and self.climb(rng) > 0.0:
+            if picking and self.climb(rng) > 0.0:
                 self.z_sp, self._climbed = max(z_min, z - self.climb(rng)), True
             self._t_back = self._t_contact = None
         back = ev_age <= self.timeout and pos_ok

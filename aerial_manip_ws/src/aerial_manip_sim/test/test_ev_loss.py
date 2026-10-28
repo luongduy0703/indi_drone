@@ -48,22 +48,22 @@ def test_position_invalid_switches_to_altitude_hold_at_once():
 
 def test_climb_at_once_when_picking_near_a_surface_capped_and_below_max_height():
     h = EvLossHandler()
-    h.update(0.0, flying=True, ev_age=0.5, pos_ok=True, z=-1.3, rng=0.42, arm_out=True)
+    h.update(0.0, flying=True, ev_age=0.5, pos_ok=True, z=-1.3, rng=0.42, picking=True)
     assert abs(h.z_sp - (-1.3 - 0.23)) < 1e-9
     h = EvLossHandler()
-    h.update(0.0, flying=True, ev_age=0.5, pos_ok=True, z=-1.3, rng=0.1, arm_out=True)
+    h.update(0.0, flying=True, ev_age=0.5, pos_ok=True, z=-1.3, rng=0.1, picking=True)
     assert abs(h.z_sp - (-1.55)) < 1e-9  # max_climb
     h = EvLossHandler()
-    h.update(0.0, flying=True, ev_age=0.5, pos_ok=True, z=-1.3, rng=0.1, z_min=-1.5, arm_out=True)
+    h.update(0.0, flying=True, ev_age=0.5, pos_ok=True, z=-1.3, rng=0.1, z_min=-1.5, picking=True)
     assert h.z_sp == -1.5
     h = EvLossHandler()
-    h.update(0.0, flying=True, ev_age=0.5, pos_ok=True, z=-1.3, rng=1.2, arm_out=True)  # over the floor: no climb
+    h.update(0.0, flying=True, ev_age=0.5, pos_ok=True, z=-1.3, rng=1.2, picking=True)  # over the floor: no climb
     assert h.z_sp == -1.3
 
 
-def test_arm_home_climbs_only_after_one_second_without_ev():
+def test_not_picking_climbs_only_after_one_second_without_ev():
     h = EvLossHandler()
-    h.update(0.0, flying=True, ev_age=0.35, pos_ok=True, z=-1.3, rng=0.42)  # arm home: hold the height
+    h.update(0.0, flying=True, ev_age=0.35, pos_ok=True, z=-1.3, rng=0.42)  # not picking: hold the height
     assert h.z_sp == -1.3
     h.update(0.6, flying=True, ev_age=0.95, pos_ok=True, z=-1.31, rng=0.42)
     assert h.z_sp == -1.3
@@ -73,7 +73,7 @@ def test_arm_home_climbs_only_after_one_second_without_ev():
     assert abs(h.z_sp - (-1.3 - 0.23)) < 1e-9
 
 
-def test_short_gap_with_the_arm_home_recovers_without_climbing():
+def test_short_gap_not_picking_recovers_without_climbing():
     h = EvLossHandler()
     t, _ = run(h, 0.0, 0.6, flying=True, ev_age=0.6, pos_ok=True, z=-1.3, rng=0.42)
     t, s = run(h, t, t + h.recover_time + 2 * DT, flying=True, ev_age=0.0, pos_ok=True, z=-1.3, rng=0.42)

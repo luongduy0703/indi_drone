@@ -42,7 +42,8 @@ EV loss handler (P7-1 decision 1, ev_loss.EvLossHandler, parameters ev_loss.*; a
 /fmu/in/vehicle_visual_odometry, i.e. nav:=ev): external vision missing or stale for > ev_loss.timeout while flying
 (TAKEOFF, FOLLOW, LANDING before PX4 Land) -> mode EV_LOSS: the arm goes home at once (arm lock, the pick stops), the
 height is held (raised by up to max_climb when the distance sensor sees a surface closer than safe_range, never above
-max_height; at once if the arm is out of home by > landing.arm_home_tolerance, else after 1 s without EV), first in offboard position (PX4 dead reckoning), then in offboard attitude (level, heading kept, thrust
+max_height; at once while picking, i.e. /task/state SETTLING or RETURNING, else after 1 s without EV), first in
+offboard position (PX4 dead reckoning), then in offboard attitude (level, heading kept, thrust
 from ev_loss.AltitudeHold on the PX4 height and the hover thrust estimate) before PX4 invalidates the horizontal
 position (EKF2_NOAID_TOUT, airframe 4024: 2 s). EV back within ev_loss.wait: FOLLOW, holding the current position,
 the arm stays home until ~/hold or ~/land. Otherwise a slow descent (attitude mode) until contact, then disarm (mode
@@ -75,6 +76,9 @@ from aerial_manip_sim.sequence import Sequencer
 PX4_QOS = QoSProfile(reliability=ReliabilityPolicy.BEST_EFFORT, durability=DurabilityPolicy.TRANSIENT_LOCAL,
                      history=HistoryPolicy.KEEP_LAST, depth=1)
 LATCHED = QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL)
+# task_manager (/task/state, first word) states of the pick, from the settle check to the end of the grasp motion; the
+# rest pose (IDLE, COOLDOWN, MOVING_TO_REST) is not picking
+PICK_STATES = ("SETTLING", "RETURNING")
 NAN = float("nan")
 MONITORED_LANDING = ("ARM_HOMING", "HOMING_FAILED", "ABORTED")  # landing sequence states hovering before the alignment
 
@@ -145,6 +149,7 @@ class OffboardBridge(Node):
         self.landed = True
         self.indi_released = False
         self.arm_err, self.t_arm_err = math.inf, -math.inf
+        self.task_state, self.t_task_state = "", -math.inf
         self._drop_until = -math.inf        # ~/test_drop_setpoints
         self._offboard_lost_logged = False
         self._termination_logged = False
@@ -183,6 +188,7 @@ class OffboardBridge(Node):
         sub(HoverThrustEstimate, px4_topic(HoverThrustEstimate, "/fmu/out/hover_thrust_estimate"), self.on_hte, PX4_QOS)
         sub(TrajectorySetpoint, "/manip/setpoint", self.on_setpoint, 10)
         sub(Float64, "/arm/home_error", self.on_arm_err, 10)
+        sub(String, "/task/state", self.on_task_state, 10)
         sub(PoseStamped, "/manip/stand", self.on_stand, LATCHED)
         srv = self.create_service
         srv(Trigger, "~/takeoff", self.srv_takeoff)
@@ -230,6 +236,9 @@ class OffboardBridge(Node):
 
     def on_arm_err(self, m):
         self.arm_err, self.t_arm_err = m.data, self.now()
+
+    def on_task_state(self, m):
+        self.task_state, self.t_task_state = m.data, self.now()
 
     def on_stand(self, m):
         n, e, _ = enu_to_local_ned((m.pose.position.x, m.pose.position.y, m.pose.position.z), self.spawn_enu)
@@ -564,10 +573,10 @@ class OffboardBridge(Node):
         h_rng = self.monitor.range_height(rng, self.tilt)
         contact = self.landed or self.ground_contact or (h_rng is not None and h_rng < 0.02)
         pos_ok = bool(self.pos.xy_valid) and not self.pos_invalid
-        arm_err = self.arm_err if t - self.t_arm_err < 0.5 else math.inf  # arm_motion silent: not home
+        # task_manager publishes /task/state at 10 Hz (0.5 s silent: not picking)
+        picking = t - self.t_task_state < 0.5 and self.task_state.split(":")[0].split(" ")[0] in PICK_STATES
         state = h.update(t, flying, t - self.t_ev, pos_ok, float(self.pos.z), rng, contact,
-                         z_min=self.floor_to_d(self.max_height),
-                         arm_out=arm_err > self.landing_cfg["arm_home_tolerance"])
+                         z_min=self.floor_to_d(self.max_height), picking=picking)
         if state != before:
             self.get_logger().warn(f"EV loss handler: {before} -> {state} (EV {t - self.t_ev:.2f} s old, xy_valid "
                                    f"{self.pos.xy_valid}, position invalid flag {self.pos_invalid}, z {self.pos.z:+.2f}, z_sp {h.z_sp:+.2f}, range {rng}, "
