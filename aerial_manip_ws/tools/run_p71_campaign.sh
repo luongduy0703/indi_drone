@@ -35,7 +35,7 @@ fi
 #   lat     decision 2c: hover cycles EV 1 cm, delay 20 / 50 / 100 ms at 50 Hz, rate 15 / 30 Hz at 20 ms, n=3
 #   latpick decision 2c: pick at the worst configuration of lat that still lands (15 Hz, 20 ms), comp:=groundtruth, n=3
 #   bias0   decision 2a diagnostic: comp:=estimate at EV 1 cm without the slow bias (white noise only), n=3
-PICK="mode:=pipeline rate_mode:=1 nav:=ev arm_actuator:=servo"
+PICK="mode:=pipeline rate_mode:=1 nav:=ev arm_actuator:=servo${LARGS_EXTRA:+ $LARGS_EXTRA}"
 if [ "$WHAT" = pick1 ]; then
     for i in $(seq 1 "$N"); do
         RUNS+=("${PREFIX}_pick_ev1cm_gt_indi_db1|$PICK mocap_noise:=0.01 comp:=groundtruth|pick --indi --ball 0 -0.19")
@@ -81,7 +81,7 @@ if [ "$WHAT" = bias0 ]; then
 fi
 # P7-1 decisions 2 (2026-10-28, after the review), the fake_mocap seed changes from run to run (SEED0 + run index):
 #   drop2   EV loss 1 / 3 / 10 s, hover / work, with the bridge's EV loss handler and airframe 4024 EKF2_NOAID_TOUT 2 s,
-#           COM_POS_FS_EPH 0.3 m, n=2 (N_DROP); DROP_AT="hover" / "work" for one phase only, DROP_S="1" for some lengths
+#           COM_POS_FS_EPH 0.3 m, n=2 (N_DROP); DROP_AT="hover" / "work" for one phase only, DROP_S="1" for some lengths; LARGS_EXTRA="gear_ext:=0.155" adds launch arguments to every run
 #   mism    hover cycles, EV delay 50 ms with EKF2_EV_DELAY 20 / 50 / 80 ms (-30 / match / +30), n=3
 #   combo   EV 100 ms + 15 Hz: hover cycles n=3, then pick (comp:=groundtruth) n=3
 SEEDED=0
