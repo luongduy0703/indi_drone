@@ -38,6 +38,16 @@ or tilt > 20 deg for > 2 s below 0.5 m -> forced disarm (VehicleCommand ARM_DISA
 flight needs a restart of the bridge). The takeoff (the drone starts on the stand) and the landing from ALIGN on are
 the "landing phase" and not monitored. /fmu/out/distance_sensor: airframe 4022 (fused) and 4023 (read, not fused).
 
+EV loss handler (P7-1 decision 1, ev_loss.EvLossHandler, parameters ev_loss.*; active once a sample arrived on
+/fmu/in/vehicle_visual_odometry, i.e. nav:=ev): external vision missing or stale for > ev_loss.timeout while flying
+(TAKEOFF, FOLLOW, LANDING before PX4 Land) -> mode EV_LOSS: the arm goes home at once (arm lock, the pick stops), the
+height is held (raised by up to max_climb when the distance sensor sees a surface closer than safe_range, never above
+max_height), first in offboard position (PX4 dead reckoning), then in offboard attitude (level, heading kept, thrust
+from ev_loss.AltitudeHold on the PX4 height and the hover thrust estimate) before PX4 invalidates the horizontal
+position (EKF2_NOAID_TOUT, airframe 4024: 2 s). EV back within ev_loss.wait: FOLLOW, holding the current position,
+the arm stays home until ~/hold or ~/land. Otherwise a slow descent (attitude mode) until contact, then disarm (mode
+EV_LANDED, a new flight needs a restart of the bridge). The ground monitor keeps only its tilt rule in EV_LOSS.
+
 ~/takeoff is refused unless the rate controller PX4 is running (indi_status.mode) is the one asked through
 ~/set_indi (or MC_RATE_MODE if nothing was asked) and INDI has no latched fault (checks.rate_mode_check).
 """
@@ -48,14 +58,16 @@ import threading
 
 import rclpy
 from geometry_msgs.msg import PointStamped, PoseStamped
-from px4_msgs.msg import (DistanceSensor, EstimatorStatusFlags, IndiStatus, OffboardControlMode, TrajectorySetpoint,
-                          VehicleAttitude, VehicleCommand, VehicleLandDetected, VehicleLocalPosition, VehicleStatus)
+from px4_msgs.msg import (DistanceSensor, EstimatorStatusFlags, FailsafeFlags, HoverThrustEstimate, IndiStatus, OffboardControlMode,
+                          TrajectorySetpoint, VehicleAttitude, VehicleAttitudeSetpoint, VehicleCommand,
+                          VehicleLandDetected, VehicleLocalPosition, VehicleOdometry, VehicleStatus)
 from rclpy.node import Node
 from rclpy.qos import DurabilityPolicy, HistoryPolicy, QoSProfile, ReliabilityPolicy
 from std_msgs.msg import Bool, Float64, String
 from std_srvs.srv import SetBool, Trigger
 
 from aerial_manip_sim.checks import rate_mode_check
+from aerial_manip_sim.ev_loss import AltitudeHold, EvLossHandler
 from aerial_manip_sim.ground_monitor import GroundMonitor
 from aerial_manip_sim.px4_topics import px4_topic
 from aerial_manip_sim.sequence import Sequencer
@@ -98,6 +110,12 @@ class OffboardBridge(Node):
                    ("ground_range", 0.20), ("contact_margin", 0.08))
         for k, v in monitor:
             p(f"monitor.{k}", v)
+        ev_loss = (("timeout", 0.3), ("wait", 3.0), ("max_climb", 0.25), ("safe_range", 0.65),
+                   ("descent_speed", 0.3), ("recover_time", 0.5))
+        for k, v in ev_loss:
+            p(f"ev_loss.{k}", v)
+        p("ev_loss.enabled", True)
+        p("hover_thrust", 0.6)              # until PX4's hover thrust estimate arrives (airframe 4022 MPC_THR_HOVER)
         g = lambda n: self.get_parameter(n).value  # noqa: E731
         self.hover_height, self.max_height = g("hover_height"), g("max_height")
         self.climb_speed, self.sp_timeout = g("climb_speed"), g("setpoint_timeout")
@@ -111,6 +129,15 @@ class OffboardBridge(Node):
         self.landing_cfg["max_attempts"] = int(self.landing_cfg["max_attempts"])
         self.monitor = GroundMonitor(**{k: float(g(f"monitor.{k}")) for k, _ in monitor})
         self.tilt, self.range, self.ground_contact = 0.0, None, False
+        self.ev_cfg = {k: float(g(f"ev_loss.{k}")) for k, _ in ev_loss}
+        self.ev_enabled = g("ev_loss.enabled")
+        self.ev_loss = EvLossHandler(**self.ev_cfg)
+        self.alt_hold = AltitudeHold()
+        self.t_ev = None                    # arrival of the last EV sample (None: no EV, handler off)
+        self.hover_thrust = g("hover_thrust")
+        self.ev_lock = False                # arm kept home after an EV loss until ~/hold or ~/land
+        self.ev_heading = 0.0
+        self.pos_invalid = False            # PX4 failsafe flag local_position_invalid
 
         self.pos = None                     # VehicleLocalPosition
         self.yaw_aligned = False            # EKF yaw alignment (heading_good_for_control stays false on ground)
@@ -132,6 +159,9 @@ class OffboardBridge(Node):
 
         self.pub_ocm = self.create_publisher(OffboardControlMode, px4_topic(OffboardControlMode, "/fmu/in/offboard_control_mode"), PX4_QOS)
         self.pub_tsp = self.create_publisher(TrajectorySetpoint, px4_topic(TrajectorySetpoint, "/fmu/in/trajectory_setpoint"), PX4_QOS)
+        self.pub_att = self.create_publisher(VehicleAttitudeSetpoint,
+                                             px4_topic(VehicleAttitudeSetpoint, "/fmu/in/vehicle_attitude_setpoint"),
+                                             PX4_QOS)
         self.pub_cmd = self.create_publisher(VehicleCommand, px4_topic(VehicleCommand, "/fmu/in/vehicle_command"), PX4_QOS)
         self.pub_state = self.create_publisher(String, "/manip/state", LATCHED)
         self.pub_unlock = self.create_publisher(Bool, "/manip/arm_unlocked", LATCHED)
@@ -146,6 +176,11 @@ class OffboardBridge(Node):
         sub(DistanceSensor, px4_topic(DistanceSensor, "/fmu/out/distance_sensor"), self.on_range, PX4_QOS)
         sub(EstimatorStatusFlags, px4_topic(EstimatorStatusFlags, "/fmu/out/estimator_status_flags"),
             lambda m: setattr(self, "yaw_aligned", m.cs_yaw_align), PX4_QOS)
+        sub(VehicleOdometry, px4_topic(VehicleOdometry, "/fmu/in/vehicle_visual_odometry"),
+            lambda m: setattr(self, "t_ev", self.now()), PX4_QOS)
+        sub(FailsafeFlags, px4_topic(FailsafeFlags, "/fmu/out/failsafe_flags"),
+            lambda m: setattr(self, "pos_invalid", m.local_position_invalid), PX4_QOS)
+        sub(HoverThrustEstimate, px4_topic(HoverThrustEstimate, "/fmu/out/hover_thrust_estimate"), self.on_hte, PX4_QOS)
         sub(TrajectorySetpoint, "/manip/setpoint", self.on_setpoint, 10)
         sub(Float64, "/arm/home_error", self.on_arm_err, 10)
         sub(PoseStamped, "/manip/stand", self.on_stand, LATCHED)
@@ -201,6 +236,10 @@ class OffboardBridge(Node):
         self.stand = (n, e, self.wall_top, m.pose.position.z)
         self.get_logger().info(f"stand at ({n:+.3f}, {e:+.3f}) from the takeoff point, pad top {m.pose.position.z:.3f} m "
                                "above the floor")
+
+    def on_hte(self, m):
+        if m.valid and 0.1 <= m.hover_thrust <= 0.9 and not self.ev_loss.active:  # frozen while the handler flies
+            self.hover_thrust = float(m.hover_thrust)
 
     def on_setpoint(self, m):
         self.ext_sp, self.t_ext_sp = m, self.now()
@@ -261,8 +300,23 @@ class OffboardBridge(Node):
         sp.yawspeed = NAN
         self.pub_tsp.publish(sp)
 
+    def send_attitude(self, yaw, thrust):
+        """offboard attitude: level, heading yaw, collective thrust (EV loss handler)"""
+        ts = int(self.get_clock().now().nanoseconds / 1000)
+        ocm = OffboardControlMode()
+        ocm.timestamp = ts
+        ocm.attitude = True
+        self.pub_ocm.publish(ocm)
+        sp = VehicleAttitudeSetpoint()
+        sp.timestamp = ts
+        sp.q_d = [math.cos(yaw / 2), 0.0, 0.0, math.sin(yaw / 2)]
+        sp.thrust_body = [0.0, 0.0, -float(thrust)]
+        sp.yaw_sp_move_rate = NAN
+        self.pub_att.publish(sp)
+
     def publish_flags(self, unlocked, home_req):
-        state = f"{self.mode}" + (f" / {self.seq.state}" if self.seq else "")
+        state = f"{self.mode}" + (f" / {self.ev_loss.state}" if self.mode == "EV_LOSS" else
+                                  f" / {self.seq.state}" if self.seq else "")
         for val, last, pub in ((unlocked, "_unlocked", self.pub_unlock), (home_req, "_home_req", self.pub_home)):
             if getattr(self, last) != val:
                 pub.publish(Bool(data=val))
@@ -347,9 +401,13 @@ class OffboardBridge(Node):
         if not self._ready(resp) or not self.armed():
             resp.success, resp.message = False, "not armed"
             return resp
+        if self.mode in ("EV_LOSS", "EV_LANDED", "KILLED"):
+            resp.success, resp.message = False, f"no hold in {self.mode}"
+            return resp
         self.hold = (self.pos.x, self.pos.y, self.pos.z)
         self.ext_sp = None
         self.mode = "FOLLOW"
+        self.ev_lock = False
         resp.success, resp.message = True, "holding the current position"
         if self.status.nav_state != VehicleStatus.NAVIGATION_STATE_OFFBOARD:  # e.g. after a failsafe Hold
             self.send(*self.hold, self.heading)
@@ -425,8 +483,14 @@ class OffboardBridge(Node):
             unlocked, home_req = cmd.arm_unlocked, cmd.arm_home or not cmd.arm_unlocked
         else:
             cmd = None
+        if self.ev_step(t, cmd):
+            unlocked, home_req = False, True
+        elif self.ev_lock and self.mode == "FOLLOW":
+            unlocked, home_req = False, True
 
-        if self.mode == "TAKEOFF":
+        if self.mode in ("EV_LOSS", "EV_LANDED"):
+            pass
+        elif self.mode == "TAKEOFF":
             target = self.clamp_d(self.floor_to_d(self.hover_height))
             self.z_ramp = max(target, self.z_ramp - self.climb_speed * 0.05)
             self.send(self.hold[0], self.hold[1], self.z_ramp, self.heading)
@@ -485,6 +549,60 @@ class OffboardBridge(Node):
             self._offboard_lost_logged = True
         self.publish_flags(unlocked, home_req)
 
+    def ev_step(self, t, cmd):
+        """EV loss handler (module doc); True while it flies the drone (the caller locks the arm)"""
+        if not self.ev_enabled or self.t_ev is None or self.mode in ("EV_LANDED", "KILLED"):
+            return False
+        landing = self.mode == "LANDING" and self.seq.state != "COMMIT" and not (cmd is not None and cmd.land)
+        flying = self.mode == "EV_LOSS" or (self.armed() and self.released()
+                                            and (self.mode in ("TAKEOFF", "FOLLOW") or landing))
+        h = self.ev_loss
+        before = h.state
+        rng = self.range
+        contact = self.landed or self.ground_contact or (
+            self.monitor.range_height(rng, self.tilt) is not None
+            and self.monitor.range_height(rng, self.tilt) < self.monitor.contact_margin)
+        pos_ok = bool(self.pos.xy_valid) and not self.pos_invalid
+        state = h.update(t, flying, t - self.t_ev, pos_ok, float(self.pos.z), rng, contact,
+                         z_min=self.floor_to_d(self.max_height))
+        if state != before:
+            self.get_logger().warn(f"EV loss handler: {before} -> {state} (EV {t - self.t_ev:.2f} s old, xy_valid "
+                                   f"{self.pos.xy_valid}, position invalid flag {self.pos_invalid}, z {self.pos.z:+.2f}, z_sp {h.z_sp:+.2f}, range {rng}, "
+                                   f"hover thrust {self.hover_thrust:.3f})")
+        if before in ("OK", "RECOVERED") and h.active:
+            self.ev_mode_before = self.mode
+            self.mode = "EV_LOSS"
+            self.ev_heading = float(self.pos.heading)
+            self.hold = (self.pos.x, self.pos.y, h.z_sp)
+            self.alt_hold.reset()
+        if state == "RECOVERED" and self.mode == "EV_LOSS":
+            self.hold, self.ext_sp = (self.pos.x, self.pos.y, self.pos.z), None
+            self.mode, self.ev_lock = "FOLLOW", True
+            if self.seq is not None and self.seq.state != "AIRBORNE":
+                self.seq._go(t, "AIRBORNE", ev_recovered=True)  # a later ~/land starts a fresh landing
+            self.send(*self.hold, self.heading)
+            return False
+        if state == "LANDED" and self.mode == "EV_LOSS":
+            self.command(VehicleCommand.VEHICLE_CMD_COMPONENT_ARM_DISARM, 0.0)
+            self._t_cmd = t
+            self.mode, self.seq = "EV_LANDED", None
+            return True
+        if self.mode == "EV_LANDED":
+            if self.armed() and t - self._t_cmd > 1.0:
+                self.command(VehicleCommand.VEHICLE_CMD_COMPONENT_ARM_DISARM, 0.0)
+                self._t_cmd = t
+            return True
+        if not h.active:
+            return False
+        if state == "HOLD_POS":
+            self.send(self.hold[0], self.hold[1], h.z_sp, self.ev_heading)
+        else:
+            dt = 0.05  # the tick
+            thrust = self.alt_hold.update(dt, float(self.pos.z), float(self.pos.vz), h.z_sp, self.hover_thrust,
+                                          vz_ff=h.descent_speed if state == "DESCEND" else 0.0)
+            self.send_attitude(self.ev_heading, thrust)
+        return True
+
     def ground_check(self, t):
         """second layer behind PX4's failure detector (module doc): forced disarm on ground contact / low tilt"""
         if self.mode == "KILLED":
@@ -492,11 +610,13 @@ class OffboardBridge(Node):
                 self.command(VehicleCommand.VEHICLE_CMD_COMPONENT_ARM_DISARM, 0.0, 21196.0)
                 self._t_cmd = t
             return
-        active = self.armed() and (self.mode == "FOLLOW" or (self.mode == "LANDING" and self.seq is not None
-                                                             and self.seq.state in MONITORED_LANDING))
+        active = self.armed() and (self.mode in ("FOLLOW", "EV_LOSS") or (
+            self.mode == "LANDING" and self.seq is not None and self.seq.state in MONITORED_LANDING))
         pad = self.stand[3] if self.stand else 0.0
         est_h = pad + (self.origin[2] - self.pos.z)  # above the floor
-        why = self.monitor.update(t, active, self.landed or self.ground_contact, self.range, self.tilt, est_h)
+        ev = self.mode == "EV_LOSS"  # contact is the handler's landing there: tilt rule only
+        why = self.monitor.update(t, active, (self.landed or self.ground_contact) and not ev,
+                                  None if ev else self.range, self.tilt, est_h)
         if why is None:
             return
         self.get_logger().error(f"ground monitor: {why} (mode {self.mode}"
