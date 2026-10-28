@@ -1,7 +1,9 @@
-"""arm_servo: base-motion compensation of the pick-and-place arm with the ground truth drone pose (Phase 6 C).
+"""arm_servo: base-motion compensation of the pick-and-place arm with the drone pose (Phase 6 C, P7-1).
 
-SIM ONLY: the drone pose is Gazebo's (/truth/drone_pose, arm_motion, <= 100 Hz). The real drone has no such pose;
-it needs a direct object / gripper measurement (Phase 7).
+pose_source groundtruth (SIM ONLY): Gazebo's pose (/truth/drone_pose, arm_motion, <= 100 Hz).
+pose_source estimate (P7-1 decision 2a, 2026-10-28): PX4's estimate (/fmu/out/vehicle_odometry, local NED / body
+FRD) in the world frame through origin_enu (the world ENU of the PX4 local origin: the spawn point, which is the EV
+origin of fake_mocap and the boot position of the GNSS airframe), what the real drone has with motion capture.
 
 task_manager (aerial_manip_sim copy, parameter arm_action) sends its arm trajectories here instead of the arm
 controller, planned in a frame fixed to the table: arm_motion relays the object in the table frame (relay_frame
@@ -58,7 +60,8 @@ from rclpy.action import ActionServer, CancelResponse, GoalResponse
 from rclpy.callback_groups import MutuallyExclusiveCallbackGroup, ReentrantCallbackGroup
 from rclpy.executors import MultiThreadedExecutor
 from rclpy.node import Node
-from rclpy.qos import DurabilityPolicy, QoSProfile
+from px4_msgs.msg import VehicleOdometry
+from rclpy.qos import DurabilityPolicy, HistoryPolicy, QoSProfile, ReliabilityPolicy
 from sensor_msgs.msg import JointState
 from std_msgs.msg import Bool, String
 from trajectory_msgs.msg import JointTrajectory, JointTrajectoryPoint
@@ -66,10 +69,14 @@ from trajectory_msgs.msg import JointTrajectory, JointTrajectoryPoint
 from aerial_manip_sim.arm_model import rot_axis
 from aerial_manip_sim.arm_motion import ARM_MOUNT, BASE_LINK_Z, TASK_BASE_OFFSET, duration, quat_matrix
 from aerial_manip_sim.assarm_task.kinematics import ARM_JOINTS, GRIPPER_JOINT, ArmModel
+from aerial_manip_sim.fake_mocap import ned_to_enu_pose
 from aerial_manip_sim.joint_limits import JointLimits, RateLimiter
 from aerial_manip_sim.obstacles import DroneObstacles
+from aerial_manip_sim.px4_topics import px4_topic
 
 LATCHED = QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL)
+PX4_QOS = QoSProfile(reliability=ReliabilityPolicy.BEST_EFFORT, durability=DurabilityPolicy.TRANSIENT_LOCAL,
+                     history=HistoryPolicy.KEEP_LAST, depth=1)
 # m, no point of the arm is farther from any joint axis (J1 to the finger tips ~0.45 m): a joint move dq moves every
 # point by at most REACH * sum |dq|, so the clearance cannot drop by more (skips the full check far from the drone)
 REACH = 0.5
@@ -134,7 +141,9 @@ class ArmServo(Node):
         p("max_jump", 1.0)                      # rad, compensated joints from the plan
         p("z_full", 0.09)                       # m above the table: full correction (approach 0.075 m)
         p("z_none", 0.15)                       # m: no correction
-        p("truth_timeout", 0.1)                 # s
+        p("truth_timeout", 0.1)                 # s, pose age (either source)
+        p("pose_source", "groundtruth")         # groundtruth (SIM ONLY) | estimate (PX4 vehicle_odometry)
+        p("origin_enu", [0.0, 0.0, 0.0])        # pose_source estimate: world ENU of the PX4 local origin
         p("blend_time", 0.25)                   # s, correction weight 0 <-> 1 (P7-0 decision 2026-10-27)
         p("joint_limits", "")                   # config/joint_limits.yaml ("" = no limiter)
         p("drone_obstacles", "")                # config/x500_obstacles.yaml ("" = no clearance check)
@@ -171,7 +180,12 @@ class ArmServo(Node):
         sub = self.create_subscription
         inputs = MutuallyExclusiveCallbackGroup()
         sub(String, "/task/robot_description", self.on_description, LATCHED, callback_group=inputs)
-        sub(PoseStamped, "/truth/drone_pose", self.on_truth, 10, callback_group=inputs)
+        if g("pose_source") == "estimate":
+            self.origin = np.array(g("origin_enu"), float)
+            sub(VehicleOdometry, px4_topic(VehicleOdometry, "/fmu/out/vehicle_odometry"), self.on_odometry, PX4_QOS,
+                callback_group=inputs)
+        else:
+            sub(PoseStamped, "/truth/drone_pose", self.on_truth, 10, callback_group=inputs)
         sub(JointState, "/joint_states", lambda msg: self.q_meas.update(zip(msg.name, msg.position)), 10,
             callback_group=inputs)
         sub(String, "/task/state", lambda msg: setattr(self, "task_state", msg.data.split(":")[0]), 10,
@@ -208,6 +222,12 @@ class ArmServo(Node):
         o, q = m.pose.position, m.pose.orientation
         self.drone = (quat_matrix(q.w, q.x, q.y, q.z), np.array([o.x, o.y, o.z]),
                       m.header.stamp.sec + m.header.stamp.nanosec * 1e-9)
+
+    def on_odometry(self, m):
+        if m.pose_frame != VehicleOdometry.POSE_FRAME_NED or not all(math.isfinite(v) for v in (*m.position, *m.q)):
+            return
+        t, R = ned_to_enu_pose(m.position, quat_matrix(*m.q), self.origin)
+        self.drone = (R, t, m.timestamp_sample * 1e-6)  # PX4 time = sim time in SITL
 
     # ------------------------------------------------------------------ action
     def execute(self, goal_handle):
