@@ -149,7 +149,7 @@ class OffboardBridge(Node):
         self.landed = True
         self.indi_released = False
         self.arm_err, self.t_arm_err = math.inf, -math.inf
-        self.task_state, self.t_task_state = "", -math.inf
+        self.task_state = ""
         self._drop_until = -math.inf        # ~/test_drop_setpoints
         self._offboard_lost_logged = False
         self._termination_logged = False
@@ -238,7 +238,7 @@ class OffboardBridge(Node):
         self.arm_err, self.t_arm_err = m.data, self.now()
 
     def on_task_state(self, m):
-        self.task_state, self.t_task_state = m.data, self.now()
+        self.task_state = m.data
 
     def on_stand(self, m):
         n, e, _ = enu_to_local_ned((m.pose.position.x, m.pose.position.y, m.pose.position.z), self.spawn_enu)
@@ -573,8 +573,9 @@ class OffboardBridge(Node):
         h_rng = self.monitor.range_height(rng, self.tilt)
         contact = self.landed or self.ground_contact or (h_rng is not None and h_rng < 0.02)
         pos_ok = bool(self.pos.xy_valid) and not self.pos_invalid
-        # task_manager publishes /task/state at 10 Hz (0.5 s silent: not picking)
-        picking = t - self.t_task_state < 0.5 and self.task_state.split(":")[0].split(" ")[0] in PICK_STATES
+        # the last /task/state, without a timeout: task_manager publishes at 10 Hz but is silent while it executes the
+        # pick motion (blocking); a task_manager dead in a pick state counts as picking (the climb is bounded)
+        picking = self.task_state.split(":")[0].split(" ")[0] in PICK_STATES
         state = h.update(t, flying, t - self.t_ev, pos_ok, float(self.pos.z), rng, contact,
                          z_min=self.floor_to_d(self.max_height), picking=picking)
         if state != before:
