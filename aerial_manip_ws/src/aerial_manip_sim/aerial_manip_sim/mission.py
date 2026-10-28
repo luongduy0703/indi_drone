@@ -27,7 +27,11 @@
     [--indi | --pid]  MC_RATE_MODE through offboard_bridge before the takeoff
     [--ev-drop S --ev-drop-at hover|work]  (nav:=ev, P7-1 decision 2b) fake_mocap stops for S s: hover_table 5 s into
                                            the hover (arm at home), pick 1 s after task_manager starts RETURNING
-                                           (arm moving to the object); event ev_drop
+                                           (arm moving to the object); event ev_drop. offboard_bridge's EV loss
+                                           handler (P7-1 decision 1) takes over when it detects the loss: the
+                                           hover / pick stops (event ev_loss); EV back (bridge FOLLOW): fly over the
+                                           stand and land on it (event ev_recovered); no EV: the bridge's slow descent
+                                           and disarm (event ev_loss_landed, not on the stand)
 Prints a JSON summary (events with sim time) at the end; exit code 0 = landed on the stand.
 Landed on the stand (landing_verdict): drone data only; on the stand vs beside it from the distance sensor (round 4
 decision 3): the reading after the touchdown must match the one on the stand before the takeoff (the floor is 0.158 m
@@ -59,6 +63,10 @@ PX4_QOS = QoSProfile(reliability=ReliabilityPolicy.BEST_EFFORT, durability=Durab
                      history=HistoryPolicy.KEEP_LAST, depth=1)
 LATCHED = QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL)
 NAN = float("nan")
+
+
+class EvLost(Exception):
+    """offboard_bridge's EV loss handler took over (state EV_LOSS)"""
 
 
 class Mission(Node):
@@ -103,6 +111,7 @@ class Mission(Node):
     def _on_state(self, m):
         if m.data != self.state:
             self.log(f"bridge: {m.data}")
+            self.event("bridge_state", state=m.data)
         self.state = m.data
 
     def _on_indi(self, m):
@@ -292,13 +301,38 @@ class Mission(Node):
         hx, hy, hh = info["hover"]
         up = self.hover_up()
         hh += up
-        info["work_height"] = hh
+        info["work_height"] = self.work_height = hh
         n, e, d = self.world_to_ned(hx, hy, hh + 0.1)  # approach 0.1 m higher (arm over the table edge)
         self.log(f"to the table: NED ({n:+.2f}, {e:+.2f}, {d:+.2f}), work height {hh:.3f} m (+{up:.3f})")
         self.fly_to(n, e, d)
         hold = self.fly_to(*self.world_to_ned(hx, hy, hh), speed=0.1, settle=5.0)
         self.event("over_table")
         return info, hold
+
+    def guard(self, every):
+        """every() for spin_for / wait that stops on an EV loss (EvLost)"""
+        def f():
+            every()
+            if self.state.startswith("EV_LOSS"):
+                raise EvLost(self.state)
+        return f
+
+    def after_ev_loss(self):
+        """EV back: fly over the stand and land on it -> landed on the stand; no EV: the bridge descends and
+        disarms -> False"""
+        self.event("ev_loss", state=self.state)
+        self.log(f"EV loss handler took over ({self.state})")
+        self.wait(lambda: self.state.startswith("FOLLOW") or self.state.startswith("EV_LANDED")
+                  or not self.armed, 60, "EV loss outcome")
+        if not self.state.startswith("FOLLOW"):
+            self.event("ev_loss_landed", state=self.state)
+            self.spin_for(3.0)
+            return False
+        self.event("ev_recovered")
+        self.spin_for(1.0)
+        n, e, d = self.world_to_ned(self.stand.pose.position.x, self.stand.pose.position.y, self.work_height + 0.1)
+        self.fly_to(n, e, d, settle=2.0)
+        return self.land()
 
     def ev_drop(self, seconds):
         """fake_mocap: no external vision for seconds (SIM ONLY)"""
@@ -485,6 +519,7 @@ def main():
             raise StopIteration
         elif args.what == "hover_table":
             info, hold = m.to_table()
+            hold = m.guard(hold)
             if args.ev_drop > 0 and args.ev_drop_at == "hover":
                 m.spin_for(5.0, every=hold)
                 m.ev_drop(args.ev_drop)
@@ -496,6 +531,7 @@ def main():
             m.fly_to(n, e, d, settle=2.0)
         elif args.what == "pick":
             info, hold = m.to_table()
+            hold = m.guard(hold)
             hh = info["work_height"]
             T = info["table_pose"]
             try:  # a failed pick is a result: still fly back and land
@@ -533,6 +569,16 @@ def main():
             n, e, d = m.world_to_ned(m.stand.pose.position.x, m.stand.pose.position.y, hh + 0.1)
             m.fly_to(n, e, d, settle=2.0)
         ok = m.land()
+    except EvLost:
+        try:
+            if args.what == "pick":
+                ball = gz_get_xyz("ball")
+                summary["ball_final_table_xy"] = list(world_to_table(info["table_pose"], *ball[:2])) if ball else None
+            ok = m.after_ev_loss()
+        except Exception as e:  # noqa: BLE001
+            m.log(f"ERROR: {e}")
+            summary["error"] = str(e)
+        summary["ev_loss_landed"] = m.state.startswith("EV_LANDED")
     except StopIteration:  # homing_fail: the drone stays in the air, flip / floor: on the floor, no landing
         pass
     except Exception as e:  # noqa: BLE001
