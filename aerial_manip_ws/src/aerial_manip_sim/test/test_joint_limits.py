@@ -24,11 +24,24 @@ def test_limits_follow_the_approved_table():
     m = lim()
     v, a = m.limits(STRETCHED)  # J1 at the largest inertia: 0.27 rad/s, 7.7 rad/s^2
     assert v[0] == pytest.approx(0.27, abs=0.01) and a[0] == pytest.approx(7.7, abs=0.1)
-    assert v[1] == pytest.approx(2.9, abs=0.05) and a[1] == pytest.approx(84, abs=1)
-    assert v[2] == pytest.approx(6.98) and a[2] == pytest.approx(320, abs=5)  # J3: the servo speed limits
+    # J2 / J3 share the pitch budget by inertia (P7-1 decision 1): the same limits, 2.32 rad/s and 66 rad/s^2
+    assert v[1] == pytest.approx(2.32, abs=0.02) and a[1] == pytest.approx(66.4, abs=0.5)
+    assert v[2] == pytest.approx(v[1]) and a[2] == pytest.approx(a[1])
     assert v[3] == pytest.approx(6.98) and np.isinf(a[3])
     vh, ah = m.limits(HOME)  # J1 at home (I 0.0014): far less restrictive, J2 / J3 do not depend on the pose
     assert vh[0] > 3.0 and ah[0] > 90 and vh[1] == v[1] and ah[1] == a[1]
+
+
+@needs_model
+def test_pitch_joints_together_stay_within_the_budget():
+    """P7-1 decision 1: J2 and J3 at their acceleration / speed limits at once, worst inertias: the summed reaction
+    (I a, and I v / rise_time) is the pitch budget"""
+    m = lim()
+    v, a = m.limits(HOME)
+    budget = m.budget * m.capacity["pitch"]
+    inert = [m.fixed["Revolute_Joint_2"], m.fixed["Revolute_Joint_3"]]
+    assert sum(i * x for i, x in zip(inert, a[1:3])) == pytest.approx(budget)
+    assert sum(i * x / m.rise_time for i, x in zip(inert, v[1:3])) <= budget * 1.0001
 
 
 def test_trapezoid_time():

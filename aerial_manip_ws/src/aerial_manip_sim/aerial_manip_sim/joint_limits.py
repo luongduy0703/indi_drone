@@ -9,6 +9,10 @@ pose). Per joint, with C the drone's torque capacity about the body axis the joi
                 about I v / rise_time -> v <= budget C rise_time / I, and v <= the servo speed
 J1 (vertical axis) acts on yaw, at the current pose (I1 0.0014 kg m^2 at home, 0.018 with the arm stretched out);
 J2 / J3 (horizontal axes) on pitch / roll, at their largest inertia over the workspace. Other joints: servo speed only.
+Joints on the same body axis share its budget (P7-1 decision 1, 2026-10-28: J2 and J3, parallel axes, each had the
+whole pitch budget, their reactions added up to 1.43x on the command): share_j = I_j / sum I over the axis, so that
+they get the same acceleration limit a = budget C / sum I and both at their limit stay within the budget (50/50 would
+halve J2, which makes the large moves, and leave J3 with 4x its acceleration; J2 loses 21 % here).
 First order estimate (no force from the arm's centre of mass moving, no Coriolis), indi_sim results/P70_REPORT.md 6.3.
 
     lim = JointLimits(urdf_xml, cfg)                     # cfg: yaml.safe_load(config/joint_limits.yaml)
@@ -67,6 +71,17 @@ class JointLimits:
             if s["inertia"] == "pose" and len(ws) == 2:
                 self.table[j] = np.array([[self.inertia(j, {self.ws_names[0]: a, self.ws_names[1]: b})
                                            for b in self.ws_axes[1]] for a in self.ws_axes[0]])
+        # budget share per joint: joints on one axis split it by inertia (workspace maximum; a pose joint alone on its
+        # axis keeps it all)
+        self.share = {}
+        for j, s in self.spec.items():
+            group = [k for k, t in self.spec.items() if t["axis"] == s["axis"]]
+            if len(group) == 1:
+                self.share[j] = 1.0
+            elif all(k in self.fixed for k in group):
+                self.share[j] = self.fixed[j] / sum(self.fixed[k] for k in group)
+            else:
+                self.share[j] = 1.0 / len(group)
 
     def _distal(self, link):
         out, todo = [], [link]
@@ -116,7 +131,7 @@ class JointLimits:
         for k, j in enumerate(self.joints):
             if j not in self.spec:
                 continue
-            c = self.budget * self.capacity[self.spec[j]["axis"]]
+            c = self.budget * self.capacity[self.spec[j]["axis"]] * self.share[j]
             inertia = self.joint_inertia(j, q)
             a[k] = c / inertia
             v[k] = min(self.servo_speed, c * self.rise_time / inertia)
