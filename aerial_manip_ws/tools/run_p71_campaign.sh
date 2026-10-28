@@ -5,24 +5,64 @@
 #   pick    pick, comp:=groundtruth (SIM ONLY), noise 1 cm, n=3
 # Analysis: indi_sim analyze_p71_ev.py (estimate error, worst height error, innovations), analyze_p70_land.py,
 # analyze_phase6c.py, analyze_p70_sat.py --window. One SITL at a time, logs are never deleted.
-#   source ~/INDI_drone/indi_sim/env/harmonic.sh && tools/run_p71_campaign.sh [sweep|pick|all]
+#   source ~/INDI_drone/indi_sim/env/harmonic.sh && [PREFIX=p71b] tools/run_p71_campaign.sh \
+#       [sweep|pick|all|pick1|comp|drop|lat]
 cd "$(dirname "$0")/.." || exit 1
 WHAT=${1:-all}
 N=${N:-3}
+PREFIX=${PREFIX:-p71}  # tag prefix (p71b: J2 / J3 sharing the pitch budget, P7-1 decision 1)
 RUNS=()
 if [ "$WHAT" = sweep ] || [ "$WHAT" = all ]; then
     for i in $(seq 1 "$N"); do
         for cm in 0.5 1 2 4; do
             m=$(python3 -c "print($cm / 100)")
-            RUNS+=("p71_hover_ev${cm/./p}cm|mode:=idle rate_mode:=1 nav:=ev mocap_noise:=$m arm_actuator:=servo \
+            RUNS+=("${PREFIX}_hover_ev${cm/./p}cm|mode:=idle rate_mode:=1 nav:=ev mocap_noise:=$m arm_actuator:=servo \
 bag:=true|cycle --indi --hover 20")
         done
     done
 fi
 if [ "$WHAT" = pick ] || [ "$WHAT" = all ]; then
     for i in $(seq 1 "$N"); do
-        RUNS+=("p71_pick_ev1cm_gt_indi_db1|mode:=pipeline rate_mode:=1 nav:=ev mocap_noise:=0.01 comp:=groundtruth \
+        RUNS+=("${PREFIX}_pick_ev1cm_gt_indi_db1|mode:=pipeline rate_mode:=1 nav:=ev mocap_noise:=0.01 comp:=groundtruth \
 arm_actuator:=servo|pick --indi --ball 0 -0.19")
+    done
+fi
+# P7-1 decisions (2026-10-28), fake_mocap timed by the gz clock (exact delay / rate):
+#   pick1   decision 1: J2 / J3 sharing the pitch budget, pick EV 1 cm comp:=groundtruth, n=3
+#   comp    decision 2a: pick with comp:=estimate (PX4 vehicle_odometry) at EV 1 / 2 cm and comp:=groundtruth at 2 cm
+#   drop    decision 2b: EV dropout 1 / 3 / 10 s, hovering at the table (arm home, hover_table) and arm working (pick),
+#           EV 1 cm, n=2
+#   lat     decision 2c: hover cycles EV 1 cm, delay 20 / 50 / 100 ms at 50 Hz, rate 15 / 30 Hz at 20 ms, n=3
+PICK="mode:=pipeline rate_mode:=1 nav:=ev arm_actuator:=servo"
+if [ "$WHAT" = pick1 ]; then
+    for i in $(seq 1 "$N"); do
+        RUNS+=("${PREFIX}_pick_ev1cm_gt_indi_db1|$PICK mocap_noise:=0.01 comp:=groundtruth|pick --indi --ball 0 -0.19")
+    done
+fi
+if [ "$WHAT" = comp ]; then
+    for i in $(seq 1 "$N"); do
+        RUNS+=("${PREFIX}_pick_ev1cm_est_indi_db1|$PICK mocap_noise:=0.01 comp:=estimate|pick --indi --ball 0 -0.19")
+        RUNS+=("${PREFIX}_pick_ev2cm_est_indi_db1|$PICK mocap_noise:=0.02 comp:=estimate|pick --indi --ball 0 -0.19")
+        RUNS+=("${PREFIX}_pick_ev2cm_gt_indi_db1|$PICK mocap_noise:=0.02 comp:=groundtruth|pick --indi --ball 0 -0.19")
+    done
+fi
+if [ "$WHAT" = drop ]; then
+    for i in $(seq 1 "${N_DROP:-2}"); do
+        for s in 1 3 10; do
+            RUNS+=("${PREFIX}_drop${s}s_hover|$PICK mocap_noise:=0.01 comp:=groundtruth|hover_table --indi --hover 30 \
+--ev-drop $s --ev-drop-at hover")
+            RUNS+=("${PREFIX}_drop${s}s_work|$PICK mocap_noise:=0.01 comp:=groundtruth|pick --indi --ball 0 -0.19 \
+--ev-drop $s --ev-drop-at work")
+        done
+    done
+fi
+if [ "$WHAT" = lat ]; then
+    for i in $(seq 1 "$N"); do
+        for c in "20 50" "50 50" "100 50" "20 30" "20 15"; do
+            read -r ms hz <<< "$c"
+            RUNS+=("${PREFIX}_hover_ev1cm_d${ms}ms_r${hz}hz|mode:=idle rate_mode:=1 nav:=ev mocap_noise:=0.01 \
+mocap_delay:=$(python3 -c "print($ms / 1000)") mocap_rate:=$hz arm_actuator:=servo bag:=true|cycle --indi --hover 20")
+        done
     done
 fi
 T0=$(date +%s)
