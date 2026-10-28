@@ -227,7 +227,9 @@ class ArmServo(Node):
         if m.pose_frame != VehicleOdometry.POSE_FRAME_NED or not all(math.isfinite(v) for v in (*m.position, *m.q)):
             return
         t, R = ned_to_enu_pose(m.position, quat_matrix(*m.q), self.origin)
-        self.drone = (R, t, m.timestamp_sample * 1e-6)  # PX4 time = sim time in SITL
+        # the /fmu/out stamps are in the uXRCE agent's time (Unix), not this node's (sim) clock: the age is taken
+        # from the arrival (the transport delay, ~80 ms sim in SITL, is not seen; P7-1 2a)
+        self.drone = (R, t, self.now())
 
     # ------------------------------------------------------------------ action
     def execute(self, goal_handle):
