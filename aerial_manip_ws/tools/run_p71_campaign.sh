@@ -6,7 +6,7 @@
 # Analysis: indi_sim analyze_p71_ev.py (estimate error, worst height error, innovations), analyze_p70_land.py,
 # analyze_phase6c.py, analyze_p70_sat.py --window. One SITL at a time, logs are never deleted.
 #   source ~/INDI_drone/indi_sim/env/harmonic.sh && [PREFIX=p71b] tools/run_p71_campaign.sh \
-#       [sweep|pick|all|pick1|comp|drop|lat]
+#       [sweep|pick|all|pick1|comp|drop|lat|latpick|bias0]
 cd "$(dirname "$0")/.." || exit 1
 WHAT=${1:-all}
 N=${N:-3}
@@ -33,6 +33,8 @@ fi
 #   drop    decision 2b: EV dropout 1 / 3 / 10 s, hovering at the table (arm home, hover_table) and arm working (pick),
 #           EV 1 cm, n=2
 #   lat     decision 2c: hover cycles EV 1 cm, delay 20 / 50 / 100 ms at 50 Hz, rate 15 / 30 Hz at 20 ms, n=3
+#   latpick decision 2c: pick at the worst configuration of lat that still lands (15 Hz, 20 ms), comp:=groundtruth, n=3
+#   bias0   decision 2a diagnostic: comp:=estimate at EV 1 cm without the slow bias (white noise only), n=3
 PICK="mode:=pipeline rate_mode:=1 nav:=ev arm_actuator:=servo"
 if [ "$WHAT" = pick1 ]; then
     for i in $(seq 1 "$N"); do
@@ -63,6 +65,18 @@ if [ "$WHAT" = lat ]; then
             RUNS+=("${PREFIX}_hover_ev1cm_d${ms}ms_r${hz}hz|mode:=idle rate_mode:=1 nav:=ev mocap_noise:=0.01 \
 mocap_delay:=$(python3 -c "print($ms / 1000)") mocap_rate:=$hz arm_actuator:=servo bag:=true|cycle --indi --hover 20")
         done
+    done
+fi
+if [ "$WHAT" = latpick ]; then
+    for i in $(seq 1 "$N"); do
+        RUNS+=("${PREFIX}_pick_ev1cm_d20ms_r15hz_gt_indi_db1|$PICK mocap_noise:=0.01 mocap_delay:=0.02 mocap_rate:=15 \
+comp:=groundtruth|pick --indi --ball 0 -0.19")
+    done
+fi
+if [ "$WHAT" = bias0 ]; then
+    for i in $(seq 1 "$N"); do
+        RUNS+=("${PREFIX}_pick_ev1cm_nobias_est_indi_db1|$PICK mocap_noise:=0.01 mocap_bias:=0.0 comp:=estimate|pick \
+--indi --ball 0 -0.19")
     done
 fi
 T0=$(date +%s)
