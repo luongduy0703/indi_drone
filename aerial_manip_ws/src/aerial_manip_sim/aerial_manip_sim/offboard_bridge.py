@@ -559,9 +559,10 @@ class OffboardBridge(Node):
         h = self.ev_loss
         before = h.state
         rng = self.range
-        contact = self.landed or self.ground_contact or (
-            self.monitor.range_height(rng, self.tilt) is not None
-            and self.monitor.range_height(rng, self.tilt) < self.monitor.contact_margin)
+        # touchdown: land detector, or the skids within 2 cm of the surface under the distance sensor (the ground
+        # monitor's 8 cm margin disarmed 6 cm over the table in the first test)
+        h_rng = self.monitor.range_height(rng, self.tilt)
+        contact = self.landed or self.ground_contact or (h_rng is not None and h_rng < 0.02)
         pos_ok = bool(self.pos.xy_valid) and not self.pos_invalid
         state = h.update(t, flying, t - self.t_ev, pos_ok, float(self.pos.z), rng, contact,
                          z_min=self.floor_to_d(self.max_height))
