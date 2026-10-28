@@ -13,6 +13,10 @@ Group = tag. Per run, t0 = mission event ev_drop (sim time), S its length, t1 = 
   estimate       estimate error (estimate + EV origin - truth) at the end of the dropout (dead reckoning) and the
                  largest estimate jump in the 2 s after EV is back (EKF reset)
   recovery       time from t1 to cs_ev_pos again; nav_state offboard again; the mission's landing verdict
+  handler        (P7-1 decision 1, offboard_bridge EV loss handler, mission events bridge_state / ev_loss*) first
+                 time of each handler state (EV_LOSS / HOLD_POS, HOLD_ALT, DESCEND, RECOVERED = bridge FOLLOW again,
+                 EV_LANDED); outcome: recovered / landed by the handler / neither. The "10 s after" drift window ends at
+                 the recovery (the mission then flies to the stand). Truth height change up / down from t0.
 """
 
 import argparse
@@ -46,6 +50,20 @@ def run(ulg):
     t0, S = drop["t"], drop["seconds"]
     t1 = t0 + S
     out.update({"t_drop": t0, "seconds": S})
+    t_end = t1 + 10
+    hs = {}
+    for e in ev:
+        if e["event"] == "bridge_state" and e["t"] >= t0:
+            st = e["state"]
+            key = st.split(" / ")[1] if st.startswith("EV_LOSS / ") else "RECOVERED" if st.startswith("FOLLOW") \
+                else "EV_LANDED" if st.startswith("EV_LANDED") else None
+            if key and key not in hs and (key != "RECOVERED" or hs):
+                hs[key] = round(e["t"] - t0, 2)
+    out["handler"] = hs
+    if hs:
+        out["outcome"] = "recovered" if "RECOVERED" in hs else "landed (handler)" if "EV_LANDED" in hs else "none"
+        if "RECOVERED" in hs:
+            t_end = min(t_end, t0 + hs["RECOVERED"])
     u = ULog(str(ulg), ["vehicle_status", "failsafe_flags", "estimator_status_flags", "vehicle_local_position",
                         "vehicle_local_position_groundtruth"])
     vs = topic(u, "vehicle_status")
@@ -87,7 +105,10 @@ def run(ulg):
         d = G[m] - g0
         return 100 * float(np.hypot(d[:, 0], d[:, 1]).max()), 100 * float(np.abs(d[:, 2]).max())
     out["drift_during_xy_cm"], out["drift_during_z_cm"] = drift(t0, t1)
-    out["drift_after_xy_cm"], out["drift_after_z_cm"] = drift(t1, t1 + 10)
+    out["drift_after_xy_cm"], out["drift_after_z_cm"] = drift(t1, t_end) if t_end > t1 else (None, None)
+    m = (tg >= t0) & (tg <= max(t1, t_end))
+    dz = -(G[m, 2] - g0[2])  # up positive
+    out["truth_up_cm"], out["truth_down_cm"] = 100 * float(dz.max()), 100 * float(-dz.min())
     origin, _ = ev_origin(ulg)
     if origin is not None:
         on = np.array([origin[1], origin[0], -origin[2]])
@@ -135,9 +156,20 @@ def main():
             ("estimate error at the end of the dropout, xy [cm]", "est_err_end_xy_cm", "{:.1f}"),
             ("estimate error at the end of the dropout, z [cm]", "est_err_end_z_cm", "{:.1f}"),
             ("largest estimate step in the 2 s after [cm]", "est_jump_after_cm", "{:.1f}"),
-            ("EV fused again after [s]", "ev_pos_back_after_s", "{:.2f}")]
+            ("EV fused again after [s]", "ev_pos_back_after_s", "{:.2f}"),
+            ("truth height up max (until recovery / +10 s) [cm]", "truth_up_cm", "{:.1f}"),
+            ("truth height down max [cm]", "truth_down_cm", "{:.1f}")]
+    for k in ("HOLD_POS", "HOLD_ALT", "DESCEND", "RECOVERED", "EV_LANDED"):
+        rows.append((f"handler {k} after [s]", None, k))
     print("| | " + " | ".join(f"{g} (n={len(groups[g])})" for g in gs) + " |\n|---|" + "---|" * len(gs))
     for lab, k, f in rows:
+        if k is None:  # handler state f
+            vals = [[r.get("handler", {}).get(f) for r in groups[g]] for g in gs]
+            if all(v is None for vv in vals for v in vv):
+                continue
+            print(f"| {lab} | " + " | ".join(ms(v, "{:.2f}") + (f" ({sum(x is not None for x in v)}/{len(v)})")
+                                             for v in vals) + " |")
+            continue
         print(f"| {lab} | " + " | ".join(ms([r.get(k) for r in groups[g]], f) for g in gs) + " |")
     print("| landed on the stand | " + " | ".join(f"{sum(bool(r['landed_on_stand']) for r in groups[g])}/"
                                                   f"{len(groups[g])}" for g in gs) + " |")

@@ -48,7 +48,8 @@ ORDER = ["c_pick_none_pid", "c_pick_none_indi", "c_pick_gt_pid", "c_pick_gt_indi
          "p70d_pick_gt_indi_db1", "p70e_pick_gt_indi_db1",
          "p71_pick_ev1cm_gt_indi_db1", "p71b_pick_ev1cm_gt_indi_db1", "p71b_pick_ev1cm_est_indi_db1",
          "p71b_pick_ev2cm_gt_indi_db1", "p71b_pick_ev2cm_est_indi_db1",
-         "p71b_pick_ev1cm_d20ms_r15hz_gt_indi_db1", "p71b_pick_ev1cm_nobias_est_indi_db1"]
+         "p71b_pick_ev1cm_d20ms_r15hz_gt_indi_db1", "p71b_pick_ev1cm_nobias_est_indi_db1",
+         "p71c_pick_ev1cm_d100ms_r15hz_gt_indi_db1"]
 LABEL = {"c_pick_none_pid": "original PID", "c_pick_none_indi": "original INDI", "c_pick_gt_pid": "comp (truth) PID",
          "c_pick_gt_indi": "comp (truth) INDI\nPart C", "p70_pick_gt_indi_db1": "comp INDI\nservo, dead band 1°",
          "p70_pick_gt_indi_db0": "comp INDI\nservo, no dead band",
@@ -62,7 +63,8 @@ LABEL = {"c_pick_none_pid": "original PID", "c_pick_none_indi": "original INDI",
          "p71b_pick_ev2cm_gt_indi_db1": "EV 2 cm, comp truth",
          "p71b_pick_ev2cm_est_indi_db1": "EV 2 cm, comp estimate",
          "p71b_pick_ev1cm_d20ms_r15hz_gt_indi_db1": "EV 1 cm 15 Hz,\ncomp truth",
-         "p71b_pick_ev1cm_nobias_est_indi_db1": "EV 1 cm no bias,\ncomp estimate"}
+         "p71b_pick_ev1cm_nobias_est_indi_db1": "EV 1 cm no bias,\ncomp estimate",
+         "p71c_pick_ev1cm_d100ms_r15hz_gt_indi_db1": "EV 1 cm 100 ms 15 Hz,\ncomp truth"}
 COLORS = ["#7fb3d5", "#1f618d", "#f0b27a", "#ba4a00", "#1e8449", "#7d3c98"]
 GROUPS = []  # tags present, in ORDER (main)
 
