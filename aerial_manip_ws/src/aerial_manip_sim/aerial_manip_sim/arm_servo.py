@@ -56,8 +56,9 @@ from control_msgs.action import FollowJointTrajectory
 from geometry_msgs.msg import PoseStamped
 from rclpy.action import ActionServer, CancelResponse, GoalResponse
 from rclpy.callback_groups import MutuallyExclusiveCallbackGroup, ReentrantCallbackGroup
-from rclpy.executors import MultiThreadedExecutor
+from rclpy.executors import MultiThreadedExecutor, SingleThreadedExecutor
 from rclpy.node import Node
+from rclpy.parameter import Parameter
 from rclpy.qos import DurabilityPolicy, QoSProfile
 from sensor_msgs.msg import JointState
 from std_msgs.msg import Bool, String
@@ -186,7 +187,6 @@ class ArmServo(Node):
                                    goal_callback=lambda _: GoalResponse.ACCEPT,
                                    cancel_callback=lambda _: CancelResponse.ACCEPT,
                                    callback_group=ReentrantCallbackGroup())
-        self.create_timer(self.dt, self.tick, callback_group=MutuallyExclusiveCallbackGroup())
         self.get_logger().warn(f"base-motion compensation with the GROUND TRUTH drone pose at {1 / self.dt:.0f} Hz "
                                "(SIM ONLY)")
 
@@ -358,11 +358,20 @@ def main():
     node = ArmServo()
     ex = MultiThreadedExecutor(num_threads=4)
     ex.add_node(node)
+    # the 50 Hz tick on its own node and executor thread: in the shared executor 3.6 % of the cycles came > 30 ms
+    # (sim time) with a steady /clock and real time factor (P7-0c decision 3, indi_sim P70_REPORT 8)
+    tick_node = rclpy.create_node("arm_servo_tick", parameter_overrides=[
+        Parameter("use_sim_time", value=node.get_parameter("use_sim_time").value)])
+    tick_node.create_timer(node.dt, node.tick)
+    tick_ex = SingleThreadedExecutor()
+    tick_ex.add_node(tick_node)
+    threading.Thread(target=tick_ex.spin, daemon=True).start()
     try:
         ex.spin()
     except KeyboardInterrupt:
         pass
     finally:
         node.get_logger().info(f"samples {node.counts}")
+        tick_node.destroy_node()
         node.destroy_node()
         rclpy.try_shutdown()
