@@ -1,0 +1,256 @@
+{
+ "what": "hover_table",
+ "rate_mode": 1,
+ "ev_loss_landed": true,
+ "landed_on_stand": false,
+ "events": [
+  {
+   "t": 0.052,
+   "event": "home",
+   "reason": "lock"
+  },
+  {
+   "t": 5.052,
+   "event": "home",
+   "reason": "retry"
+  },
+  {
+   "t": 10.052,
+   "event": "home",
+   "reason": "retry"
+  },
+  {
+   "t": 12.292,
+   "event": "nav_state",
+   "nav_state": 4,
+   "failsafe": false
+  },
+  {
+   "t": 12.3,
+   "event": "bridge_state",
+   "state": "IDLE"
+  },
+  {
+   "t": 12.436,
+   "event": "service",
+   "name": "/offboard_bridge/set_indi",
+   "ok": true
+  },
+  {
+   "t": 12.436,
+   "event": "rate_mode",
+   "value": 1
+  },
+  {
+   "t": 13.44,
+   "event": "range_on_stand",
+   "range": 0.10730400681495667
+  },
+  {
+   "t": 13.44,
+   "event": "service",
+   "name": "/offboard_bridge/takeoff",
+   "ok": true
+  },
+  {
+   "t": 13.452,
+   "event": "bridge_state",
+   "state": "TAKEOFF / TAKEOFF"
+  },
+  {
+   "t": 13.968,
+   "event": "nav_state",
+   "nav_state": 14,
+   "failsafe": false
+  },
+  {
+   "t": 14.5,
+   "event": "work_position",
+   "at_work": true,
+   "err": 0.0139
+  },
+  {
+   "t": 18.952,
+   "event": "work_position",
+   "at_work": false,
+   "err": 0.0304
+  },
+  {
+   "t": 19.1,
+   "event": "bridge_state",
+   "state": "TAKEOFF / AIRBORNE"
+  },
+  {
+   "t": 19.152,
+   "event": "unlocked"
+  },
+  {
+   "t": 19.2,
+   "event": "task_description_sent"
+  },
+  {
+   "t": 19.752,
+   "event": "task_state",
+   "state": "MOVING_TO_REST"
+  },
+  {
+   "t": 20.752,
+   "event": "work_position",
+   "at_work": true,
+   "err": 0.0295
+  },
+  {
+   "t": 20.852,
+   "event": "work_position",
+   "at_work": false,
+   "err": 0.0311
+  },
+  {
+   "t": 22.356,
+   "event": "work_position",
+   "at_work": true,
+   "err": 0.0017
+  },
+  {
+   "t": 22.752,
+   "event": "bridge_state",
+   "state": "FOLLOW / AIRBORNE"
+  },
+  {
+   "t": 22.752,
+   "event": "airborne"
+  },
+  {
+   "t": 23.86,
+   "event": "task_state",
+   "state": "COOLDOWN: at rest"
+  },
+  {
+   "t": 25.9,
+   "event": "task_state",
+   "state": "IDLE"
+  },
+  {
+   "t": 26.0,
+   "event": "task_state",
+   "state": "IDLE: object not visible"
+  },
+  {
+   "t": 26.1,
+   "event": "task_state",
+   "state": "IDLE"
+  },
+  {
+   "t": 28.832,
+   "event": "hover_settled"
+  },
+  {
+   "t": 28.928,
+   "event": "service",
+   "name": "/arm_motion/get_parameters",
+   "ok": true
+  },
+  {
+   "t": 28.928,
+   "event": "task_base_offset",
+   "value": [
+    0.0,
+    0.0,
+    -0.13
+   ]
+  },
+  {
+   "t": 29.1,
+   "event": "work_position",
+   "at_work": false,
+   "err": 0.0376
+  },
+  {
+   "t": 29.6,
+   "event": "task_state",
+   "state": "IDLE: object not visible"
+  },
+  {
+   "t": 35.2,
+   "event": "work_position",
+   "at_work": true,
+   "err": 0.0045
+  },
+  {
+   "t": 35.3,
+   "event": "task_state",
+   "state": "IDLE"
+  },
+  {
+   "t": 38.844,
+   "event": "over_table"
+  },
+  {
+   "t": 42.692,
+   "event": "service",
+   "name": "/fake_mocap/set_parameters",
+   "ok": true
+  },
+  {
+   "t": 42.692,
+   "event": "ev_drop",
+   "seconds": 10.0
+  },
+  {
+   "t": 43.0,
+   "event": "bridge_state",
+   "state": "EV_LOSS / HOLD_POS"
+  },
+  {
+   "t": 43.0,
+   "event": "ev_loss",
+   "state": "EV_LOSS / HOLD_POS"
+  },
+  {
+   "t": 43.004,
+   "event": "locked"
+  },
+  {
+   "t": 43.06,
+   "event": "home",
+   "reason": "lock"
+  },
+  {
+   "t": 43.4,
+   "event": "task_state",
+   "state": "IDLE: object not visible"
+  },
+  {
+   "t": 43.5,
+   "event": "bridge_state",
+   "state": "EV_LOSS / HOLD_ALT"
+  },
+  {
+   "t": 45.8,
+   "event": "work_position",
+   "at_work": false,
+   "err": 0.0307
+  },
+  {
+   "t": 46.0,
+   "event": "bridge_state",
+   "state": "EV_LOSS / DESCEND"
+  },
+  {
+   "t": 47.252,
+   "event": "bridge_state",
+   "state": "EV_LANDED"
+  },
+  {
+   "t": 47.252,
+   "event": "ev_loss_landed",
+   "state": "EV_LANDED"
+  },
+  {
+   "t": 48.216,
+   "event": "nav_state",
+   "nav_state": 12,
+   "failsafe": true
+  }
+ ]
+}

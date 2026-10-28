@@ -1,0 +1,156 @@
+[
+ {
+  "name": "p71f_drop1s_hover_20261028_165754",
+  "landed_on_stand": true,
+  "t_drop": 40.056,
+  "seconds": 1.0,
+  "handler": {
+   "HOLD_POS": 0.3,
+   "HOLD_ALT": 0.8,
+   "RECOVERED": 1.54
+  },
+  "outcome": "recovered",
+  "status": [
+   {
+    "t_rel": -0.79,
+    "nav_state": "OFFBOARD",
+    "failsafe": false
+   }
+  ],
+  "local_position_invalid_after_s": null,
+  "local_altitude_invalid_after_s": null,
+  "ev_pos_off_after_s": 0.51,
+  "ev_pos_back_after_s": 0.15,
+  "dead_reckoning_after_s": 0.51,
+  "xy_valid_lost_after_s": null,
+  "z_valid_lost_after_s": null,
+  "drift_during_xy_cm": 0.8475912369095022,
+  "drift_during_z_cm": 2.774256467819214,
+  "drift_after_xy_cm": 1.2692268377364337,
+  "drift_after_z_cm": 7.53214955329895,
+  "truth_up_cm": 7.53214955329895,
+  "truth_down_cm": -0.00011324882507324219,
+  "est_err_end_xy_cm": 1.7148254604593773,
+  "est_err_end_z_cm": 1.6089156150817852,
+  "est_jump_after_cm": 1.7009971663355827,
+  "group": "p71f_drop1s_hover"
+ },
+ {
+  "name": "p71f_drop1s_hover_20261028_170658",
+  "landed_on_stand": true,
+  "t_drop": 38.62,
+  "seconds": 1.0,
+  "handler": {
+   "HOLD_POS": 0.34,
+   "HOLD_ALT": 0.83,
+   "RECOVERED": 1.54
+  },
+  "outcome": "recovered",
+  "status": [
+   {
+    "t_rel": -0.61,
+    "nav_state": "OFFBOARD",
+    "failsafe": false
+   }
+  ],
+  "local_position_invalid_after_s": null,
+  "local_altitude_invalid_after_s": null,
+  "ev_pos_off_after_s": 0.52,
+  "ev_pos_back_after_s": 0.16,
+  "dead_reckoning_after_s": 0.52,
+  "xy_valid_lost_after_s": null,
+  "z_valid_lost_after_s": null,
+  "drift_during_xy_cm": 1.2356955528653064,
+  "drift_during_z_cm": 2.7839159965515226,
+  "drift_after_xy_cm": 2.060182228345623,
+  "drift_after_z_cm": 4.611787796020517,
+  "truth_up_cm": 4.611787796020517,
+  "truth_down_cm": 0.014533996582022368,
+  "est_err_end_xy_cm": 1.6754239503598407,
+  "est_err_end_z_cm": 1.2744071960449466,
+  "est_jump_after_cm": 2.2884879261255264,
+  "group": "p71f_drop1s_hover"
+ },
+ {
+  "name": "p71f_drop1s_work_20261028_165954",
+  "landed_on_stand": true,
+  "t_drop": 39.76,
+  "seconds": 1.0,
+  "handler": {
+   "HOLD_POS": 0.3,
+   "HOLD_ALT": 0.79,
+   "RECOVERED": 1.54
+  },
+  "outcome": "recovered",
+  "status": [
+   {
+    "t_rel": -0.55,
+    "nav_state": "OFFBOARD",
+    "failsafe": false
+   },
+   {
+    "t_rel": 14.87,
+    "nav_state": "LAND",
+    "failsafe": false
+   }
+  ],
+  "local_position_invalid_after_s": null,
+  "local_altitude_invalid_after_s": null,
+  "ev_pos_off_after_s": 0.52,
+  "ev_pos_back_after_s": 0.15,
+  "dead_reckoning_after_s": 0.52,
+  "xy_valid_lost_after_s": null,
+  "z_valid_lost_after_s": null,
+  "drift_during_xy_cm": 1.2914564505401436,
+  "drift_during_z_cm": 8.72535467147828,
+  "drift_after_xy_cm": 3.945403395559758,
+  "drift_after_z_cm": 12.93062925338746,
+  "truth_up_cm": 12.93062925338746,
+  "truth_down_cm": 0.1540327072143466,
+  "est_err_end_xy_cm": 3.658063556511003,
+  "est_err_end_z_cm": 1.021845054626458,
+  "est_jump_after_cm": 4.454958438873291,
+  "group": "p71f_drop1s_work"
+ },
+ {
+  "name": "p71f_drop1s_work_20261028_170501",
+  "landed_on_stand": true,
+  "t_drop": 38.376,
+  "seconds": 1.0,
+  "handler": {
+   "HOLD_POS": 0.32,
+   "HOLD_ALT": 0.89,
+   "RECOVERED": 1.52
+  },
+  "outcome": "recovered",
+  "status": [
+   {
+    "t_rel": -0.87,
+    "nav_state": "OFFBOARD",
+    "failsafe": false
+   },
+   {
+    "t_rel": 14.1,
+    "nav_state": "LAND",
+    "failsafe": false
+   }
+  ],
+  "local_position_invalid_after_s": null,
+  "local_altitude_invalid_after_s": null,
+  "ev_pos_off_after_s": 0.53,
+  "ev_pos_back_after_s": 0.16,
+  "dead_reckoning_after_s": 0.53,
+  "xy_valid_lost_after_s": null,
+  "z_valid_lost_after_s": null,
+  "drift_during_xy_cm": 0.238634802219167,
+  "drift_during_z_cm": 8.89619827270507,
+  "drift_after_xy_cm": 0.6194736596415676,
+  "drift_after_z_cm": 13.619556427001944,
+  "truth_up_cm": 13.619556427001944,
+  "truth_down_cm": -0.0011110305786043995,
+  "est_err_end_xy_cm": 1.3387851985403485,
+  "est_err_end_z_cm": 0.6971982002258015,
+  "est_jump_after_cm": 1.344960741698742,
+  "group": "p71f_drop1s_work"
+ }
+]

@@ -1,0 +1,513 @@
+{
+ "step": 0.01,
+ "link_clearance": 0.05,
+ "table_below_base_link": 0.4255,
+ "home_body_xy": [
+  0.1092,
+  -0.0
+ ],
+ "cells_cm2": {
+  "out of reach / table": 1382.0,
+  "hits the drone (or a link near the table)": 1219.0,
+  "usable": 0.0
+ },
+ "usable_x_body": null,
+ "usable_y_body": null,
+ "drone_hits_by_part": {
+  "finger 46.2 mm from the table, 44.6 mm from the object": 2,
+  "finger 47.2 mm from the table, 44.7 mm from the object": 4,
+  "finger 47.9 mm from the table, 44.8 mm from the object": 2,
+  "finger 48.3 mm from the table, 44.8 mm from the object": 2,
+  "finger 48.4 mm from the table, 44.9 mm from the object": 1,
+  "finger 49.2 mm from the table, 45.0 mm from the object": 1,
+  "finger 17.1 mm from the table, inf mm from the object": 2,
+  "finger 18.5 mm from the table, inf mm from the object": 2,
+  "finger 19.5 mm from the table, inf mm from the object": 4,
+  "finger 20.3 mm from the table, inf mm from the object": 2,
+  "finger 20.9 mm from the table, inf mm from the object": 2,
+  "finger 21.3 mm from the table, inf mm from the object": 2,
+  "finger 21.4 mm from the table, inf mm from the object": 1,
+  "finger 49.1 mm from the table, 45.0 mm from the object": 1,
+  "finger 46.6 mm from the table, 44.6 mm from the object": 2,
+  "finger 49.4 mm from the table, 45.0 mm from the object": 2,
+  "finger 18.1 mm from the table, inf mm from the object": 2,
+  "finger 20.1 mm from the table, inf mm from the object": 2,
+  "finger 21.8 mm from the table, inf mm from the object": 6,
+  "finger 23.3 mm from the table, inf mm from the object": 2,
+  "finger 24.5 mm from the table, inf mm from the object": 2,
+  "finger 25.4 mm from the table, inf mm from the object": 2,
+  "finger 26.2 mm from the table, inf mm from the object": 2,
+  "finger 26.7 mm from the table, inf mm from the object": 2,
+  "finger 27.0 mm from the table, inf mm from the object": 3,
+  "finger 27.1 mm from the table, inf mm from the object": 2,
+  "finger 47.0 mm from the table, 44.7 mm from the object": 2,
+  "finger 16.6 mm from the table, inf mm from the object": 2,
+  "finger 19.4 mm from the table, inf mm from the object": 2,
+  "finger 23.9 mm from the table, inf mm from the object": 2,
+  "finger 25.7 mm from the table, inf mm from the object": 2,
+  "finger 27.3 mm from the table, inf mm from the object": 13,
+  "finger 28.6 mm from the table, inf mm from the object": 2,
+  "finger 29.7 mm from the table, inf mm from the object": 2,
+  "finger 30.5 mm from the table, inf mm from the object": 2,
+  "finger 31.2 mm from the table, inf mm from the object": 2,
+  "finger 31.7 mm from the table, inf mm from the object": 4,
+  "finger 32.0 mm from the table, inf mm from the object": 5,
+  "finger 46.0 mm from the table, 44.6 mm from the object": 3,
+  "finger 49.8 mm from the table, 45.1 mm from the object": 2,
+  "finger 22.3 mm from the table, inf mm from the object": 2,
+  "finger 24.9 mm from the table, inf mm from the object": 1,
+  "finger 29.0 mm from the table, inf mm from the object": 2,
+  "finger 30.6 mm from the table, inf mm from the object": 2,
+  "finger 33.2 mm from the table, inf mm from the object": 2,
+  "finger 34.2 mm from the table, inf mm from the object": 2,
+  "finger 35.0 mm from the table, inf mm from the object": 2,
+  "finger 35.6 mm from the table, inf mm from the object": 4,
+  "finger 36.0 mm from the table, inf mm from the object": 2,
+  "finger 36.3 mm from the table, inf mm from the object": 2,
+  "finger 36.4 mm from the table, inf mm from the object": 1,
+  "finger 24.8 mm from the table, inf mm from the object": 1,
+  "finger 48.1 mm from the table, 44.8 mm from the object": 2,
+  "skid -y": 120,
+  "finger 24.7 mm from the table, inf mm from the object": 2,
+  "finger 29.6 mm from the table, inf mm from the object": 2,
+  "finger 31.6 mm from the table, inf mm from the object": 2,
+  "finger 33.4 mm from the table, inf mm from the object": 4,
+  "finger 34.9 mm from the table, inf mm from the object": 2,
+  "finger 36.2 mm from the table, inf mm from the object": 2,
+  "finger 37.3 mm from the table, inf mm from the object": 4,
+  "finger 38.2 mm from the table, inf mm from the object": 2,
+  "finger 38.9 mm from the table, inf mm from the object": 4,
+  "finger 39.5 mm from the table, inf mm from the object": 2,
+  "finger 39.8 mm from the table, inf mm from the object": 4,
+  "finger 40.1 mm from the table, inf mm from the object": 2,
+  "finger 40.2 mm from the table, inf mm from the object": 1,
+  "finger 18.4 mm from the table, inf mm from the object": 1,
+  "finger 49.7 mm from the table, 45.0 mm from the object": 2,
+  "finger 26.6 mm from the table, inf mm from the object": 2,
+  "finger 29.3 mm from the table, inf mm from the object": 4,
+  "finger 33.8 mm from the table, inf mm from the object": 2,
+  "finger 35.7 mm from the table, inf mm from the object": 9,
+  "finger 38.7 mm from the table, inf mm from the object": 2,
+  "finger 40.8 mm from the table, inf mm from the object": 2,
+  "finger 41.6 mm from the table, inf mm from the object": 2,
+  "finger 42.3 mm from the table, inf mm from the object": 4,
+  "finger 42.8 mm from the table, inf mm from the object": 2,
+  "finger 43.1 mm from the table, inf mm from the object": 2,
+  "finger 43.4 mm from the table, inf mm from the object": 3,
+  "skid +y": 108,
+  "finger 45.8 mm from the table, 44.5 mm from the object": 6,
+  "finger 37.5 mm from the table, inf mm from the object": 2,
+  "finger 39.2 mm from the table, inf mm from the object": 2,
+  "finger 40.7 mm from the table, inf mm from the object": 4,
+  "finger 41.9 mm from the table, inf mm from the object": 4,
+  "finger 43.0 mm from the table, inf mm from the object": 2,
+  "finger 43.9 mm from the table, inf mm from the object": 2,
+  "finger 44.1 mm from the table, inf mm from the object": 207,
+  "finger 30.9 mm from the table, inf mm from the object": 1,
+  "finger 46.1 mm from the table, 44.6 mm from the object": 1,
+  "finger 43.6 mm from the table, inf mm from the object": 2,
+  "finger 36.9 mm from the table, inf mm from the object": 1,
+  "leg -y": 246,
+  "finger 43.5 mm from the table, inf mm from the object": 2,
+  "leg +y": 236,
+  "finger 49.6 mm from the table, 45.0 mm from the object": 4,
+  "finger 48.0 mm from the table, 44.8 mm from the object": 2,
+  "finger 46.7 mm from the table, 44.6 mm from the object": 2,
+  "finger 50.0 mm from the table, 45.1 mm from the object": 2,
+  "finger 42.1 mm from the table, inf mm from the object": 4,
+  "finger 40.0 mm from the table, inf mm from the object": 4,
+  "finger 39.9 mm from the table, inf mm from the object": 6,
+  "finger 37.9 mm from the table, inf mm from the object": 2,
+  "finger 37.8 mm from the table, inf mm from the object": 4,
+  "finger 33.6 mm from the table, inf mm from the object": 6,
+  "finger 33.5 mm from the table, inf mm from the object": 4,
+  "finger 31.5 mm from the table, inf mm from the object": 4,
+  "finger 31.4 mm from the table, inf mm from the object": 2,
+  "finger 29.4 mm from the table, inf mm from the object": 5,
+  "finger 25.2 mm from the table, inf mm from the object": 7,
+  "finger 27.2 mm from the table, inf mm from the object": 1,
+  "finger 25.1 mm from the table, inf mm from the object": 3,
+  "finger 23.1 mm from the table, inf mm from the object": 9,
+  "finger 21.1 mm from the table, inf mm from the object": 5
+ },
+ "plan_failures_without_drone": {
+  "out of reach": 1382
+ },
+ "skid_bottom_z": -0.227,
+ "skid_above_table_cm": 19.8,
+ "height_sweep": [
+  {
+   "table_below_base_link": 0.525,
+   "drone_shift_cm": -10.0,
+   "skid_above_table_cm": 29.8,
+   "usable_cm2": 84.0,
+   "reachable_cm2": 176.0
+  },
+  {
+   "table_below_base_link": 0.515,
+   "drone_shift_cm": -9.0,
+   "skid_above_table_cm": 28.8,
+   "usable_cm2": 140.0,
+   "reachable_cm2": 296.0
+  },
+  {
+   "table_below_base_link": 0.505,
+   "drone_shift_cm": -8.0,
+   "skid_above_table_cm": 27.8,
+   "usable_cm2": 188.0,
+   "reachable_cm2": 416.0
+  },
+  {
+   "table_below_base_link": 0.495,
+   "drone_shift_cm": -7.0,
+   "skid_above_table_cm": 26.8,
+   "usable_cm2": 232.0,
+   "reachable_cm2": 536.0
+  },
+  {
+   "table_below_base_link": 0.485,
+   "drone_shift_cm": -6.0,
+   "skid_above_table_cm": 25.8,
+   "usable_cm2": 264.0,
+   "reachable_cm2": 664.0
+  },
+  {
+   "table_below_base_link": 0.475,
+   "drone_shift_cm": -5.0,
+   "skid_above_table_cm": 24.8,
+   "usable_cm2": 304.0,
+   "reachable_cm2": 760.0
+  },
+  {
+   "table_below_base_link": 0.465,
+   "drone_shift_cm": -4.0,
+   "skid_above_table_cm": 23.8,
+   "usable_cm2": 312.0,
+   "reachable_cm2": 864.0
+  },
+  {
+   "table_below_base_link": 0.456,
+   "drone_shift_cm": -3.0,
+   "skid_above_table_cm": 22.8,
+   "usable_cm2": 312.0,
+   "reachable_cm2": 968.0
+  },
+  {
+   "table_below_base_link": 0.446,
+   "drone_shift_cm": -2.0,
+   "skid_above_table_cm": 21.8,
+   "usable_cm2": 280.0,
+   "reachable_cm2": 1080.0
+  },
+  {
+   "table_below_base_link": 0.435,
+   "drone_shift_cm": -1.0,
+   "skid_above_table_cm": 20.8,
+   "usable_cm2": 0.0,
+   "reachable_cm2": 1152.0
+  },
+  {
+   "table_below_base_link": 0.425,
+   "drone_shift_cm": -0.0,
+   "skid_above_table_cm": 19.8,
+   "usable_cm2": 0.0,
+   "reachable_cm2": 1232.0
+  },
+  {
+   "table_below_base_link": 0.415,
+   "drone_shift_cm": 1.0,
+   "skid_above_table_cm": 18.8,
+   "usable_cm2": 0.0,
+   "reachable_cm2": 0.0
+  },
+  {
+   "table_below_base_link": 0.405,
+   "drone_shift_cm": 2.0,
+   "skid_above_table_cm": 17.8,
+   "usable_cm2": 0.0,
+   "reachable_cm2": 0.0
+  },
+  {
+   "table_below_base_link": 0.395,
+   "drone_shift_cm": 3.0,
+   "skid_above_table_cm": 16.8,
+   "usable_cm2": 0.0,
+   "reachable_cm2": 0.0
+  },
+  {
+   "table_below_base_link": 0.386,
+   "drone_shift_cm": 4.0,
+   "skid_above_table_cm": 15.8,
+   "usable_cm2": 0.0,
+   "reachable_cm2": 0.0
+  },
+  {
+   "table_below_base_link": 0.376,
+   "drone_shift_cm": 5.0,
+   "skid_above_table_cm": 14.8,
+   "usable_cm2": 0.0,
+   "reachable_cm2": 0.0
+  },
+  {
+   "table_below_base_link": 0.365,
+   "drone_shift_cm": 6.0,
+   "skid_above_table_cm": 13.8,
+   "usable_cm2": 0.0,
+   "reachable_cm2": 0.0
+  }
+ ],
+ "link_clearance_sweep": [
+  {
+   "link_clearance_cm": 0.0,
+   "drone_up_cm": 0.0,
+   "skid_above_table_cm": 19.8,
+   "usable_cm2": 484.0
+  },
+  {
+   "link_clearance_cm": 0.0,
+   "drone_up_cm": 2.0,
+   "skid_above_table_cm": 21.8,
+   "usable_cm2": 416.0
+  },
+  {
+   "link_clearance_cm": 0.0,
+   "drone_up_cm": 4.0,
+   "skid_above_table_cm": 23.8,
+   "usable_cm2": 336.0
+  },
+  {
+   "link_clearance_cm": 0.0,
+   "drone_up_cm": 6.0,
+   "skid_above_table_cm": 25.8,
+   "usable_cm2": 264.0
+  },
+  {
+   "link_clearance_cm": 0.0,
+   "drone_up_cm": 8.0,
+   "skid_above_table_cm": 27.8,
+   "usable_cm2": 188.0
+  },
+  {
+   "link_clearance_cm": 0.0,
+   "drone_up_cm": 10.0,
+   "skid_above_table_cm": 29.8,
+   "usable_cm2": 84.0
+  },
+  {
+   "link_clearance_cm": 2.0,
+   "drone_up_cm": 0.0,
+   "skid_above_table_cm": 19.8,
+   "usable_cm2": 484.0
+  },
+  {
+   "link_clearance_cm": 2.0,
+   "drone_up_cm": 2.0,
+   "skid_above_table_cm": 21.8,
+   "usable_cm2": 416.0
+  },
+  {
+   "link_clearance_cm": 2.0,
+   "drone_up_cm": 4.0,
+   "skid_above_table_cm": 23.8,
+   "usable_cm2": 336.0
+  },
+  {
+   "link_clearance_cm": 2.0,
+   "drone_up_cm": 6.0,
+   "skid_above_table_cm": 25.8,
+   "usable_cm2": 264.0
+  },
+  {
+   "link_clearance_cm": 2.0,
+   "drone_up_cm": 8.0,
+   "skid_above_table_cm": 27.8,
+   "usable_cm2": 188.0
+  },
+  {
+   "link_clearance_cm": 2.0,
+   "drone_up_cm": 10.0,
+   "skid_above_table_cm": 29.8,
+   "usable_cm2": 84.0
+  },
+  {
+   "link_clearance_cm": 3.0,
+   "drone_up_cm": 0.0,
+   "skid_above_table_cm": 19.8,
+   "usable_cm2": 444.0
+  },
+  {
+   "link_clearance_cm": 3.0,
+   "drone_up_cm": 2.0,
+   "skid_above_table_cm": 21.8,
+   "usable_cm2": 416.0
+  },
+  {
+   "link_clearance_cm": 3.0,
+   "drone_up_cm": 4.0,
+   "skid_above_table_cm": 23.8,
+   "usable_cm2": 336.0
+  },
+  {
+   "link_clearance_cm": 3.0,
+   "drone_up_cm": 6.0,
+   "skid_above_table_cm": 25.8,
+   "usable_cm2": 264.0
+  },
+  {
+   "link_clearance_cm": 3.0,
+   "drone_up_cm": 8.0,
+   "skid_above_table_cm": 27.8,
+   "usable_cm2": 188.0
+  },
+  {
+   "link_clearance_cm": 3.0,
+   "drone_up_cm": 10.0,
+   "skid_above_table_cm": 29.8,
+   "usable_cm2": 84.0
+  },
+  {
+   "link_clearance_cm": 4.0,
+   "drone_up_cm": 0.0,
+   "skid_above_table_cm": 19.8,
+   "usable_cm2": 0.0
+  },
+  {
+   "link_clearance_cm": 4.0,
+   "drone_up_cm": 2.0,
+   "skid_above_table_cm": 21.8,
+   "usable_cm2": 416.0
+  },
+  {
+   "link_clearance_cm": 4.0,
+   "drone_up_cm": 4.0,
+   "skid_above_table_cm": 23.8,
+   "usable_cm2": 336.0
+  },
+  {
+   "link_clearance_cm": 4.0,
+   "drone_up_cm": 6.0,
+   "skid_above_table_cm": 25.8,
+   "usable_cm2": 264.0
+  },
+  {
+   "link_clearance_cm": 4.0,
+   "drone_up_cm": 8.0,
+   "skid_above_table_cm": 27.8,
+   "usable_cm2": 188.0
+  },
+  {
+   "link_clearance_cm": 4.0,
+   "drone_up_cm": 10.0,
+   "skid_above_table_cm": 29.8,
+   "usable_cm2": 84.0
+  },
+  {
+   "link_clearance_cm": 5.0,
+   "drone_up_cm": 0.0,
+   "skid_above_table_cm": 19.8,
+   "usable_cm2": 0.0
+  },
+  {
+   "link_clearance_cm": 5.0,
+   "drone_up_cm": 2.0,
+   "skid_above_table_cm": 21.8,
+   "usable_cm2": 280.0
+  },
+  {
+   "link_clearance_cm": 5.0,
+   "drone_up_cm": 4.0,
+   "skid_above_table_cm": 23.8,
+   "usable_cm2": 312.0
+  },
+  {
+   "link_clearance_cm": 5.0,
+   "drone_up_cm": 6.0,
+   "skid_above_table_cm": 25.8,
+   "usable_cm2": 264.0
+  },
+  {
+   "link_clearance_cm": 5.0,
+   "drone_up_cm": 8.0,
+   "skid_above_table_cm": 27.8,
+   "usable_cm2": 188.0
+  },
+  {
+   "link_clearance_cm": 5.0,
+   "drone_up_cm": 10.0,
+   "skid_above_table_cm": 29.8,
+   "usable_cm2": 84.0
+  },
+  {
+   "link_clearance_cm": 6.0,
+   "drone_up_cm": 0.0,
+   "skid_above_table_cm": 19.8,
+   "usable_cm2": 0.0
+  },
+  {
+   "link_clearance_cm": 6.0,
+   "drone_up_cm": 2.0,
+   "skid_above_table_cm": 21.8,
+   "usable_cm2": 0.0
+  },
+  {
+   "link_clearance_cm": 6.0,
+   "drone_up_cm": 4.0,
+   "skid_above_table_cm": 23.8,
+   "usable_cm2": 0.0
+  },
+  {
+   "link_clearance_cm": 6.0,
+   "drone_up_cm": 6.0,
+   "skid_above_table_cm": 25.8,
+   "usable_cm2": 0.0
+  },
+  {
+   "link_clearance_cm": 6.0,
+   "drone_up_cm": 8.0,
+   "skid_above_table_cm": 27.8,
+   "usable_cm2": 0.0
+  },
+  {
+   "link_clearance_cm": 6.0,
+   "drone_up_cm": 10.0,
+   "skid_above_table_cm": 29.8,
+   "usable_cm2": 0.0
+  },
+  {
+   "link_clearance_cm": 8.5,
+   "drone_up_cm": 0.0,
+   "skid_above_table_cm": 19.8,
+   "usable_cm2": 0.0
+  },
+  {
+   "link_clearance_cm": 8.5,
+   "drone_up_cm": 2.0,
+   "skid_above_table_cm": 21.8,
+   "usable_cm2": 0.0
+  },
+  {
+   "link_clearance_cm": 8.5,
+   "drone_up_cm": 4.0,
+   "skid_above_table_cm": 23.8,
+   "usable_cm2": 0.0
+  },
+  {
+   "link_clearance_cm": 8.5,
+   "drone_up_cm": 6.0,
+   "skid_above_table_cm": 25.8,
+   "usable_cm2": 0.0
+  },
+  {
+   "link_clearance_cm": 8.5,
+   "drone_up_cm": 8.0,
+   "skid_above_table_cm": 27.8,
+   "usable_cm2": 0.0
+  },
+  {
+   "link_clearance_cm": 8.5,
+   "drone_up_cm": 10.0,
+   "skid_above_table_cm": 29.8,
+   "usable_cm2": 0.0
+  }
+ ]
+}
