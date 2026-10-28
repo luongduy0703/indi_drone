@@ -208,6 +208,16 @@
    "yaw": 2.185991654357622e-08
   },
   "j1_abs_max_deg": 15.010896474066174,
+  "reaction_cmd_peak_nm": {
+   "roll": 0.132,
+   "pitch": 0.835,
+   "yaw": 0.238
+  },
+  "reaction_cmd_budget_share": {
+   "roll": 0.08830102268685118,
+   "pitch": 0.5568470920792766,
+   "yaw": 1.726913671418365
+  },
   "cmd_accel_ratio_max": 1.8043536052619917,
   "cmd_accel_violations": 18,
   "cmd_steps": 820,
@@ -449,6 +459,16 @@
    "yaw": 2.1083179646552708e-08
   },
   "j1_abs_max_deg": 29.20845589556284,
+  "reaction_cmd_peak_nm": {
+   "roll": 0.419,
+   "pitch": 2.468,
+   "yaw": 0.216
+  },
+  "reaction_cmd_budget_share": {
+   "roll": 0.27904370971202563,
+   "pitch": 1.6454910738347588,
+   "yaw": 1.5646216609722623
+  },
   "cmd_accel_ratio_max": 1.9469290216127155,
   "cmd_accel_violations": 28,
   "cmd_steps": 788,
@@ -690,6 +710,16 @@
    "yaw": 2.076951943763561e-08
   },
   "j1_abs_max_deg": 28.467986650085017,
+  "reaction_cmd_peak_nm": {
+   "roll": 0.368,
+   "pitch": 1.64,
+   "yaw": 0.25
+  },
+  "reaction_cmd_budget_share": {
+   "roll": 0.24530977370529858,
+   "pitch": 1.0934423077048088,
+   "yaw": 1.813707067310616
+  },
   "cmd_accel_ratio_max": 1.8855381647153462,
   "cmd_accel_violations": 14,
   "cmd_steps": 807,

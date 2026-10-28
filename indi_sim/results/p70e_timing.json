@@ -1,0 +1,74 @@
+[
+ {
+  "name": "p70e_pick_gt_indi_db1_20261028_111321",
+  "cycles": 824,
+  "late": 31,
+  "late_share": 0.03762135922330097,
+  "rtf_run": 0.6285100556422347,
+  "rtf_local_median": 0.6362282731441573,
+  "rtf_local_late_median": 0.683711184093629,
+  "rtf_local_ontime_median": 0.6346818971424489,
+  "gz_rtf_late_median": 0.849262670149776,
+  "gz_rtf_ontime_median": 0.38426817614891623,
+  "late_in_slow": 0,
+  "slow_cycles": 0,
+  "late_given_slow": null,
+  "late_given_normal": 0.03762135922330097,
+  "wall_interval_late_ms": [
+   37.10641799989389,
+   63.59511100004056
+  ],
+  "wall_interval_ontime_p99_ms": 53.729244400019525,
+  "clock_gap_late_median_ms": 25.472183999909248,
+  "clock_gap_ontime_median_ms": 25.769318000129715,
+  "clock_rate_hz": 157.13298625806365
+ },
+ {
+  "name": "p70e_pick_gt_indi_db1_20261028_111634",
+  "cycles": 826,
+  "late": 18,
+  "late_share": 0.021791767554479417,
+  "rtf_run": 0.6695492505452801,
+  "rtf_local_median": 0.6281079012122642,
+  "rtf_local_late_median": 0.6543334115226095,
+  "rtf_local_ontime_median": 0.6278775985488184,
+  "gz_rtf_late_median": 0.19154103164135644,
+  "gz_rtf_ontime_median": 0.33167523356155354,
+  "late_in_slow": 0,
+  "slow_cycles": 0,
+  "late_given_slow": null,
+  "late_given_normal": 0.021791767554479417,
+  "wall_interval_late_ms": [
+   34.81582350013923,
+   62.37746899978447
+  ],
+  "wall_interval_ontime_p99_ms": 56.002532599991355,
+  "clock_gap_late_median_ms": 27.290523500141717,
+  "clock_gap_ontime_median_ms": 26.91408999999112,
+  "clock_rate_hz": 167.3925528239241
+ },
+ {
+  "name": "p70e_pick_gt_indi_db1_20261028_111955",
+  "cycles": 823,
+  "late": 64,
+  "late_share": 0.07776427703523693,
+  "rtf_run": 0.7167629666983257,
+  "rtf_local_median": 0.7616051501618022,
+  "rtf_local_late_median": 0.8206851717485337,
+  "rtf_local_ontime_median": 0.7558586900717018,
+  "gz_rtf_late_median": 0.9989659850030004,
+  "gz_rtf_ontime_median": 0.9981892846376673,
+  "late_in_slow": 4,
+  "slow_cycles": 75,
+  "late_given_slow": 0.05333333333333334,
+  "late_given_normal": 0.08021390374331551,
+  "wall_interval_late_ms": [
+   37.47850499985361,
+   61.94225999979608
+  ],
+  "wall_interval_ontime_p99_ms": 52.75260330025955,
+  "clock_gap_late_median_ms": 18.73374300021169,
+  "clock_gap_ontime_median_ms": 20.7480110002507,
+  "clock_rate_hz": 179.19795983134574
+ }
+]
