@@ -81,7 +81,7 @@ if [ "$WHAT" = bias0 ]; then
 fi
 # P7-1 decisions 2 (2026-10-28, after the review), the fake_mocap seed changes from run to run (SEED0 + run index):
 #   drop2   EV loss 1 / 3 / 10 s, hover / work, with the bridge's EV loss handler and airframe 4024 EKF2_NOAID_TOUT 2 s,
-#           COM_POS_FS_EPH 0.3 m, n=2 (N_DROP)
+#           COM_POS_FS_EPH 0.3 m, n=2 (N_DROP); DROP_AT="hover" / "work" for one phase only
 #   mism    hover cycles, EV delay 50 ms with EKF2_EV_DELAY 20 / 50 / 80 ms (-30 / match / +30), n=3
 #   combo   EV 100 ms + 15 Hz: hover cycles n=3, then pick (comp:=groundtruth) n=3
 SEEDED=0
@@ -89,10 +89,10 @@ if [ "$WHAT" = drop2 ]; then
     SEEDED=1
     for i in $(seq 1 "${N_DROP:-2}"); do
         for s in 1 3 10; do
-            RUNS+=("${PREFIX}_drop${s}s_hover|$PICK mocap_noise:=0.01 comp:=groundtruth|hover_table --indi --hover 30 \
---ev-drop $s --ev-drop-at hover")
-            RUNS+=("${PREFIX}_drop${s}s_work|$PICK mocap_noise:=0.01 comp:=groundtruth|pick --indi --ball 0 -0.19 \
---ev-drop $s --ev-drop-at work")
+            [[ "${DROP_AT:-hover work}" == *hover* ]] && RUNS+=("${PREFIX}_drop${s}s_hover|$PICK mocap_noise:=0.01 \
+comp:=groundtruth|hover_table --indi --hover 30 --ev-drop $s --ev-drop-at hover")
+            [[ "${DROP_AT:-hover work}" == *work* ]] && RUNS+=("${PREFIX}_drop${s}s_work|$PICK mocap_noise:=0.01 \
+comp:=groundtruth|pick --indi --ball 0 -0.19 --ev-drop $s --ev-drop-at work")
         done
     done
 fi
