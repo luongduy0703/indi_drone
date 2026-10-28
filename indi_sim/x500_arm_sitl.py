@@ -20,6 +20,8 @@ import time
 import sitl
 
 MODEL_DIR = sitl.GZ_DIR / "models" / "x500_arm"  # generated (gz/x500_arm/make_x500_arm.py), not in git
+# longer landing gear variant (make_x500_arm.py --gear-ext), same model name: PX4_GZ_MODELS points here instead
+MODEL_DIR_LG = sitl.GZ_DIR / "models_lg" / "x500_arm"
 GENERATOR = sitl.GZ_DIR / "x500_arm" / "make_x500_arm.py"
 TEST_STAND = sitl.GZ_DIR / "x500_arm" / "test_stand.sdf"  # Part A only: two narrow rails, 0.17 m
 STAND_GENERATOR = sitl.GZ_DIR / "x500_arm" / "make_stand.py"
@@ -53,7 +55,16 @@ def stop():
     sitl.stop_sitl()
 
 
-def generate_if_needed():
+def model_dir(gear_ext=0.0):
+    return MODEL_DIR_LG if gear_ext > 0 else MODEL_DIR
+
+
+def generate_if_needed(gear_ext=0.0):
+    """the model (gear_ext > 0: the longer landing gear variant in MODEL_DIR_LG, regenerated every time)"""
+    if gear_ext > 0:
+        subprocess.run([sys.executable, str(GENERATOR), "--gear-ext", str(gear_ext), "--out", str(MODEL_DIR_LG)],
+                       check=True, stdout=subprocess.DEVNULL)
+        return
     sources = [GENERATOR, sitl.SIM_DIR / "config" / "x500_arm.yaml", *GENERATOR.parent.glob("*.xacro"),
                GENERATOR.parent / "controllers.yaml"]
     sdf = MODEL_DIR / "model.sdf"
@@ -61,8 +72,9 @@ def generate_if_needed():
         subprocess.run([sys.executable, str(GENERATOR)], check=True, stdout=subprocess.DEVNULL)
 
 
-def stand_setup(stand):
-    """world file, world name, spawn pose, takeoff height above the floor"""
+def stand_setup(stand, gear_ext=0.0):
+    """world file, world name, spawn pose, takeoff height above the floor (gear_ext: longer landing gear, the model
+    origin that much higher)"""
     if stand == "a1":
         cfg = sitl.SIM_DIR / "config" / "arm_stand.yaml"
         if not STAND_DESIGN.exists() or STAND_DESIGN.stat().st_mtime < max(cfg.stat().st_mtime,
@@ -70,7 +82,8 @@ def stand_setup(stand):
             subprocess.run([sys.executable, str(STAND_GENERATOR)], check=True, stdout=subprocess.DEVNULL)
         d = json.loads(STAND_DESIGN.read_text())
         x, y, yaw = d["pose"]
-        return STAND_WORLD, d["world"], f"{x},{y},{d['pad_height'] - SKID_BOTTOM + 0.002},0,0,{yaw}", d["pad_height"]
+        z = d["pad_height"] - SKID_BOTTOM + gear_ext + 0.002
+        return STAND_WORLD, d["world"], f"{x},{y},{z},0,0,{yaw}", d["pad_height"]
     if stand == "test":
         return sitl.WORLDS["default"], "default", f"0,0,{0.17 - SKID_BOTTOM + 0.002},0,0,0", 0.17
     return sitl.WORLDS["default"], "default", "0,0,0,0,0,0", 0.0
