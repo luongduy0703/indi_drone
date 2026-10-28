@@ -42,6 +42,14 @@ x500:
   body_bottom_z: -0.018            # x500_base base_link_collision_0: box z 0.007 +- 0.025
   motor_constant: 1.07e-05         # x500: 8.54858e-06, x1.25 for T/W ~1.7 with the arm (A0 decision 3)
 
+# Longer landing gear variant (P7-1 decision 2026-10-28): the arm at home hangs 11.8 cm below the x500 skids (bottom
+# z -0.227), so a landing off the stand rests on the arm. extension > 0 (or --gear-ext) adds posts and lower skids.
+# 0 here: the default model keeps the x500 gear. Carbon tube linear density is an assumption (15 mm square tube).
+landing_gear:
+  extension: 0.0                   # m, skid bottom moves from -0.227 to -0.227 - extension
+  tube: 0.015                      # m, square tube side
+  linear_density: 0.04             # kg/m (assumption)
+
 # Downward optical flow camera + distance sensor (Phase 6 B round 4, decision 0: indoor navigation without GPS, as the
 # real drone). Sensors copied from PX4 x500_flow (model://optical_flow 100x100 px 50 Hz, gpu_lidar 0.1-100 m 50 Hz).
 # Position: the arm sweeps the area under the body (folded rest pose back to x -0.24, picks forward to x +0.27,
