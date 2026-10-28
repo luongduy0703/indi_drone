@@ -6,7 +6,7 @@
 # Analysis: indi_sim analyze_p71_ev.py (estimate error, worst height error, innovations), analyze_p70_land.py,
 # analyze_phase6c.py, analyze_p70_sat.py --window. One SITL at a time, logs are never deleted.
 #   source ~/INDI_drone/indi_sim/env/harmonic.sh && [PREFIX=p71b] tools/run_p71_campaign.sh \
-#       [sweep|pick|all|pick1|comp|drop|lat|latpick|bias0]
+#       [sweep|pick|all|pick1|comp|drop|lat|latpick|bias0|drop2|mism|combo|smoke2]
 cd "$(dirname "$0")/.." || exit 1
 WHAT=${1:-all}
 N=${N:-3}
@@ -79,12 +79,55 @@ if [ "$WHAT" = bias0 ]; then
 --indi --ball 0 -0.19")
     done
 fi
+# P7-1 decisions 2 (2026-10-28, after the review), the fake_mocap seed changes from run to run (SEED0 + run index):
+#   drop2   EV loss 1 / 3 / 10 s, hover / work, with the bridge's EV loss handler and airframe 4024 EKF2_NOAID_TOUT 2 s,
+#           COM_POS_FS_EPH 0.3 m, n=2 (N_DROP)
+#   mism    hover cycles, EV delay 50 ms with EKF2_EV_DELAY 20 / 50 / 80 ms (-30 / match / +30), n=3
+#   combo   EV 100 ms + 15 Hz: hover cycles n=3, then pick (comp:=groundtruth) n=3
+SEEDED=0
+if [ "$WHAT" = drop2 ]; then
+    SEEDED=1
+    for i in $(seq 1 "${N_DROP:-2}"); do
+        for s in 1 3 10; do
+            RUNS+=("${PREFIX}_drop${s}s_hover|$PICK mocap_noise:=0.01 comp:=groundtruth|hover_table --indi --hover 30 \
+--ev-drop $s --ev-drop-at hover")
+            RUNS+=("${PREFIX}_drop${s}s_work|$PICK mocap_noise:=0.01 comp:=groundtruth|pick --indi --ball 0 -0.19 \
+--ev-drop $s --ev-drop-at work")
+        done
+    done
+fi
+if [ "$WHAT" = mism ]; then
+    SEEDED=1
+    for i in $(seq 1 "$N"); do
+        for ekf in 20 50 80; do
+            RUNS+=("${PREFIX}_hover_ev1cm_d50ms_ekf${ekf}ms|mode:=idle rate_mode:=1 nav:=ev mocap_noise:=0.01 \
+mocap_delay:=0.05 ekf_ev_delay:=$(python3 -c "print($ekf / 1000)") arm_actuator:=servo bag:=true|cycle --indi --hover 20")
+        done
+    done
+fi
+if [ "$WHAT" = combo ]; then
+    SEEDED=1
+    for i in $(seq 1 "$N"); do
+        RUNS+=("${PREFIX}_hover_ev1cm_d100ms_r15hz|mode:=idle rate_mode:=1 nav:=ev mocap_noise:=0.01 mocap_delay:=0.1 \
+mocap_rate:=15 arm_actuator:=servo bag:=true|cycle --indi --hover 20")
+    done
+    for i in $(seq 1 "$N"); do
+        RUNS+=("${PREFIX}_pick_ev1cm_d100ms_r15hz_gt_indi_db1|$PICK mocap_noise:=0.01 mocap_delay:=0.1 mocap_rate:=15 \
+comp:=groundtruth|pick --indi --ball 0 -0.19")
+    done
+fi
+if [ "$WHAT" = smoke2 ]; then
+    SEEDED=1
+    RUNS+=("${PREFIX}_smoke_drop3s_hover|$PICK mocap_noise:=0.01 comp:=groundtruth|hover_table --indi --hover 30 \
+--ev-drop 3 --ev-drop-at hover")
+fi
 T0=$(date +%s)
 for k in "${!RUNS[@]}"; do
     IFS="|" read -r TAG LARGS MARGS <<< "${RUNS[$k]}"
+    [ "$SEEDED" = 1 ] && LARGS="$LARGS mocap_seed:=$(( ${SEED0:-100} + k ))"
     echo "=== $((k + 1))/${#RUNS[@]} $TAG ($(( ($(date +%s) - T0) / 60 )) min)"
     tools/run_mission.sh "$TAG" "$LARGS" "$MARGS" 2>&1 | \
-        grep -E "ERROR|pick failed|refused|mission exit|ball \(truth\)|verdict"
+        grep -E "ERROR|pick failed|refused|mission exit|ball \(truth\)|verdict|EV loss"
     sleep 5
 done
 echo "=== done in $(( ($(date +%s) - T0) / 60 )) min"
