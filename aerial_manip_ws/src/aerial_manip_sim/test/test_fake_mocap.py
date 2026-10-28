@@ -5,7 +5,8 @@ import math
 import numpy as np
 import pytest
 
-from aerial_manip_sim.fake_mocap import GaussMarkov, enu_to_ned_pose, matrix_quat, quat_matrix, small_rotation
+from aerial_manip_sim.fake_mocap import (GaussMarkov, enu_to_ned_pose, interpolate, matrix_quat, quat_matrix,
+                                         small_rotation)
 
 
 def yaw_enu(a):
@@ -57,3 +58,29 @@ def test_nose_up_is_positive_pitch_in_frd():
     _, R = enu_to_ned_pose(origin, R_flu, origin)
     np.testing.assert_allclose(R, quat_matrix(math.cos(pitch / 2), 0, math.sin(pitch / 2), 0), atol=1e-12)
     assert (R @ [1, 0, 0])[2] < 0  # the nose points up (negative down)
+
+
+def test_interpolate_between_gz_poses():
+    q0 = np.array([1.0, 0.0, 0.0, 0.0])
+    q1 = np.array([math.cos(0.05), 0.0, 0.0, math.sin(0.05)])  # yaw 0.1 rad
+    poses = [(1.00, np.zeros(3), q0), (1.02, np.array([0.02, 0.0, -0.01]), q1)]
+    p, R = interpolate(poses, 1.005)
+    np.testing.assert_allclose(p, [0.005, 0.0, -0.0025])
+    assert math.atan2(R[1, 0], R[0, 0]) == pytest.approx(0.025, abs=1e-4)
+    assert interpolate(poses, 0.99) is None
+    p, _ = interpolate(poses, 1.03)  # past the last: the last
+    np.testing.assert_allclose(p, [0.02, 0.0, -0.01])
+
+
+def test_ned_to_enu_pose_inverts():
+    from aerial_manip_sim.fake_mocap import ned_to_enu_pose
+    rng = np.random.default_rng(3)
+    origin = np.array([0.4, -1.0, 0.15])
+    for _ in range(20):
+        q = rng.normal(size=4)
+        R = quat_matrix(*(q / np.linalg.norm(q)))
+        p = rng.normal(size=3)
+        pn, Rn = enu_to_ned_pose(p, R, origin)
+        pe, Re = ned_to_enu_pose(pn, Rn, origin)
+        np.testing.assert_allclose(pe, p, atol=1e-12)
+        np.testing.assert_allclose(Re, R, atol=1e-12)
