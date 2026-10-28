@@ -1,0 +1,252 @@
+{
+ "what": "hover_table",
+ "rate_mode": 1,
+ "landed_on_stand": true,
+ "events": [
+  {
+   "t": 0.052,
+   "event": "home",
+   "reason": "lock"
+  },
+  {
+   "t": 5.052,
+   "event": "home",
+   "reason": "retry"
+  },
+  {
+   "t": 10.052,
+   "event": "home",
+   "reason": "retry"
+  },
+  {
+   "t": 13.012,
+   "event": "nav_state",
+   "nav_state": 4,
+   "failsafe": false
+  },
+  {
+   "t": 13.16,
+   "event": "service",
+   "name": "/offboard_bridge/set_indi",
+   "ok": true
+  },
+  {
+   "t": 13.16,
+   "event": "rate_mode",
+   "value": 1
+  },
+  {
+   "t": 14.164,
+   "event": "range_on_stand",
+   "range": 0.3551153242588043
+  },
+  {
+   "t": 14.168,
+   "event": "service",
+   "name": "/offboard_bridge/takeoff",
+   "ok": true
+  },
+  {
+   "t": 14.712,
+   "event": "nav_state",
+   "nav_state": 14,
+   "failsafe": false
+  },
+  {
+   "t": 15.256,
+   "event": "work_position",
+   "at_work": true,
+   "err": 0.0029
+  },
+  {
+   "t": 19.352,
+   "event": "unlocked"
+  },
+  {
+   "t": 19.352,
+   "event": "task_description_sent"
+  },
+  {
+   "t": 19.5,
+   "event": "work_position",
+   "at_work": false,
+   "err": 0.0313
+  },
+  {
+   "t": 19.864,
+   "event": "task_state",
+   "state": "MOVING_TO_REST"
+  },
+  {
+   "t": 20.96,
+   "event": "work_position",
+   "at_work": true,
+   "err": 0.0221
+  },
+  {
+   "t": 23.4,
+   "event": "airborne"
+  },
+  {
+   "t": 23.98,
+   "event": "task_state",
+   "state": "COOLDOWN: at rest"
+  },
+  {
+   "t": 26.0,
+   "event": "task_state",
+   "state": "IDLE"
+  },
+  {
+   "t": 29.032,
+   "event": "hover_settled"
+  },
+  {
+   "t": 29.132,
+   "event": "service",
+   "name": "/arm_motion/get_parameters",
+   "ok": true
+  },
+  {
+   "t": 29.132,
+   "event": "task_base_offset",
+   "value": [
+    0.0,
+    0.0,
+    -0.13
+   ]
+  },
+  {
+   "t": 29.252,
+   "event": "work_position",
+   "at_work": false,
+   "err": 0.0403
+  },
+  {
+   "t": 29.7,
+   "event": "task_state",
+   "state": "IDLE: object not visible"
+  },
+  {
+   "t": 35.8,
+   "event": "work_position",
+   "at_work": true,
+   "err": 0.0045
+  },
+  {
+   "t": 36.0,
+   "event": "task_state",
+   "state": "IDLE"
+  },
+  {
+   "t": 38.56,
+   "event": "over_table"
+  },
+  {
+   "t": 41.58,
+   "event": "service",
+   "name": "/fake_mocap/set_parameters",
+   "ok": true
+  },
+  {
+   "t": 41.58,
+   "event": "ev_drop",
+   "seconds": 3.0
+  },
+  {
+   "t": 44.752,
+   "event": "work_position",
+   "at_work": false,
+   "err": 0.1082
+  },
+  {
+   "t": 45.3,
+   "event": "task_state",
+   "state": "IDLE: object not visible"
+  },
+  {
+   "t": 48.5,
+   "event": "work_position",
+   "at_work": true,
+   "err": 0.0134
+  },
+  {
+   "t": 48.6,
+   "event": "task_state",
+   "state": "IDLE"
+  },
+  {
+   "t": 60.528,
+   "event": "table_hover_end"
+  },
+  {
+   "t": 60.6,
+   "event": "work_position",
+   "at_work": false,
+   "err": 0.0302
+  },
+  {
+   "t": 61.1,
+   "event": "task_state",
+   "state": "IDLE: object not visible"
+  },
+  {
+   "t": 65.012,
+   "event": "service",
+   "name": "/offboard_bridge/land",
+   "ok": true
+  },
+  {
+   "t": 65.056,
+   "event": "locked"
+  },
+  {
+   "t": 65.1,
+   "event": "home",
+   "reason": "lock"
+  },
+  {
+   "t": 67.2,
+   "event": "work_position",
+   "at_work": true,
+   "err": 0.0207
+  },
+  {
+   "t": 74.616,
+   "event": "nav_state",
+   "nav_state": 18,
+   "failsafe": false
+  },
+  {
+   "t": 78.72,
+   "event": "nav_state",
+   "nav_state": 14,
+   "failsafe": false
+  },
+  {
+   "t": 78.752,
+   "event": "landed"
+  },
+  {
+   "t": 78.916,
+   "event": "nav_state",
+   "nav_state": 18,
+   "failsafe": false
+  },
+  {
+   "t": 80.0,
+   "event": "landing_verdict",
+   "land_detected": true,
+   "disarmed": true,
+   "tilt_deg": 0.0,
+   "max_tilt_deg": 2.3,
+   "terminated": false,
+   "est_xy_from_stand": 0.0054,
+   "flipped": false,
+   "range": 0.35511618852615356,
+   "range_on_stand": 0.3551153242588043,
+   "range_ok": true,
+   "on_stand": true
+  }
+ ]
+}

@@ -1,0 +1,378 @@
+[
+ {
+  "name": "p71b_drop10s_hover_20261028_131631",
+  "landed_on_stand": false,
+  "t_drop": 39.48,
+  "seconds": 10.0,
+  "status": [
+   {
+    "t_rel": -0.81,
+    "nav_state": "OFFBOARD",
+    "failsafe": false
+   },
+   {
+    "t_rel": 4.56,
+    "nav_state": "DESCEND",
+    "failsafe": true
+   },
+   {
+    "t_rel": 6.2,
+    "nav_state": "OFFBOARD",
+    "failsafe": false
+   }
+  ],
+  "local_position_invalid_after_s": 4.55,
+  "local_altitude_invalid_after_s": null,
+  "ev_pos_off_after_s": 0.52,
+  "ev_pos_back_after_s": null,
+  "dead_reckoning_after_s": 0.52,
+  "xy_valid_lost_after_s": 4.52,
+  "z_valid_lost_after_s": null,
+  "drift_during_xy_cm": 15.288790433950158,
+  "drift_during_z_cm": 21.58354997634888,
+  "drift_after_xy_cm": null,
+  "drift_after_z_cm": null,
+  "est_err_end_xy_cm": 6.165209884513157,
+  "est_err_end_z_cm": 11.278749990463254,
+  "est_jump_after_cm": null,
+  "group": "p71b_drop10s_hover"
+ },
+ {
+  "name": "p71b_drop10s_hover_20261028_132852",
+  "landed_on_stand": false,
+  "t_drop": 40.7,
+  "seconds": 10.0,
+  "status": [
+   {
+    "t_rel": -0.83,
+    "nav_state": "OFFBOARD",
+    "failsafe": false
+   },
+   {
+    "t_rel": 4.62,
+    "nav_state": "DESCEND",
+    "failsafe": true
+   },
+   {
+    "t_rel": 6.02,
+    "nav_state": "OFFBOARD",
+    "failsafe": false
+   }
+  ],
+  "local_position_invalid_after_s": 4.6,
+  "local_altitude_invalid_after_s": null,
+  "ev_pos_off_after_s": 0.52,
+  "ev_pos_back_after_s": null,
+  "dead_reckoning_after_s": 0.52,
+  "xy_valid_lost_after_s": 4.52,
+  "z_valid_lost_after_s": null,
+  "drift_during_xy_cm": 44.12284309113019,
+  "drift_during_z_cm": 22.129375934600827,
+  "drift_after_xy_cm": null,
+  "drift_after_z_cm": null,
+  "est_err_end_xy_cm": 28.684999350886635,
+  "est_err_end_z_cm": 38.470329332351774,
+  "est_jump_after_cm": null,
+  "group": "p71b_drop10s_hover"
+ },
+ {
+  "name": "p71b_drop10s_work_20261028_131818",
+  "landed_on_stand": false,
+  "t_drop": 39.76,
+  "seconds": 10.0,
+  "status": [
+   {
+    "t_rel": -0.6,
+    "nav_state": "OFFBOARD",
+    "failsafe": false
+   },
+   {
+    "t_rel": 4.56,
+    "nav_state": "DESCEND",
+    "failsafe": true
+   },
+   {
+    "t_rel": 11.16,
+    "nav_state": "OFFBOARD",
+    "failsafe": false
+   }
+  ],
+  "local_position_invalid_after_s": 4.55,
+  "local_altitude_invalid_after_s": null,
+  "ev_pos_off_after_s": 0.53,
+  "ev_pos_back_after_s": 0.16,
+  "dead_reckoning_after_s": 0.53,
+  "xy_valid_lost_after_s": 4.53,
+  "z_valid_lost_after_s": null,
+  "drift_during_xy_cm": 121.63054707081452,
+  "drift_during_z_cm": 117.0379361510277,
+  "drift_after_xy_cm": 119.7550071651662,
+  "drift_after_z_cm": 115.14613538980485,
+  "est_err_end_xy_cm": 27.066797414578335,
+  "est_err_end_z_cm": 11.602757138013844,
+  "est_jump_after_cm": 29.56080138683319,
+  "group": "p71b_drop10s_work"
+ },
+ {
+  "name": "p71b_drop10s_work_20261028_133042",
+  "landed_on_stand": false,
+  "t_drop": 39.66,
+  "seconds": 10.0,
+  "status": [
+   {
+    "t_rel": -0.7,
+    "nav_state": "OFFBOARD",
+    "failsafe": false
+   },
+   {
+    "t_rel": 4.56,
+    "nav_state": "DESCEND",
+    "failsafe": true
+   },
+   {
+    "t_rel": 10.82,
+    "nav_state": "OFFBOARD",
+    "failsafe": false
+   }
+  ],
+  "local_position_invalid_after_s": 4.55,
+  "local_altitude_invalid_after_s": null,
+  "ev_pos_off_after_s": 0.51,
+  "ev_pos_back_after_s": 0.14,
+  "dead_reckoning_after_s": 0.51,
+  "xy_valid_lost_after_s": 4.52,
+  "z_valid_lost_after_s": null,
+  "drift_during_xy_cm": 111.07556616080116,
+  "drift_during_z_cm": 103.15737554005213,
+  "drift_after_xy_cm": 110.14669746704402,
+  "drift_after_z_cm": 103.38602193764277,
+  "est_err_end_xy_cm": 51.278487834903174,
+  "est_err_end_z_cm": 3.5544806838035736,
+  "est_jump_after_cm": 51.742881536483765,
+  "group": "p71b_drop10s_work"
+ },
+ {
+  "name": "p71b_drop1s_hover_20261028_130757",
+  "landed_on_stand": true,
+  "t_drop": 43.796,
+  "seconds": 1.0,
+  "status": [
+   {
+    "t_rel": -0.81,
+    "nav_state": "OFFBOARD",
+    "failsafe": false
+   }
+  ],
+  "local_position_invalid_after_s": null,
+  "local_altitude_invalid_after_s": null,
+  "ev_pos_off_after_s": 0.52,
+  "ev_pos_back_after_s": 0.16,
+  "dead_reckoning_after_s": 0.52,
+  "xy_valid_lost_after_s": null,
+  "z_valid_lost_after_s": null,
+  "drift_during_xy_cm": 1.1218672181038036,
+  "drift_during_z_cm": 1.2748336791992276,
+  "drift_after_xy_cm": 2.578245786929544,
+  "drift_after_z_cm": 2.2342658042907804,
+  "est_err_end_xy_cm": 2.3245343277720427,
+  "est_err_end_z_cm": 1.9233200073242251,
+  "est_jump_after_cm": 3.2491717487573624,
+  "group": "p71b_drop1s_hover"
+ },
+ {
+  "name": "p71b_drop1s_hover_20261028_132011",
+  "landed_on_stand": true,
+  "t_drop": 41.176,
+  "seconds": 1.0,
+  "status": [
+   {
+    "t_rel": -0.8,
+    "nav_state": "OFFBOARD",
+    "failsafe": false
+   }
+  ],
+  "local_position_invalid_after_s": null,
+  "local_altitude_invalid_after_s": null,
+  "ev_pos_off_after_s": 0.52,
+  "ev_pos_back_after_s": 0.16,
+  "dead_reckoning_after_s": 0.52,
+  "xy_valid_lost_after_s": null,
+  "z_valid_lost_after_s": null,
+  "drift_during_xy_cm": 0.36913178059780444,
+  "drift_during_z_cm": 0.34359097480773926,
+  "drift_after_xy_cm": 1.9485868200854455,
+  "drift_after_z_cm": 0.7849633693695068,
+  "est_err_end_xy_cm": 0.37749842758228624,
+  "est_err_end_z_cm": 0.466859626770022,
+  "est_jump_after_cm": 2.357974834740162,
+  "group": "p71b_drop1s_hover"
+ },
+ {
+  "name": "p71b_drop1s_work_20261028_130957",
+  "landed_on_stand": true,
+  "t_drop": 43.332,
+  "seconds": 1.0,
+  "status": [
+   {
+    "t_rel": -0.54,
+    "nav_state": "OFFBOARD",
+    "failsafe": false
+   }
+  ],
+  "local_position_invalid_after_s": null,
+  "local_altitude_invalid_after_s": null,
+  "ev_pos_off_after_s": 0.53,
+  "ev_pos_back_after_s": 0.17,
+  "dead_reckoning_after_s": 0.53,
+  "xy_valid_lost_after_s": null,
+  "z_valid_lost_after_s": null,
+  "drift_during_xy_cm": 1.213331049735299,
+  "drift_during_z_cm": 0.49579381942748135,
+  "drift_after_xy_cm": 3.788925091420752,
+  "drift_after_z_cm": 3.6355042457580478,
+  "est_err_end_xy_cm": 2.092942440387774,
+  "est_err_end_z_cm": 0.11096506118772886,
+  "est_jump_after_cm": 2.3513559252023697,
+  "group": "p71b_drop1s_work"
+ },
+ {
+  "name": "p71b_drop1s_work_20261028_132220",
+  "landed_on_stand": true,
+  "t_drop": 40.0,
+  "seconds": 1.0,
+  "status": [
+   {
+    "t_rel": -0.58,
+    "nav_state": "OFFBOARD",
+    "failsafe": false
+   }
+  ],
+  "local_position_invalid_after_s": null,
+  "local_altitude_invalid_after_s": null,
+  "ev_pos_off_after_s": 0.53,
+  "ev_pos_back_after_s": 0.16,
+  "dead_reckoning_after_s": 0.53,
+  "xy_valid_lost_after_s": null,
+  "z_valid_lost_after_s": null,
+  "drift_during_xy_cm": 1.4475412922133646,
+  "drift_during_z_cm": 0.37218332290649414,
+  "drift_after_xy_cm": 5.6525326078616756,
+  "drift_after_z_cm": 2.8077006340026855,
+  "est_err_end_xy_cm": 1.881126582282357,
+  "est_err_end_z_cm": 0.049832153320306105,
+  "est_jump_after_cm": 2.128452807664871,
+  "group": "p71b_drop1s_work"
+ },
+ {
+  "name": "p71b_drop3s_hover_20261028_131201",
+  "landed_on_stand": true,
+  "t_drop": 39.816,
+  "seconds": 3.0,
+  "status": [
+   {
+    "t_rel": -0.95,
+    "nav_state": "OFFBOARD",
+    "failsafe": false
+   }
+  ],
+  "local_position_invalid_after_s": null,
+  "local_altitude_invalid_after_s": null,
+  "ev_pos_off_after_s": 0.53,
+  "ev_pos_back_after_s": 0.15,
+  "dead_reckoning_after_s": 0.53,
+  "xy_valid_lost_after_s": null,
+  "z_valid_lost_after_s": null,
+  "drift_during_xy_cm": 10.871102441504231,
+  "drift_during_z_cm": 2.023282051086439,
+  "drift_after_xy_cm": 13.346121907389518,
+  "drift_after_z_cm": 2.3590230941772594,
+  "est_err_end_xy_cm": 8.877825542138776,
+  "est_err_end_z_cm": 1.5183279037475517,
+  "est_jump_after_cm": 11.36653944849968,
+  "group": "p71b_drop3s_hover"
+ },
+ {
+  "name": "p71b_drop3s_hover_20261028_132438",
+  "landed_on_stand": true,
+  "t_drop": 41.58,
+  "seconds": 3.0,
+  "status": [
+   {
+    "t_rel": -0.66,
+    "nav_state": "OFFBOARD",
+    "failsafe": false
+   }
+  ],
+  "local_position_invalid_after_s": null,
+  "local_altitude_invalid_after_s": null,
+  "ev_pos_off_after_s": 0.51,
+  "ev_pos_back_after_s": 0.17,
+  "dead_reckoning_after_s": 0.51,
+  "xy_valid_lost_after_s": null,
+  "z_valid_lost_after_s": null,
+  "drift_during_xy_cm": 11.86362915275273,
+  "drift_during_z_cm": 5.085518360137931,
+  "drift_after_xy_cm": 14.879564702329107,
+  "drift_after_z_cm": 5.417921543121329,
+  "est_err_end_xy_cm": 11.233239899671979,
+  "est_err_end_z_cm": 5.0493642807006855,
+  "est_jump_after_cm": 11.036911606788635,
+  "group": "p71b_drop3s_hover"
+ },
+ {
+  "name": "p71b_drop3s_work_20261028_131408",
+  "landed_on_stand": true,
+  "t_drop": 39.804,
+  "seconds": 3.0,
+  "status": [
+   {
+    "t_rel": -0.84,
+    "nav_state": "OFFBOARD",
+    "failsafe": false
+   }
+  ],
+  "local_position_invalid_after_s": null,
+  "local_altitude_invalid_after_s": null,
+  "ev_pos_off_after_s": 0.52,
+  "ev_pos_back_after_s": 0.16,
+  "dead_reckoning_after_s": 0.52,
+  "xy_valid_lost_after_s": null,
+  "z_valid_lost_after_s": null,
+  "drift_during_xy_cm": 6.841225267487902,
+  "drift_during_z_cm": 3.913259506225586,
+  "drift_after_xy_cm": 8.568662470309276,
+  "drift_after_z_cm": 3.97951602935791,
+  "est_err_end_xy_cm": 5.3317155832353595,
+  "est_err_end_z_cm": 0.7429038365681873,
+  "est_jump_after_cm": 5.939578264951706,
+  "group": "p71b_drop3s_work"
+ },
+ {
+  "name": "p71b_drop3s_work_20261028_132638",
+  "landed_on_stand": true,
+  "t_drop": 40.18,
+  "seconds": 3.0,
+  "status": [
+   {
+    "t_rel": -0.78,
+    "nav_state": "OFFBOARD",
+    "failsafe": false
+   }
+  ],
+  "local_position_invalid_after_s": null,
+  "local_altitude_invalid_after_s": null,
+  "ev_pos_off_after_s": 0.54,
+  "ev_pos_back_after_s": 0.15,
+  "dead_reckoning_after_s": 0.54,
+  "xy_valid_lost_after_s": null,
+  "z_valid_lost_after_s": null,
+  "drift_during_xy_cm": 4.456107856112201,
+  "drift_during_z_cm": 4.678142070770264,
+  "drift_after_xy_cm": 6.107262396726336,
+  "drift_after_z_cm": 4.967856407165527,
+  "est_err_end_xy_cm": 2.4964786518765676,
+  "est_err_end_z_cm": 1.6522195816039975,
+  "est_jump_after_cm": 4.372056946158409,
+  "group": "p71b_drop3s_work"
+ }
+]
