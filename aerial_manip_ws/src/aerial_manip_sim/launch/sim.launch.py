@@ -4,7 +4,7 @@
     ros2 launch aerial_manip_sim sim.launch.py [mode:=script|pipeline|idle] [rate_mode:=0|1] [gui:=true]
         [scenario:=reach_slow] [pose_source:=estimate|groundtruth] [bag:=true] [tag:=b_test]
         [task:=drone|original] [joint_speed:=0.8] [nav:=flow|gps|ev] [table_link_clearance:=0.05] [hover_up:=0.04]
-        [comp:=none|groundtruth] [arm_actuator:=gz|servo] [servo_deadband_deg:=1.0]
+        [comp:=none|groundtruth|estimate] [arm_actuator:=gz|servo] [servo_deadband_deg:=1.0]
 
 mode script: world with the landing stand, arm_motion plays config/arm_scenarios.yaml on ~/run.
 mode pipeline: world indi_pick_place (stand + table setup of the arm project, make_pick_world.py), the arm
@@ -19,7 +19,7 @@ hover_up: the drone works this much above the table frame's hover height (indi_p
   there (round 4 decision 2: clearance 5 cm needs +4 cm).
 comp: none (the pipeline of Part B: object relayed in the arm frame with the drone pose, joint trajectories straight to
   the arm controller) | groundtruth (Part C: object in the table frame, arm_servo compensates the drone motion with the
-  Gazebo pose at 50 Hz, SIM ONLY).
+  Gazebo pose at 50 Hz, SIM ONLY) | estimate (the same with PX4's estimate, /fmu/out/vehicle_odometry, P7-1).
 arm_actuator: gz (default, the JTC arm_controller on gz_ros2_control, Phase 6) | servo (Phase 7 P7-0: servo_model,
   MG996R model with speed limit, PWM command delay and dead band servo_deadband_deg; it serves the arm_controller
   action and topic itself).
@@ -107,10 +107,12 @@ def setup(context):
     px4_env = {**e, "PX4_SYS_AUTOSTART": autostart, "PX4_SIM_MODEL": "gz_x500_arm", "PX4_GZ_WORLD": world_name,
                "PX4_GZ_MODELS": str(xs.MODEL_DIR.parent), "PX4_GZ_MODEL_POSE": spawn_pose, "HEADLESS": "1",
                "PX4_PARAM_MC_RATE_MODE": a("rate_mode")}
+    if a("nav") == "ev":  # the EKF delay matches fake_mocap's (P7-1 decision 2c)
+        px4_env["PX4_PARAM_EKF2_EV_DELAY"] = str(round(1000 * float(a("mocap_delay")), 1))
     sim_time = {"use_sim_time": True}
     from aerial_manip_sim.arm_motion import TASK_BASE_OFFSET
     task_offset = [TASK_BASE_OFFSET[0], TASK_BASE_OFFSET[1], TASK_BASE_OFFSET[2] + float(a("hover_up"))]
-    comp = a("comp") == "groundtruth"
+    comp = a("comp") in ("groundtruth", "estimate")
     actions = [SetEnvironmentVariable(k, v) for k, v in e.items() if os.environ.get(k) != v]
     actions += [
         ExecuteProcess(cmd=["gz", "sim", "--verbose=2", "-r", "-s", str(world)], env=e, output="log",
@@ -143,7 +145,9 @@ def setup(context):
         actions.append(Node(package="aerial_manip_sim", executable="fake_mocap", output="screen",
                             additional_env={"PROTOCOL_BUFFERS_PYTHON_IMPLEMENTATION": "python"},
                             parameters=[sim_time, {"gz_world": world_name, "origin_enu": spawn_enu,
-                                                   "noise_pos": float(a("mocap_noise"))}]))
+                                                   "noise_pos": float(a("mocap_noise")),
+                                                   "delay": float(a("mocap_delay")),
+                                                   "rate": float(a("mocap_rate"))}]))
     if a("arm_actuator") == "servo":
         actions.append(Node(package="aerial_manip_sim", executable="servo_model", output="screen",
                             parameters=[sim_time, {"deadband_deg": float(a("servo_deadband_deg"))}]))
@@ -185,9 +189,10 @@ def setup(context):
                  remappings=[("robot_description", "/task/robot_description"),
                              ("object/position", "/task/object_position")]),
         ]
-        if comp:  # SIM ONLY: ground truth drone pose
+        if comp:  # groundtruth: SIM ONLY
             pipeline_nodes.append(Node(package="aerial_manip_sim", executable="arm_servo", output="screen",
                                        parameters=[sim_time, {
+                                           "pose_source": a("comp"), "origin_enu": spawn_enu,
                                            "table_pose": table_pose, "task_base_offset": task_offset,
                                            "joint_limits": str(_share() / "config" / "joint_limits.yaml"),
                                            "drone_obstacles": str(_share() / "config" / "x500_obstacles.yaml")}]))
@@ -231,12 +236,16 @@ def generate_launch_description():
         DeclareLaunchArgument("hover_up", default_value="0.04",
                               description="m above the table frame's hover height (round 4 decision 2)"),
         DeclareLaunchArgument("comp", default_value="none",
-                              description="none | groundtruth (arm_servo base-motion compensation, SIM ONLY)"),
+                              description="none | groundtruth (arm_servo base-motion compensation, SIM ONLY) | "
+                              "estimate (the same with PX4's estimate)"),
         DeclareLaunchArgument("nav", default_value="flow",
                               description="flow (optical flow + range finder, no GNSS: airframe 4022) | gps (4023) | "
                               "ev (fake motion capture, 4024, SIM ONLY)"),
         DeclareLaunchArgument("mocap_noise", default_value="0.01",
                               description="nav:=ev: fake_mocap white position noise, standard deviation [m]"),
+        DeclareLaunchArgument("mocap_delay", default_value="0.02",
+                              description="nav:=ev: fake_mocap delay [s], EKF2_EV_DELAY set to match"),
+        DeclareLaunchArgument("mocap_rate", default_value="50", description="nav:=ev: fake_mocap rate [Hz]"),
         DeclareLaunchArgument("arm_actuator", default_value="gz",
                               description="gz (JTC on gz_ros2_control) | servo (servo_model, MG996R model, P7-0)"),
         DeclareLaunchArgument("servo_deadband_deg", default_value="1.0",
