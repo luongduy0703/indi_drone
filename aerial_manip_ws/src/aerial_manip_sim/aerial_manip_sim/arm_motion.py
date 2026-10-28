@@ -6,7 +6,9 @@ Always:
   - arm lock from offboard_bridge: /manip/arm_home_request true -> running motions stop and the arm goes home,
     the gripper too (home Revolute_Joint_Active, 0 = open; P7-0b: after a pick it stayed at the release opening and
     the fingers, colliding again since aad7292, touched the stand); /arm/home_error includes the gripper;
-    nothing may leave home unless /manip/arm_unlocked is true (A1: on the stand and during takeoff)
+    nothing may leave home unless /manip/arm_unlocked is true (A1: on the stand and during takeoff). The lock waits
+    for task_manager to finish a move, except after an EV loss (offboard_bridge /manip/state EV_LOSS, P7-1): home at
+    once, until the arm is unlocked again
   - arm CoM by forward kinematics on /arm/com (PointStamped, x500 base_link frame, FLU) + /arm/com_offset
     (lateral distance from the J1 axis, m)
   - /arm/events (String, JSON with sim time): scenario start / end, lock, home, relay state
@@ -134,6 +136,7 @@ class ArmMotion(Node):
         self.urdf = None
         self.unlocked = False
         self.home_requested = True
+        self.urgent_home = False            # EV loss: home without waiting for task_manager
         self.task_state = ""
         self.drone = None                   # (R world<-model, t world) of the model origin
         self.goals = []
@@ -159,6 +162,8 @@ class ArmMotion(Node):
         sub(String, "/robot_description", self.on_description, LATCHED)
         sub(Bool, "/manip/arm_unlocked", self.on_unlocked, LATCHED)
         sub(Bool, "/manip/arm_home_request", self.on_home_request, LATCHED)
+        sub(String, "/manip/state", lambda m: setattr(self, "urgent_home", self.urgent_home
+                                                      or m.data.startswith("EV_LOSS")), LATCHED)
         if self.mode == "pipeline":
             sub(String, "/task/state", self.on_task_state, 10)
             sub(PointStamped, "/object/position", self.on_object, 10)
@@ -382,7 +387,7 @@ class ArmMotion(Node):
             self.event("task_description_sent")
         # lock: stop motions and go home (pipeline: once task_manager is not in the middle of a move)
         if self.home_requested and not self.unlocked:
-            busy = self.mode == "pipeline" and self.task_state in MOVING
+            busy = self.mode == "pipeline" and self.task_state in MOVING and not self.urgent_home
             stale = self.homing_since is not None and self.now() - self.homing_since > self.home_time + 3.0
             if err > self.home_tol and not busy and (self.homing_since is None or stale):
                 self.go_home("lock" if self.homing_since is None else "retry")
@@ -390,6 +395,7 @@ class ArmMotion(Node):
             self.homing_since = None
         if self.unlocked:
             self.homing_since = None
+            self.urgent_home = False
 
 
 def main():
