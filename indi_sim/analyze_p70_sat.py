@@ -248,6 +248,7 @@ def window_metrics(ulg):
         # |q[k+1] - 2 q[k] + q[k-1]| <= a_max dt^2
         dt, period = np.diff(tc), 0.02
         ratios, viol = [], 0
+        cmd_body = np.zeros((len(C), 3))
         for k in range(1, len(C) - 1):
             if not (t0 <= tc[k] <= t1) or dt[k] > 0.03 or dt[k - 1] > 0.03:
                 continue  # window only, consecutive periods only
@@ -257,8 +258,19 @@ def window_metrics(ulg):
             r = np.abs(C[k + 1] - 2 * C[k] + C[k - 1]) / (amax * period ** 2)
             ratios.append(float(np.nanmax(r[np.isfinite(r)])) if np.isfinite(r).any() else 0.0)
             viol += int(ratios[-1] > 1.1)
+            # reaction of the commanded motion (P7-0c decision 2: the yaw criterion is on the command)
+            qa = {j: float(v) for j, v in zip((*JOINTS, "Revolute_Joint_4"), C[k])}
+            T = lim.fk.frames(qa)
+            acc = (C[k + 1, :3] - 2 * C[k, :3] + C[k - 1, :3]) / period ** 2
+            for j, aj in zip(JOINTS, acc):
+                R, _ = T[lim.joint_el[j].find("child").get("link")]
+                ax = Rm @ R @ np.array([float(v) for v in lim.joint_el[j].find("axis").get("xyz").split()])
+                cmd_body[len(ratios) - 1] += lim.inertia(j, qa) * aj * ax
         wc = (tc >= t0) & (tc <= t1)
-        sv = {"cmd_accel_ratio_max": max(ratios) if ratios else None, "cmd_accel_violations": viol,
+        cpeak = np.abs(cmd_body[:len(ratios)]).max(0) if ratios else np.zeros(3)
+        sv = {"reaction_cmd_peak_nm": dict(zip(AXES, cpeak.round(3).tolist())),
+              "reaction_cmd_budget_share": {ax: float(v / (0.5 * CAPACITY[ax])) for ax, v in zip(AXES, cpeak)},
+              "cmd_accel_ratio_max": max(ratios) if ratios else None, "cmd_accel_violations": viol,
               "cmd_steps": len(ratios), "projections": int(len(proj)),
               "compute_p95_ms": float(np.percentile(comp_ms, 95)), "compute_p99_ms": float(np.percentile(comp_ms, 99)),
               "compute_over_20ms": int((comp_ms > 20).sum()), "cycles": int(wc.sum()),
@@ -362,6 +374,8 @@ def main():
                       f"compute p95 {r['compute_p95_ms']:.1f} p99 {r['compute_p99_ms']:.1f} ms "
                       f"(> 20 ms: {r['compute_over_20ms']}), late cycles {r['late_cycles']}/{r['cycles']}, "
                       f"period p99 {r['period_p99_ms']:.1f} ms")
+                print(f"reaction of the command (r, p, y) {list(r['reaction_cmd_peak_nm'].values())} N m = "
+                      f"{[round(v, 2) for v in r['reaction_cmd_budget_share'].values()]} of the budget")
         if "unalloc_mean_abs" in r:
             print("unallocated torque |mean| during saturation (r, p, y):",
                   ", ".join(f"{v:.4f}" for v in r["unalloc_mean_abs"].values()),
