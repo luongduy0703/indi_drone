@@ -85,8 +85,12 @@ def setup(context):
         raise RuntimeError("source ~/INDI_drone/indi_sim/env/harmonic.sh first")
     pipeline = a("mode") == "pipeline"
     xs.stop()  # no other SITL / Gazebo / ROS side of indi_sim (same ROS domain)
-    xs.generate_if_needed()
-    world, world_name, spawn_pose, pad = xs.stand_setup("a1")
+    gear_ext = float(a("gear_ext"))
+    xs.generate_if_needed(gear_ext)
+    world, world_name, spawn_pose, pad = xs.stand_setup("a1", gear_ext)
+    # drone boxes for the arm clearance checks: the gear variant writes its own (x500 + posts and lower skids)
+    obstacles = str(xs.model_dir(gear_ext) / "x500_obstacles.yaml" if gear_ext > 0 else
+                    _share() / "config" / "x500_obstacles.yaml")
     table_pose = [0.0, 0.0, 0.0, 0.0]
     if pipeline:
         subprocess.run([sys.executable, str(SIM / "gz" / "x500_arm" / "make_pick_world.py")], check=True,
@@ -105,7 +109,7 @@ def setup(context):
     # 4022: indoor, optical flow + distance sensor, no GNSS (as the real drone); 4023: GNSS (rounds 1-3)
     autostart = {"flow": "4022", "gps": "4023", "ev": "4024"}[a("nav")]
     px4_env = {**e, "PX4_SYS_AUTOSTART": autostart, "PX4_SIM_MODEL": "gz_x500_arm", "PX4_GZ_WORLD": world_name,
-               "PX4_GZ_MODELS": str(xs.MODEL_DIR.parent), "PX4_GZ_MODEL_POSE": spawn_pose, "HEADLESS": "1",
+               "PX4_GZ_MODELS": str(xs.model_dir(gear_ext).parent), "PX4_GZ_MODEL_POSE": spawn_pose, "HEADLESS": "1",
                "PX4_PARAM_MC_RATE_MODE": a("rate_mode")}
     if a("nav") == "ev":  # the EKF delay matches fake_mocap's (P7-1 decision 2c) unless ekf_ev_delay is given
         ekf_delay = float(a("ekf_ev_delay")) if a("ekf_ev_delay") else float(a("mocap_delay"))
@@ -129,12 +133,18 @@ def setup(context):
         # the drone itself; for the bag (Phase 6 B decision 4)
         Node(package="ros_gz_bridge", executable="parameter_bridge", name="contacts_bridge", output="log",
              arguments=["/x500_arm/arm_contacts@ros_gz_interfaces/msg/Contacts[gz.msgs.Contacts"]),
-        Node(package="aerial_manip_sim", executable="stand_publisher", parameters=[sim_time], output="screen"),
+        Node(package="aerial_manip_sim", executable="stand_publisher", parameters=[sim_time, {"gear_ext": gear_ext}],
+             output="screen"),
         Node(package="aerial_manip_sim", executable="offboard_bridge", output="screen",
              parameters=[sim_time, {"spawn_enu": spawn_enu, "stand_wall_top": design["wall_height"],
                                     "sim_fake_gcs_heartbeat": True,  # SITL only (no QGC); never on the drone
                                     "sim_test_services": True,       # SITL only: ~/test_drop_setpoints
-                                    "hover_height": float(a("hover_height"))}, _landing_params()]),
+                                    "hover_height": float(a("hover_height")),
+                                    # range level on a flat surface: the sensor sits gear_ext higher above the skids
+                                    "monitor.ground_range": 0.20 + gear_ext,
+                                    # the longer gear leaves the skids ~6 cm above the table at the work height: the
+                                    # 8 cm contact margin read that as ground contact (forced disarm, P7-1 2026-10-28)
+                                    "monitor.contact_margin": 0.03 if gear_ext > 0 else 0.08}, _landing_params()]),
         Node(package="aerial_manip_sim", executable="arm_motion", output="screen",
              additional_env={"PROTOCOL_BUFFERS_PYTHON_IMPLEMENTATION": "python"},
              parameters=[sim_time, {"mode": a("mode"), "scenario": a("scenario"), "pose_source": a("pose_source"),
@@ -182,7 +192,7 @@ def setup(context):
                  parameters=[str(task_share / "config" / "task.yaml"), sim_time, TASK_OVERRIDES,
                              {"joint_speed": float(a("joint_speed"))},
                              {} if a("task") == "original" else
-                             {"drone_obstacles": str(_share() / "config" / "x500_obstacles.yaml"),
+                             {"drone_obstacles": obstacles,
                               "joint_limits": str(_share() / "config" / "joint_limits.yaml"),
                               "table_link_clearance": float(a("table_link_clearance")),
                               "task_base_offset": task_offset,
@@ -198,7 +208,7 @@ def setup(context):
                                            "pose_source": a("comp"), "origin_enu": spawn_enu,
                                            "table_pose": table_pose, "task_base_offset": task_offset,
                                            "joint_limits": str(_share() / "config" / "joint_limits.yaml"),
-                                           "drone_obstacles": str(_share() / "config" / "x500_obstacles.yaml")}]))
+                                           "drone_obstacles": obstacles}]))
         actions += [wait_spawn, RegisterEventHandler(OnProcessExit(target_action=wait_spawn,
                                                                    on_exit=pipeline_nodes))]
     if a("bag") == "true":
@@ -251,6 +261,9 @@ def generate_launch_description():
         DeclareLaunchArgument("mocap_rate", default_value="50", description="nav:=ev: fake_mocap rate [Hz]"),
         DeclareLaunchArgument("mocap_seed", default_value="0",
                               description="nav:=ev: fake_mocap noise seed (the same noise / bias every run for one)"),
+        DeclareLaunchArgument("gear_ext", default_value="0",
+                              description="longer landing gear variant [m] (make_x500_arm.py --gear-ext, P7-1 "
+                                          "2026-10-28): skids that much lower; 0 = the x500 gear"),
         DeclareLaunchArgument("ekf_ev_delay", default_value="",
                               description="nav:=ev: EKF2_EV_DELAY [s] when it must differ from mocap_delay (mismatch "
                                           "test, P7-1); empty = mocap_delay"),
