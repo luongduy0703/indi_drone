@@ -10,6 +10,8 @@ Group = tag (the file name without the date). Per run, airborne window = truth h
   innovations     estimator_aid_src_ev_pos (per axis), ev_hgt, ev_yaw: innovation mean / std, test ratio p95 / max
                   (normalised innovation squared; gate EKF2_EVP_GATE 5 -> rejected above 25), rejected / fused share
   EV rate         vehicle_visual_odometry samples per second, airborne
+  EV lag          effective delay of the EV height behind the truth as PX4 sees it (its timestamps after the uXRCE
+                  time sync), fitted over the fast vertical motion (|vz| > 0.25 m/s: takeoff, landing); EKF2_EV_DELAY
 """
 
 import argparse
@@ -87,6 +89,13 @@ def run(ulg):
     if vo is not None:
         tv = vo["timestamp"] * 1e-6
         out["ev_rate_hz"] = float(((tv >= w[0]) & (tv <= w[1])).sum() / (w[1] - w[0]))
+        fast = np.abs(np.interp(tv, tg, gt["vz"])) > 0.25
+        if fast.sum() > 20:
+            z_off = np.median(vo["position[2]"][~fast][:50] - np.interp(tv[~fast][:50], tg, gt["z"]))
+            lags = np.arange(-0.02, 0.20, 0.001)
+            err = [np.mean((vo["position[2]"][fast] - z_off - np.interp(tv[fast] - L, tg, gt["z"])) ** 2) for L in lags]
+            out["ev_lag_ms"] = 1000 * float(lags[int(np.argmin(err))])
+    out["ev_delay_param_ms"] = float(u.initial_parameters.get("EKF2_EV_DELAY", np.nan))
     return out
 
 
@@ -114,6 +123,8 @@ def main():
     gi = lambda rs, k, f: [(r["innov"].get(k) or {}).get(f) for r in rs]  # noqa: E731
     rows = [("EV noise (fake_mocap) [cm]", lambda rs: ms([100 * r["noise_m"] for r in rs], "{:.1f}")),
             ("EV rate airborne [Hz]", lambda rs: ms([r.get("ev_rate_hz") for r in rs], "{:.0f}")),
+            ("EKF2_EV_DELAY [ms]", lambda rs: ms([r.get("ev_delay_param_ms") for r in rs], "{:.0f}")),
+            ("EV effective lag behind the truth [ms]", lambda rs: ms([r.get("ev_lag_ms") for r in rs], "{:.0f}")),
             ("estimate - truth, xy RMS [cm]", lambda rs: ms([r["est_xy_rms_cm"] for r in rs])),
             ("estimate - truth, xy max [cm]", lambda rs: ms([r["est_xy_max_cm"] for r in rs])),
             ("estimate - truth, z RMS [cm]", lambda rs: ms([r["est_z_rms_cm"] for r in rs])),
@@ -138,16 +149,30 @@ def main():
         import matplotlib.pyplot as plt
         noise = [100 * np.mean([r["noise_m"] for r in groups[g]]) for g in gs]
         order = np.argsort(noise)
+        by_noise = len(set(noise)) == len(gs)  # else (one noise level): one column per group, delay / rate labels
+        if not by_noise:
+            cfg = lambda g: (np.mean([r.get("ev_delay_param_ms", 0) for r in groups[g]]),  # noqa: E731
+                             -np.mean([r.get("ev_rate_hz", 0) for r in groups[g]]))
+            order = sorted(range(len(gs)), key=lambda i: cfg(gs[i]))
+            xs = {i: k for k, i in enumerate(order)}
         fig, axes = plt.subplots(1, 3, figsize=(13, 3.8))
         for ax, (k, lab) in zip(axes, (("est_xy_rms_cm", "estimate − truth, xy RMS [cm]"),
                                        ("est_z_max_cm", "worst height error |estimate − truth| [cm]"),
                                        ("truth_xy_rms_cm", "truth hover xy RMS about the mean [cm]"))):
             for i in order:
                 vals = [r[k] for r in groups[gs[i]]]
-                ax.plot([noise[i]] * len(vals), vals, "o", color="#1f5fa8", alpha=0.6)
-                ax.errorbar(noise[i], np.mean(vals), yerr=np.std(vals, ddof=1) if len(vals) > 1 else 0,
+                x = noise[i] if by_noise else xs[i]
+                ax.plot([x] * len(vals), vals, "o", color="#1f5fa8", alpha=0.6)
+                ax.errorbar(x, np.mean(vals), yerr=np.std(vals, ddof=1) if len(vals) > 1 else 0,
                             fmt="s", color="#d9822b", capsize=4)
-            ax.set_xlabel("fake MoCap white noise σ [cm]")
+            if by_noise:
+                ax.set_xlabel("fake MoCap white noise σ [cm]")
+            else:
+                ax.set_xticks(range(len(order)))
+                ax.set_xticklabels([f"{groups[gs[i]][0].get('ev_delay_param_ms', 0):.0f} ms\n"
+                                    f"{np.mean([r.get('ev_rate_hz', 0) for r in groups[gs[i]]]):.0f} Hz"
+                                    for i in order], fontsize=8)
+                ax.set_xlabel(f"EV delay (EKF2_EV_DELAY) / rate, noise {noise[0]:.1f} cm")
             ax.set_title(lab, fontsize=9)
             ax.grid(alpha=0.3)
         fig.tight_layout()
