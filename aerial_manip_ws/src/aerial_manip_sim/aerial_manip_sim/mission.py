@@ -25,6 +25,9 @@
                                                                    (CA_ROTOR_COUNT 0): both takeoffs must be refused;
                                                                    parameters restored, then a normal cycle
     [--indi | --pid]  MC_RATE_MODE through offboard_bridge before the takeoff
+    [--ev-drop S --ev-drop-at hover|work]  (nav:=ev, P7-1 decision 2b) fake_mocap stops for S s: hover_table 5 s into
+                                           the hover (arm at home), pick 1 s after task_manager starts RETURNING
+                                           (arm moving to the object); event ev_drop
 Prints a JSON summary (events with sim time) at the end; exit code 0 = landed on the stand.
 Landed on the stand (landing_verdict): drone data only; on the stand vs beside it from the distance sensor (round 4
 decision 3): the reading after the touchdown must match the one on the stand before the takeoff (the floor is 0.158 m
@@ -297,6 +300,13 @@ class Mission(Node):
         self.event("over_table")
         return info, hold
 
+    def ev_drop(self, seconds):
+        """fake_mocap: no external vision for seconds (SIM ONLY)"""
+        req = SetParameters.Request(parameters=[Parameter("dropout", value=float(seconds)).to_parameter_msg()])
+        self.call(SetParameters, "/fake_mocap/set_parameters", req)
+        self.event("ev_drop", seconds=float(seconds))
+        self.log(f"EV dropout {seconds:.1f} s")
+
     def world_to_ned(self, x, y, h):
         """world ENU point, height above the floor -> PX4 local NED (the spawn point on the stand is the takeoff
         point, at offboard_bridge's local origin)"""
@@ -348,6 +358,9 @@ def main():
     ap.add_argument("--motor", type=int, default=1, help="flip: motor failed in Gazebo (1-4)")
     ap.add_argument("--gz-model", default="x500_arm_0", help="flip: Gazebo model name")
     ap.add_argument("--out", help="write the JSON summary here")
+    ap.add_argument("--ev-drop", type=float, default=0.0, help="s of EV dropout (nav:=ev, fake_mocap)")
+    ap.add_argument("--ev-drop-at", choices=["hover", "work"], default="hover",
+                    help="hover: hover_table, 5 s into the hover; work: pick, 1 s into RETURNING")
     args = ap.parse_args(sys.argv[1:] if len(sys.argv) > 1 else None)
     rclpy.init()
     m = Mission()
@@ -472,7 +485,12 @@ def main():
             raise StopIteration
         elif args.what == "hover_table":
             info, hold = m.to_table()
-            m.spin_for(args.hover, every=hold)
+            if args.ev_drop > 0 and args.ev_drop_at == "hover":
+                m.spin_for(5.0, every=hold)
+                m.ev_drop(args.ev_drop)
+                m.spin_for(max(args.hover - 5.0, args.ev_drop + 15.0), every=hold)
+            else:
+                m.spin_for(args.hover, every=hold)
             m.event("table_hover_end")
             n, e, d = m.world_to_ned(m.stand.pose.position.x, m.stand.pose.position.y, info["work_height"] + 0.1)
             m.fly_to(n, e, d, settle=2.0)
@@ -490,6 +508,9 @@ def main():
                 m.event("ball_moved", table_xy=[bx, by], ok=ok_set)
                 m.log(f"ball moved to table ({bx:+.2f}, {by:+.2f}): {ok_set}")
                 m.wait(lambda: m.task_state.startswith("RETURNING"), 60, "task_manager RETURNING", every=hold)
+                if args.ev_drop > 0 and args.ev_drop_at == "work":
+                    m.spin_for(1.0, every=hold)
+                    m.ev_drop(args.ev_drop)
                 # done = task_manager quiet (IDLE / GAVE_UP) for 8 s: a missed grasp brings it back to SETTLING ->
                 # RETURNING for another attempt (max_attempts 3), cooldown 2 s + settle 1.5 s in between
                 quiet = [None]
