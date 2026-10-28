@@ -11,3 +11,7 @@ vehicle_land_detected 0 0
 vehicle_local_position 20 0
 vehicle_status 0 0
 hover_thrust_estimate 0 0
+vehicle_visual_odometry 0 0
+estimator_aid_src_ev_pos 20 0
+estimator_aid_src_ev_hgt 20 0
+estimator_aid_src_ev_yaw 20 0
