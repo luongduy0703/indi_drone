@@ -221,6 +221,17 @@ class RateLimiter:
         self.lim = lim
         self.q, self.v = None, None
 
+    @staticmethod
+    def stop_speed(dist, dv, dt):
+        """largest speed that stops exactly at dist in steps of dt, the speed falling by at most dv per step:
+        v = n dv + r covers dt ((n + 1) r + dv n (n + 1) / 2) (P7-0d: the continuous sqrt(2 a d), capped at d / dt,
+        arrived at full speed and stopped in one step, up to 1.75 a dt)"""
+        fin = np.isfinite(dv)
+        dvf = np.where(fin, dv, 1.0)
+        n = np.floor((np.sqrt(1 + 8 * dist / (dvf * dt)) - 1) / 2)
+        r = (dist / dt - dvf * n * (n + 1) / 2) / (n + 1)
+        return np.where(fin, n * dvf + np.clip(r, 0.0, dvf), dist / dt)
+
     def reset(self, q):
         self.q = np.array(q, float)
         self.v = np.zeros_like(self.q)
@@ -232,15 +243,14 @@ class RateLimiter:
             return self.q.copy()
         vmax, amax = self.lim.limits(self.q)
         e = target - self.q
-        # largest speed that can still stop on the target, then the acceleration limit
-        brake = np.where(np.isfinite(amax), np.sqrt(2 * np.where(np.isfinite(amax), amax, 0.0) * np.abs(e)), np.inf)
-        v_stop = np.sign(e) * np.minimum(np.minimum(vmax, brake), np.abs(e) / dt)
         dv = np.where(np.isfinite(amax), amax * dt, np.inf)
+        # largest speed that can still stop on the target, then the acceleration limit
+        v_stop = np.sign(e) * np.minimum(vmax, self.stop_speed(np.abs(e), dv, dt))
         v = np.clip(v_stop, self.v - dv, self.v + dv)
         q = self.q + v * dt
         # passed the target at a speed it can lose in one step: stop on it; faster: overshoot, come back next steps.
         # The speed is the step actually taken (P7-0c: a speed of 0 there let the next step reverse by 2 a dt)
-        done = (np.sign(target - q) != np.sign(e)) & (np.abs(v) <= dv)
+        done = (np.sign(target - q) != np.sign(e)) & (np.abs(e / dt - self.v) <= dv)
         q[done] = target[done]
         v[done] = e[done] / dt
         self.q, self.v = q, v

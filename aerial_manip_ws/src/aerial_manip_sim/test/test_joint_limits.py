@@ -128,6 +128,39 @@ def test_rate_limiter_keeps_the_acceleration_when_it_stops_on_a_target_that_reve
 
 
 @needs_model
+def test_rate_limiter_brakes_within_the_acceleration_onto_a_target():
+    """P7-0d: the continuous braking law arrived on the target at full speed and stopped in one step (1.75 a dt);
+    jumps of random size and direction, from rest and from motion"""
+    m = lim()
+    rng = np.random.default_rng(1)
+    for _ in range(40):
+        rl = RateLimiter(m)
+        q0 = np.array([rng.uniform(-0.5, 0.5), rng.uniform(0.2, 1.4), rng.uniform(-1.4, -0.2), 0.0])
+        rl.reset(q0)
+        first, second = q0 + rng.uniform(-0.6, 0.6, 4), q0 + rng.uniform(-0.6, 0.6, 4)
+        qs = [q0]
+        for k in range(150):
+            target = first if k < 20 else second  # the second jump comes while still moving
+            qs.append(rl.step(target, 0.02))
+        q = np.vstack(qs)
+        d2 = np.abs(q[2:] - 2 * q[1:-1] + q[:-2])
+        for k in range(len(d2)):
+            amax = m.limits(q[k + 1])[1]
+            fin = np.isfinite(amax)
+            assert np.all(d2[k][fin] <= amax[fin] * 0.02 ** 2 * 1.001 + 1e-12)
+        np.testing.assert_allclose(q[-1], target, atol=1e-9)
+
+
+def test_stop_speed_is_exact():
+    dv, dt = 1.0, 0.02
+    for d in np.linspace(0, 0.5, 51):
+        v, x, n = float(RateLimiter.stop_speed(np.array(d), np.array(dv), dt)), 0.0, 0
+        while v > 1e-12 and n < 100:
+            x, v, n = x + v * dt, v - dv, n + 1
+        assert x == pytest.approx(d, abs=1e-9)
+
+
+@needs_model
 def test_j1_inertia_table_is_conservative():
     m = lim()
     rng = np.random.default_rng(0)
