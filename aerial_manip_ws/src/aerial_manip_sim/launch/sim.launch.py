@@ -107,8 +107,9 @@ def setup(context):
     px4_env = {**e, "PX4_SYS_AUTOSTART": autostart, "PX4_SIM_MODEL": "gz_x500_arm", "PX4_GZ_WORLD": world_name,
                "PX4_GZ_MODELS": str(xs.MODEL_DIR.parent), "PX4_GZ_MODEL_POSE": spawn_pose, "HEADLESS": "1",
                "PX4_PARAM_MC_RATE_MODE": a("rate_mode")}
-    if a("nav") == "ev":  # the EKF delay matches fake_mocap's (P7-1 decision 2c)
-        px4_env["PX4_PARAM_EKF2_EV_DELAY"] = str(round(1000 * float(a("mocap_delay")), 1))
+    if a("nav") == "ev":  # the EKF delay matches fake_mocap's (P7-1 decision 2c) unless ekf_ev_delay is given
+        ekf_delay = float(a("ekf_ev_delay")) if a("ekf_ev_delay") else float(a("mocap_delay"))
+        px4_env["PX4_PARAM_EKF2_EV_DELAY"] = str(round(1000 * ekf_delay, 1))
     sim_time = {"use_sim_time": True}
     from aerial_manip_sim.arm_motion import TASK_BASE_OFFSET
     task_offset = [TASK_BASE_OFFSET[0], TASK_BASE_OFFSET[1], TASK_BASE_OFFSET[2] + float(a("hover_up"))]
@@ -148,7 +149,8 @@ def setup(context):
                                                    "noise_pos": float(a("mocap_noise")),
                                                    "delay": float(a("mocap_delay")),
                                                    "rate": float(a("mocap_rate")),
-                                                   "bias_std": float(a("mocap_bias"))}]))
+                                                   "bias_std": float(a("mocap_bias")),
+                                                   "seed": int(a("mocap_seed"))}]))
     if a("arm_actuator") == "servo":
         actions.append(Node(package="aerial_manip_sim", executable="servo_model", output="screen",
                             parameters=[sim_time, {"deadband_deg": float(a("servo_deadband_deg"))}]))
@@ -247,6 +249,11 @@ def generate_launch_description():
         DeclareLaunchArgument("mocap_delay", default_value="0.02",
                               description="nav:=ev: fake_mocap delay [s], EKF2_EV_DELAY set to match"),
         DeclareLaunchArgument("mocap_rate", default_value="50", description="nav:=ev: fake_mocap rate [Hz]"),
+        DeclareLaunchArgument("mocap_seed", default_value="0",
+                              description="nav:=ev: fake_mocap noise seed (the same noise / bias every run for one)"),
+        DeclareLaunchArgument("ekf_ev_delay", default_value="",
+                              description="nav:=ev: EKF2_EV_DELAY [s] when it must differ from mocap_delay (mismatch "
+                                          "test, P7-1); empty = mocap_delay"),
         DeclareLaunchArgument("mocap_bias", default_value="0.005",
                               description="nav:=ev: fake_mocap slow bias, standard deviation per axis [m]"),
         DeclareLaunchArgument("arm_actuator", default_value="gz",
