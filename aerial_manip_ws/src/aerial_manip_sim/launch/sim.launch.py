@@ -3,7 +3,7 @@
     source ~/INDI_drone/indi_sim/env/harmonic.sh
     ros2 launch aerial_manip_sim sim.launch.py [mode:=script|pipeline|idle] [rate_mode:=0|1] [gui:=true]
         [scenario:=reach_slow] [pose_source:=estimate|groundtruth] [bag:=true] [tag:=b_test]
-        [task:=drone|original] [joint_speed:=0.8] [nav:=flow|gps] [table_link_clearance:=0.05] [hover_up:=0.04]
+        [task:=drone|original] [joint_speed:=0.8] [nav:=flow|gps|ev] [table_link_clearance:=0.05] [hover_up:=0.04]
         [comp:=none|groundtruth] [arm_actuator:=gz|servo] [servo_deadband_deg:=1.0]
 
 mode script: world with the landing stand, arm_motion plays config/arm_scenarios.yaml on ~/run.
@@ -23,8 +23,9 @@ comp: none (the pipeline of Part B: object relayed in the arm frame with the dro
 arm_actuator: gz (default, the JTC arm_controller on gz_ros2_control, Phase 6) | servo (Phase 7 P7-0: servo_model,
   MG996R model with speed limit, PWM command delay and dead band servo_deadband_deg; it serves the arm_controller
   action and topic itself).
-nav: flow (default, airframe 4022: optical flow + distance sensor, no GNSS, as the real drone indoors) or gps
-  (4023, the GNSS configuration of Part B rounds 1-3).
+nav: flow (default, airframe 4022: optical flow + distance sensor, no GNSS, as the real drone indoors), gps
+  (4023, the GNSS configuration of Part B rounds 1-3) or ev (4024, external vision from fake_mocap: the Gazebo pose
+  with noise mocap_noise, a slow bias and a delay, Phase 7 P7-1, SIM ONLY).
 Flight: ros2 service call /offboard_bridge/takeoff std_srvs/srv/Trigger, then setpoints on /manip/setpoint,
   /offboard_bridge/land (stand landing sequence). The drone is spawned on the stand (A1).
 Logs: ULog in PX4 (indi_sim/logs is collected by the flight scripts), rosbag in indi_sim/logs/bags/<tag>_<date>.
@@ -52,7 +53,7 @@ BAG_TOPICS = ["/joint_states", "/arm/com", "/arm/com_offset", "/arm/home_error",
               "/perception/camera_pose", "/clock", "/arm/at_work", "/truth/drone_pose", "/truth/ball_pose",
               "/task/robot_description", "/x500_arm/arm_contacts", "/fmu/out/distance_sensor", "/fmu/out/vehicle_attitude",
               "/fmu/out/vehicle_land_detected", "/servo/state", "/servo/command",
-              "/servo_model/state"]
+              "/servo_model/state", "/mocap/pose"]
 # Phase 6 B decision A: task_manager's stillness / displacement thresholds for an arm on a hovering drone (the object
 # moves 2-3 cm per 1.5 s in the arm frame). Consequence: an object moved < 6 cm from home is not put back.
 TASK_OVERRIDES = {"settle_tolerance": 0.04, "displaced_threshold": 0.06}
@@ -102,7 +103,7 @@ def setup(context):
     sx, sy, _ = (float(v) for v in spawn_pose.split(",")[:3])
     spawn_enu = [sx, sy, float(spawn_pose.split(",")[2])]
     # 4022: indoor, optical flow + distance sensor, no GNSS (as the real drone); 4023: GNSS (rounds 1-3)
-    autostart = {"flow": "4022", "gps": "4023"}[a("nav")]
+    autostart = {"flow": "4022", "gps": "4023", "ev": "4024"}[a("nav")]
     px4_env = {**e, "PX4_SYS_AUTOSTART": autostart, "PX4_SIM_MODEL": "gz_x500_arm", "PX4_GZ_WORLD": world_name,
                "PX4_GZ_MODELS": str(xs.MODEL_DIR.parent), "PX4_GZ_MODEL_POSE": spawn_pose, "HEADLESS": "1",
                "PX4_PARAM_MC_RATE_MODE": a("rate_mode")}
@@ -138,6 +139,11 @@ def setup(context):
                                     "spawn_enu": spawn_enu, "table_pose": table_pose, "gz_world": world_name,
                                     "task_base_offset": task_offset, "relay_frame": "table" if comp else "arm"}]),
     ]
+    if a("nav") == "ev":  # SIM ONLY: motion capture from the Gazebo pose
+        actions.append(Node(package="aerial_manip_sim", executable="fake_mocap", output="screen",
+                            additional_env={"PROTOCOL_BUFFERS_PYTHON_IMPLEMENTATION": "python"},
+                            parameters=[sim_time, {"gz_world": world_name, "origin_enu": spawn_enu,
+                                                   "noise_pos": float(a("mocap_noise"))}]))
     if a("arm_actuator") == "servo":
         actions.append(Node(package="aerial_manip_sim", executable="servo_model", output="screen",
                             parameters=[sim_time, {"deadband_deg": float(a("servo_deadband_deg"))}]))
@@ -227,7 +233,10 @@ def generate_launch_description():
         DeclareLaunchArgument("comp", default_value="none",
                               description="none | groundtruth (arm_servo base-motion compensation, SIM ONLY)"),
         DeclareLaunchArgument("nav", default_value="flow",
-                              description="flow (optical flow + range finder, no GNSS: airframe 4022) | gps (4023)"),
+                              description="flow (optical flow + range finder, no GNSS: airframe 4022) | gps (4023) | "
+                              "ev (fake motion capture, 4024, SIM ONLY)"),
+        DeclareLaunchArgument("mocap_noise", default_value="0.01",
+                              description="nav:=ev: fake_mocap white position noise, standard deviation [m]"),
         DeclareLaunchArgument("arm_actuator", default_value="gz",
                               description="gz (JTC on gz_ros2_control) | servo (servo_model, MG996R model, P7-0)"),
         DeclareLaunchArgument("servo_deadband_deg", default_value="1.0",
