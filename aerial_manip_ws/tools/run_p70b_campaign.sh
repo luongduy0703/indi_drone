@@ -7,6 +7,7 @@
 # One SITL at a time, logs are never deleted.
 #   source ~/INDI_drone/indi_sim/env/harmonic.sh && [PREFIX=p70c] tools/run_p70b_campaign.sh [osc|verify|all]
 # PREFIX: tag prefix (default p70b; p70c: after the hysteresis / limiter fix / gripper homing)
+# PROBE=1: tools/timing_probe.py next to each run (indi_sim/logs/<tag>_<date>.timing.npz, P7-0c decision 3)
 cd "$(dirname "$0")/.." || exit 1
 WHAT=${1:-all}
 PREFIX=${PREFIX:-p70b}
@@ -32,8 +33,17 @@ T0=$(date +%s)
 for k in "${!RUNS[@]}"; do
     IFS="|" read -r TAG LARGS MARGS <<< "${RUNS[$k]}"
     echo "=== $((k + 1))/${#RUNS[@]} $TAG ($(( ($(date +%s) - T0) / 60 )) min)"
+    if [ "${PROBE:-0}" = 1 ]; then
+        python3 tools/timing_probe.py "$HOME/INDI_drone/indi_sim/logs/${TAG}_$(date +%Y%m%d_%H%M%S).timing.npz" &
+        PROBE_PID=$!
+    fi
     tools/run_mission.sh "$TAG" "$LARGS" "$MARGS" 2>&1 | \
         grep -E "ERROR|pick failed|refused|mission exit|ball \(truth\)|verdict"
+    if [ -n "$PROBE_PID" ]; then
+        kill -INT "$PROBE_PID"
+        wait "$PROBE_PID"
+        PROBE_PID=
+    fi
     sleep 5
 done
 echo "=== done in $(( ($(date +%s) - T0) / 60 )) min"
