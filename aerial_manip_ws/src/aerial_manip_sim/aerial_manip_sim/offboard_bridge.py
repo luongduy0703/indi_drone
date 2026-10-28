@@ -42,7 +42,7 @@ EV loss handler (P7-1 decision 1, ev_loss.EvLossHandler, parameters ev_loss.*; a
 /fmu/in/vehicle_visual_odometry, i.e. nav:=ev): external vision missing or stale for > ev_loss.timeout while flying
 (TAKEOFF, FOLLOW, LANDING before PX4 Land) -> mode EV_LOSS: the arm goes home at once (arm lock, the pick stops), the
 height is held (raised by up to max_climb when the distance sensor sees a surface closer than safe_range, never above
-max_height), first in offboard position (PX4 dead reckoning), then in offboard attitude (level, heading kept, thrust
+max_height; at once if the arm is out of home by > landing.arm_home_tolerance, else after 1 s without EV), first in offboard position (PX4 dead reckoning), then in offboard attitude (level, heading kept, thrust
 from ev_loss.AltitudeHold on the PX4 height and the hover thrust estimate) before PX4 invalidates the horizontal
 position (EKF2_NOAID_TOUT, airframe 4024: 2 s). EV back within ev_loss.wait: FOLLOW, holding the current position,
 the arm stays home until ~/hold or ~/land. Otherwise a slow descent (attitude mode) until contact, then disarm (mode
@@ -564,8 +564,10 @@ class OffboardBridge(Node):
         h_rng = self.monitor.range_height(rng, self.tilt)
         contact = self.landed or self.ground_contact or (h_rng is not None and h_rng < 0.02)
         pos_ok = bool(self.pos.xy_valid) and not self.pos_invalid
+        arm_err = self.arm_err if t - self.t_arm_err < 0.5 else math.inf  # arm_motion silent: not home
         state = h.update(t, flying, t - self.t_ev, pos_ok, float(self.pos.z), rng, contact,
-                         z_min=self.floor_to_d(self.max_height))
+                         z_min=self.floor_to_d(self.max_height),
+                         arm_out=arm_err > self.landing_cfg["arm_home_tolerance"])
         if state != before:
             self.get_logger().warn(f"EV loss handler: {before} -> {state} (EV {t - self.t_ev:.2f} s old, xy_valid "
                                    f"{self.pos.xy_valid}, position invalid flag {self.pos_invalid}, z {self.pos.z:+.2f}, z_sp {h.z_sp:+.2f}, range {rng}, "
