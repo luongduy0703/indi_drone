@@ -147,7 +147,8 @@ def setup(context):
                             parameters=[sim_time, {"gz_world": world_name, "origin_enu": spawn_enu,
                                                    "noise_pos": float(a("mocap_noise")),
                                                    "delay": float(a("mocap_delay")),
-                                                   "rate": float(a("mocap_rate"))}]))
+                                                   "rate": float(a("mocap_rate")),
+                                                   "bias_std": float(a("mocap_bias"))}]))
     if a("arm_actuator") == "servo":
         actions.append(Node(package="aerial_manip_sim", executable="servo_model", output="screen",
                             parameters=[sim_time, {"deadband_deg": float(a("servo_deadband_deg"))}]))
@@ -246,6 +247,8 @@ def generate_launch_description():
         DeclareLaunchArgument("mocap_delay", default_value="0.02",
                               description="nav:=ev: fake_mocap delay [s], EKF2_EV_DELAY set to match"),
         DeclareLaunchArgument("mocap_rate", default_value="50", description="nav:=ev: fake_mocap rate [Hz]"),
+        DeclareLaunchArgument("mocap_bias", default_value="0.005",
+                              description="nav:=ev: fake_mocap slow bias, standard deviation per axis [m]"),
         DeclareLaunchArgument("arm_actuator", default_value="gz",
                               description="gz (JTC on gz_ros2_control) | servo (servo_model, MG996R model, P7-0)"),
         DeclareLaunchArgument("servo_deadband_deg", default_value="1.0",
