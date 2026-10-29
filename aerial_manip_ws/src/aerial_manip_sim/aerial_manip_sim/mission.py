@@ -443,6 +443,8 @@ def main():
     ap.add_argument("--ev-drop", type=float, default=0.0, help="s of EV dropout (nav:=ev, fake_mocap)")
     ap.add_argument("--arm", choices=["home", "extended"], default="home", help="gear_touch: arm pose")
     ap.add_argument("--touch-speed", type=float, default=0.02, help="gear_touch: setpoint descent [m/s]")
+    ap.add_argument("--touch-press", type=float, default=0.0,
+                    help="gear_touch: after the contact the setpoint goes on down this much [m] before the hold")
     ap.add_argument("--touch-hold", type=float, default=3.0, help="gear_touch: s held at the contact setpoint")
     ap.add_argument("--ev-predrop", type=float, default=0.0,
                     help="hover_table: s of a first EV dropout before the test one (the arm is home after it)")
@@ -664,6 +666,17 @@ def main():
                                 "gear": bool(m.contacts["gear"]), "arm": bool(m.contacts["arm"]), "first": first[1]}
             m.event("touch", **summary["touch"])
             m.log(f"touch {summary['touch']}")
+            if args.touch_press > 0:  # the setpoint goes on down below the contact (a height estimate error)
+                d_c = d
+                t_p = m.now()
+
+                def press():
+                    nonlocal d
+                    d = min(d_c + args.touch_press, d_c + args.touch_speed * (m.now() - t_p))
+                    send_d()
+                    return d >= d_c + args.touch_press - 1e-6
+                m.wait(press, 30, "press setpoint")
+                m.event("touch_pressed", setpoint_down=round(d - d0, 4))
             m.spin_for(args.touch_hold, every=send_d)
             m.event("touch_hold_end", gear_names=sorted({c for _, cs in m.contacts["gear"] for c in cs}),
                     arm_names=sorted({c for _, cs in m.contacts["arm"] for c in cs}))
