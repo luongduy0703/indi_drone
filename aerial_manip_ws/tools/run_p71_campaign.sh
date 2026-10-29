@@ -145,7 +145,8 @@ fi
 #             gains applied at the disarm (MC_AT_APPLY 1) and read back -> airframe 4025_gz_x500_arm_ev_pidtuned
 #   pidcmp    PID default (4024) / PID autotuned (4025) / INDI (4024): hover, reach_slow, manipulator torque (step
 #             0.74 N m + sine 0.5 Hz, roll and pitch), pick window (comp:=groundtruth, EV 1 cm), n=5 (N), seed per
-#             run; PIDCMP="hover reach disturb pick" / CTRLS="pid_def pid_at indi" for a subset
+#             run; PIDCMP="hover reach disturb pick" / CTRLS="pid_def pid_at indi" for a subset; pid_p<P>: 4025 with
+#             MC_ROLL_P = MC_PITCH_P = P (decision 2026-10-29 item 3 sweep, P 8 / 10)
 if [ "$WHAT" = autotune ]; then
     SEEDED=1
     # AT_AMP: MC_AT_SYSID_AMP (default 0.7 rad/s; the first try failed on yaw: not converged in 20 s)
@@ -161,6 +162,7 @@ if [ "$WHAT" = pidcmp ]; then
                 case $ctl in
                     pid_def) rm_=0; af=""; fl=--pid ;;
                     pid_at) rm_=0; af=" airframe:=4025"; fl=--pid ;;
+                    pid_p*) rm_=0; P=${ctl#pid_p}; af=" airframe:=4025 px4_params:=MC_ROLL_P=$P,MC_PITCH_P=$P"; fl=--pid ;;
                     indi) rm_=1; af=""; fl=--indi ;;
                 esac
                 case $sc in
@@ -173,6 +175,17 @@ if [ "$WHAT" = pidcmp ]; then
                 RUNS+=("${PREFIX}_${sc}_${ctl}|$l$af|$m")
             done
         done
+    done
+fi
+# P7-3 perception study (SIM ONLY): pick window with the sensor model variant (8 camera mounts / orientations,
+# LD06-like lidar, gripper marker, floor ArUco grid), probe output <tag>_<stamp>.p73.npz; N_P73 runs (default 1),
+# P73_CTRL indi / pid (default indi)
+if [ "$WHAT" = p73 ]; then
+    SEEDED=1
+    for i in $(seq 1 "${N_P73:-1}"); do
+        c=${P73_CTRL:-indi}; rm_=$([ "$c" = indi ] && echo 1 || echo 0)
+        RUNS+=("${PREFIX}_p73_pick_${c}|${PICK/rate_mode:=1/rate_mode:=$rm_} mocap_noise:=0.01 comp:=groundtruth \
+perception:=p73|pick --$c --ball 0 -0.19")
     done
 fi
 if [ "$WHAT" = smoke2 ]; then
