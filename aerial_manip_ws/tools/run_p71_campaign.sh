@@ -126,7 +126,8 @@ if [ "$WHAT" = predrop ]; then
 fi
 # P7-1 decision 2026-10-29 item 1 (SIM ONLY test): longer gear (gear_ext 0.155), at the work position the height
 # setpoint goes down 2 cm/s until the gear touches the table, held 3 s; arm home / extended, INDI / PID, n=2
-# (N_TOUCH); the ground monitor only logs (monitor_log_only). TOUCH="indi:home" for a subset (smoke test)
+# (N_TOUCH); the ground monitor only logs (monitor_log_only). TOUCH="indi:home" for a subset (smoke test);
+# TOUCH_PRESS=0.03: the setpoint goes on 3 cm below the contact before the hold (tag _touch_press_)
 TOUCHL="mode:=script world:=pick nav:=ev mocap_noise:=0.01 arm_actuator:=servo gear_ext:=0.155 monitor_log_only:=true"
 if [ "$WHAT" = touch ]; then
     SEEDED=1
@@ -134,7 +135,8 @@ if [ "$WHAT" = touch ]; then
         for c in ${TOUCH:-indi:home pid:home indi:extended pid:extended}; do
             IFS=: read -r ctl arm <<< "$c"
             rm_=$([ "$ctl" = indi ] && echo 1 || echo 0)
-            RUNS+=("${PREFIX}_touch_${arm}_${ctl}|$TOUCHL rate_mode:=$rm_|gear_touch --$ctl --arm $arm")
+            RUNS+=("${PREFIX}_touch${TOUCH_PRESS:+_press}_${arm}_${ctl}|$TOUCHL rate_mode:=$rm_|gear_touch --$ctl \
+--arm $arm${TOUCH_PRESS:+ --touch-press $TOUCH_PRESS}")
         done
     done
 fi
