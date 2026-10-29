@@ -46,6 +46,7 @@ INDI_SIM = HERE.parents[1]
 PX4 = Path.home() / "INDI_drone" / "PX4-Autopilot"
 GZ_MODELS = PX4 / "Tools" / "simulation" / "gz" / "models"  # x500 / x500_base originals (read only)
 CONTACT_TOPIC = "/x500_arm/arm_contacts"  # read by contact_monitor.py
+GEAR_CONTACT_TOPIC = "/x500_arm/gear_contacts"  # landing gear extension (--gear-ext), P7-1 gear touch test
 OUT_DIR = INDI_SIM / "gz" / "models" / "x500_arm"  # generated, not in git (PX4_GZ_MODELS=indi_sim/gz/models)
 G = 9.80665
 GZ_TYPE = "gz_type_attr"  # stand-in for the gz:type attribute of custom sensors (flow_rangefinder_links)
@@ -505,6 +506,13 @@ def gear_extension_link(gear):
             ET.SubElement(e, "pose").text = fmt(list(ci) + [0, 0, 0])
             ET.SubElement(ET.SubElement(e, "geometry"), "box").append(ET.Element("size"))
             e.find("geometry/box/size").text = fmt(si)
+    for c in link.findall("collision"):  # contact sensors, as on the arm, on their own topic
+        sen = ET.SubElement(link, "sensor", name=f"{c.get('name')}_contact", type="contact")
+        con = ET.SubElement(sen, "contact")
+        ET.SubElement(con, "collision").text = c.get("name")
+        ET.SubElement(con, "topic").text = GEAR_CONTACT_TOPIC
+        ET.SubElement(sen, "always_on").text = "true"
+        ET.SubElement(sen, "update_rate").text = "250"
     return link
 
 
