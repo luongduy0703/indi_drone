@@ -1,0 +1,21 @@
+=== 1/5 p73s2_servo_pick_indi (0 min)
+[19:28:55 | sim   64.20] ball (truth) in the table frame: [0.0011610392464330378, -0.12009499962058455]
+[19:29:40 | sim   87.80] landing verdict (drone data only): {'land_detected': True, 'disarmed': True, 'tilt_deg': 0.0, 'max_tilt_deg': 4.0, 'terminated': False, 'est_xy_from_stand': 0.012, 'est_dz': -0.0058, 'range': 0.35511553287506104, 'range_median': 0.35511553287506104, 'range_on_stand': 0.3551153242588043, 'attitude_ok': True, 'flipped': False, 'votes': {'range': 'on', 'ev': 'on'}, 'off_stand': False, 'uncertain': False, 'on_stand': True} (stand pad at 0.158 m)
+mission exit 0, summary /home/luongduy/INDI_drone/indi_sim/logs/p73s2_servo_pick_indi_20261029_192642.mission.json
+=== 2/5 p73s2_servo_pick_indi (3 min)
+[19:32:06 | sim   63.80] ball (truth) in the table frame: [0.009641037782391447, -0.11561499684936424]
+[19:32:55 | sim   85.98] landing verdict (drone data only): {'land_detected': True, 'disarmed': True, 'tilt_deg': 0.0, 'max_tilt_deg': 3.8, 'terminated': False, 'est_xy_from_stand': 0.0153, 'est_dz': -0.0086, 'range': 0.35511624813079834, 'range_median': 0.35511666536331177, 'range_on_stand': 0.3551153242588043, 'attitude_ok': True, 'flipped': False, 'votes': {'range': 'on', 'ev': 'on'}, 'off_stand': False, 'uncertain': False, 'on_stand': True} (stand pad at 0.158 m)
+mission exit 0, summary /home/luongduy/INDI_drone/indi_sim/logs/p73s2_servo_pick_indi_20261029_192949.mission.json
+=== 3/5 p73s2_servo_pick_indi (6 min)
+[19:35:21 | sim   63.20] ball (truth) in the table frame: [0.003917032230146463, -0.09862499871993909]
+[19:36:03 | sim   83.10] landing verdict (drone data only): {'land_detected': True, 'disarmed': True, 'tilt_deg': 0.0, 'max_tilt_deg': 3.6, 'terminated': False, 'est_xy_from_stand': 0.0387, 'est_dz': 0.0086, 'range': 0.355115681886673, 'range_median': 0.35511496663093567, 'range_on_stand': 0.3551153242588043, 'attitude_ok': True, 'flipped': False, 'votes': {'range': 'on', 'ev': 'on'}, 'off_stand': False, 'uncertain': False, 'on_stand': True} (stand pad at 0.158 m)
+mission exit 0, summary /home/luongduy/INDI_drone/indi_sim/logs/p73s2_servo_pick_indi_20261029_193304.mission.json
+=== 4/5 p73s2_servo_pick_indi (9 min)
+[19:38:17 | sim   65.90] ball (truth) in the table frame: [0.0019240374065777296, -0.11446499937124055]
+[19:38:56 | sim   84.46] landing verdict (drone data only): {'land_detected': True, 'disarmed': True, 'tilt_deg': 0.0, 'max_tilt_deg': 3.9, 'terminated': False, 'est_xy_from_stand': 0.0226, 'est_dz': -0.0149, 'range': 0.35511621832847595, 'range_median': 0.35511621832847595, 'range_on_stand': 0.3551153242588043, 'attitude_ok': True, 'flipped': False, 'votes': {'range': 'on', 'ev': 'on'}, 'off_stand': False, 'uncertain': False, 'on_stand': True} (stand pad at 0.158 m)
+mission exit 0, summary /home/luongduy/INDI_drone/indi_sim/logs/p73s2_servo_pick_indi_20261029_193612.mission.json
+=== 5/5 p73s2_servo_pick_indi (12 min)
+[19:41:19 | sim   64.90] ball (truth) in the table frame: [-0.0005049633875337393, -0.11203500016502532]
+[19:42:01 | sim   83.70] landing verdict (drone data only): {'land_detected': True, 'disarmed': True, 'tilt_deg': 0.1, 'max_tilt_deg': 3.7, 'terminated': False, 'est_xy_from_stand': 0.0106, 'est_dz': 0.0181, 'range': 0.3551158010959625, 'range_median': 0.35511520504951477, 'range_on_stand': 0.3551153242588043, 'attitude_ok': True, 'flipped': False, 'votes': {'range': 'on', 'ev': 'on'}, 'off_stand': False, 'uncertain': False, 'on_stand': True} (stand pad at 0.158 m)
+mission exit 0, summary /home/luongduy/INDI_drone/indi_sim/logs/p73s2_servo_pick_indi_20261029_193905.mission.json
+=== done in 15 min

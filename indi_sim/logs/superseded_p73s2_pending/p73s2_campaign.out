@@ -1,0 +1,7 @@
+=== 1/5 p73s2_servo_pick_indi (0 min)
+[19:23:42 | sim   62.60] ball (truth) in the table frame: [-0.007220953397413393, -0.14260500235977822]
+[19:24:18 | sim   83.00] landing verdict (drone data only): {'land_detected': True, 'disarmed': True, 'tilt_deg': 0.0, 'max_tilt_deg': 3.0, 'terminated': False, 'est_xy_from_stand': 0.013, 'est_dz': 0.0014, 'range': 0.3551155924797058, 'range_median': 0.3551155924797058, 'range_on_stand': 0.3551153242588043, 'attitude_ok': True, 'flipped': False, 'votes': {'range': 'on', 'ev': 'on'}, 'off_stand': False, 'uncertain': False, 'on_stand': True} (stand pad at 0.158 m)
+mission exit 0, summary /home/luongduy/INDI_drone/indi_sim/logs/p73s2_servo_pick_indi_20261029_192135.mission.json
+=== 2/5 p73s2_servo_pick_indi (2 min)
+[19:25:44 | sim    5.56] ERROR: 
+mission exit 143, summary /home/luongduy/INDI_drone/indi_sim/logs/p73s2_servo_pick_indi_20261029_192427.mission.json
