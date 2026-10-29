@@ -62,7 +62,7 @@ def xy_max(d, t0, t1, ref=None):
 
 def run(ulg):
     name = Path(ulg).stem
-    m = re.match(r"(.+)_(hover|reach|disturb|pick)_(pid_def|pid_at|indi)_\d{8}_\d{6}$", name)
+    m = re.match(r"(.+)_(hover|reach|disturb|pick)_(pid_def|pid_at|pid_p\d+|indi)_\d{8}_\d{6}$", name)
     if not m:
         return None
     sc, ctl = m.group(2), m.group(3)
@@ -81,6 +81,9 @@ def run(ulg):
         w = (d["t_gt"] >= t0) & (d["t_gt"] < t1)
         out["xy_max"] = xy_max(d, t0, t1, ref=d["pos_gt"][:2, w].mean(axis=1))
     elif sc == "reach":
+        if ev_t(js, "scenario_start") is None or ev_t(js, "scenario_end") is None:
+            out["error"] = out.get("error") or "no scenario window"  # failed run (reported, no metrics)
+            return out
         t0, t1 = ev_t(js, "scenario_start") - off, ev_t(js, "scenario_end") - off
         out["att_err_max"], out["att_err_rms"] = att_max(d, t0, t1)
         out["xy_max"] = xy_max(d, t0, t1)
@@ -181,7 +184,19 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("ulogs", nargs="+")
     ap.add_argument("--out", default="results/p71c3_pidcmp")
+    ap.add_argument("--ctrls", default="pid_def,pid_at,indi",
+                    help="groups in the table, e.g. pid_at,pid_p8,pid_p10,indi (pid_p<P>: 4025 with MC_ROLL/PITCH_P = P, "
+                         "decision 2026-10-29 item 3); pairs: each vs indi, pid_at vs each pid_p<P>")
     a = ap.parse_args()
+    global CTRLS, PAIRS
+    if a.ctrls != "pid_def,pid_at,indi":
+        CTRLS = a.ctrls.split(",")
+        sweep = [c for c in CTRLS if c.startswith("pid_p")]
+        for k, c in enumerate(sweep):
+            LABEL[c] = f"PID autotune, P {c[5:]}"
+            COLOR[c] = ("#b15928", "#6a3d9a", "#33a02c")[k % 3]
+        PAIRS = [(c, "indi") for c in CTRLS if c != "indi" and "indi" in CTRLS] + \
+                [("pid_at", c) for c in sweep if "pid_at" in CTRLS]
     runs = [r for r in (run(x) for x in a.ulogs) if r]
     out = Path(a.out)
     out.with_suffix(".json").write_text(json.dumps(runs, indent=1, default=float))
@@ -253,8 +268,13 @@ def plot(runs, png):
               ("disturb", "roll_step/recovery_off", "bước roll: hồi phục\nsau khi bỏ [s]", 1),
               ("reach", "recovery_home", "reach_slow: hồi phục\nsau khi về home [s]", 1),
               ("pick", "xy_max", "cửa sổ gắp\nxy max [cm]", 100)]
-    fig, axes = plt.subplots(2, 6, figsize=(16, 6.5))
+    have = {r["scenario"] for r in runs}
+    panels = [p for p in panels if p[0] in have]
+    cols = (len(panels) + 1) // 2
+    fig, axes = plt.subplots(2, cols, figsize=(2.7 * cols, 6.5), squeeze=False)
     rng = np.random.default_rng(0)
+    for ax in axes.flat[len(panels):]:
+        ax.axis("off")
     for ax, (sc, key, title, scale) in zip(axes.flat, panels):
         v = metric_values(runs, sc, key)
         for i, c in enumerate(CTRLS):
@@ -264,14 +284,16 @@ def plot(runs, png):
                 ax.hlines(np.mean(x), i - 0.25, i + 0.25, color=COLOR[c], lw=2)
             never = sum(y is None for y in v[c])
             if never:
-                ax.annotate(f"never {never}", (i, 0), textcoords="axes fraction", xytext=(i / 3 + 0.05, 0.92),
+                # no value: never settled, or the run failed (no scenario window)
+                ax.annotate(f"no value {never}", (i, 0), textcoords="axes fraction",
+                            xytext=(i / max(len(CTRLS) - 1, 1) * 0.8 + 0.02, 0.92),
                             fontsize=7, color=COLOR[c])
         ax.set_xticks(range(len(CTRLS)))
         ax.set_xticklabels([LABEL[c].replace(" ", "\n") for c in CTRLS], fontsize=8)
         ax.set_title(title, fontsize=9)
         ax.set_ylim(bottom=0)
         ax.grid(axis="y", alpha=0.3)
-    fig.suptitle("x500_arm, EV 1 cm: PID mặc định vs PID autotune vs INDI (điểm = lượt, vạch = trung bình)",
+    fig.suptitle("x500_arm, EV 1 cm: " + " vs ".join(LABEL[c] for c in CTRLS) + " (điểm = lượt, vạch = trung bình)",
                  fontsize=11)
     fig.tight_layout()
     fig.savefig(png, dpi=120)

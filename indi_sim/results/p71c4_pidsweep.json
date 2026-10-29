@@ -1,0 +1,1057 @@
+[
+ {
+  "name": "p71c3_disturb_pid_at_20261029_122519",
+  "scenario": "disturb",
+  "ctrl": "pid_at",
+  "landed_on_stand": true,
+  "error": null,
+  "events": {
+   "roll_step": {
+    "att_err_max": 7.214844703674316,
+    "att_err_rms": 2.2459990978240967,
+    "xy_max": 0.30419299006462097,
+    "recovery_on": 1.436,
+    "recovery_off": 1.5239999999999938,
+    "motor_sat": 0.0
+   },
+   "roll_sin0.5": {
+    "att_err_max": 8.79887866973877,
+    "att_err_rms": 4.736919403076172,
+    "xy_max": 0.3114713430404663,
+    "recovery_on": null,
+    "recovery_off": 1.436,
+    "motor_sat": 0.0
+   },
+   "pitch_step": {
+    "att_err_max": 7.2725911140441895,
+    "att_err_rms": 2.2689523696899414,
+    "xy_max": 0.2860799729824066,
+    "recovery_on": 1.3960000000000008,
+    "recovery_off": 1.4399999999999906,
+    "motor_sat": 0.0
+   },
+   "pitch_sin0.5": {
+    "att_err_max": 8.604214668273926,
+    "att_err_rms": 4.734930515289307,
+    "xy_max": 0.30661308765411377,
+    "recovery_on": null,
+    "recovery_off": 1.4320000000000022,
+    "motor_sat": 0.0
+   }
+  }
+ },
+ {
+  "name": "p71c3_disturb_pid_at_20261029_124718",
+  "scenario": "disturb",
+  "ctrl": "pid_at",
+  "landed_on_stand": true,
+  "error": null,
+  "events": {
+   "roll_step": {
+    "att_err_max": 7.1825785636901855,
+    "att_err_rms": 2.260361433029175,
+    "xy_max": 0.30340030789375305,
+    "recovery_on": 1.4680000000000035,
+    "recovery_off": 1.4120000000000061,
+    "motor_sat": 0.0
+   },
+   "roll_sin0.5": {
+    "att_err_max": 8.857499122619629,
+    "att_err_rms": 4.818276405334473,
+    "xy_max": 0.3187529742717743,
+    "recovery_on": null,
+    "recovery_off": 1.411999999999999,
+    "motor_sat": 0.0
+   },
+   "pitch_step": {
+    "att_err_max": 7.235872745513916,
+    "att_err_rms": 2.2581822872161865,
+    "xy_max": 0.3037022054195404,
+    "recovery_on": 1.4520000000000053,
+    "recovery_off": 1.3799999999999955,
+    "motor_sat": 0.0
+   },
+   "pitch_sin0.5": {
+    "att_err_max": 8.721627235412598,
+    "att_err_rms": 4.810693264007568,
+    "xy_max": 0.3081633746623993,
+    "recovery_on": null,
+    "recovery_off": 1.4919999999999902,
+    "motor_sat": 0.0
+   }
+  }
+ },
+ {
+  "name": "p71c3_disturb_pid_at_20261029_131056",
+  "scenario": "disturb",
+  "ctrl": "pid_at",
+  "landed_on_stand": true,
+  "error": null,
+  "events": {
+   "roll_step": {
+    "att_err_max": 7.1351318359375,
+    "att_err_rms": 2.2599101066589355,
+    "xy_max": 0.30705875158309937,
+    "recovery_on": 1.4839999999999982,
+    "recovery_off": 2.344000000000001,
+    "motor_sat": 0.0
+   },
+   "roll_sin0.5": {
+    "att_err_max": 8.83023738861084,
+    "att_err_rms": 4.851524353027344,
+    "xy_max": 0.26824072003364563,
+    "recovery_on": null,
+    "recovery_off": 1.4919999999999973,
+    "motor_sat": 0.0
+   },
+   "pitch_step": {
+    "att_err_max": 7.177380084991455,
+    "att_err_rms": 2.2386090755462646,
+    "xy_max": 0.2886195182800293,
+    "recovery_on": 1.4879999999999924,
+    "recovery_off": 1.4719999999999942,
+    "motor_sat": 0.0
+   },
+   "pitch_sin0.5": {
+    "att_err_max": 8.822171211242676,
+    "att_err_rms": 4.788534641265869,
+    "xy_max": 0.2794775068759918,
+    "recovery_on": null,
+    "recovery_off": 1.4519999999999982,
+    "motor_sat": 0.0
+   }
+  }
+ },
+ {
+  "name": "p71c3_disturb_pid_at_20261029_133317",
+  "scenario": "disturb",
+  "ctrl": "pid_at",
+  "landed_on_stand": true,
+  "error": null,
+  "events": {
+   "roll_step": {
+    "att_err_max": 7.129359245300293,
+    "att_err_rms": 2.270098924636841,
+    "xy_max": 0.2990621030330658,
+    "recovery_on": 1.500000000000007,
+    "recovery_off": 1.4040000000000035,
+    "motor_sat": 0.0
+   },
+   "roll_sin0.5": {
+    "att_err_max": 8.912140846252441,
+    "att_err_rms": 4.807720184326172,
+    "xy_max": 0.31057924032211304,
+    "recovery_on": null,
+    "recovery_off": 1.4600000000000009,
+    "motor_sat": 0.0
+   },
+   "pitch_step": {
+    "att_err_max": 7.306811332702637,
+    "att_err_rms": 2.253537893295288,
+    "xy_max": 0.2941451668739319,
+    "recovery_on": 1.3999999999999986,
+    "recovery_off": 3.671999999999997,
+    "motor_sat": 0.0
+   },
+   "pitch_sin0.5": {
+    "att_err_max": 8.870452880859375,
+    "att_err_rms": 4.788873195648193,
+    "xy_max": 0.30359113216400146,
+    "recovery_on": null,
+    "recovery_off": 1.4440000000000026,
+    "motor_sat": 0.0
+   }
+  }
+ },
+ {
+  "name": "p71c3_disturb_pid_at_20261029_135536",
+  "scenario": "disturb",
+  "ctrl": "pid_at",
+  "landed_on_stand": true,
+  "error": null,
+  "events": {
+   "roll_step": {
+    "att_err_max": 7.419130325317383,
+    "att_err_rms": 2.273392915725708,
+    "xy_max": 0.2982664108276367,
+    "recovery_on": 1.4599999999999973,
+    "recovery_off": 1.436,
+    "motor_sat": 0.0
+   },
+   "roll_sin0.5": {
+    "att_err_max": 8.821185111999512,
+    "att_err_rms": 4.7829461097717285,
+    "xy_max": 0.27417078614234924,
+    "recovery_on": null,
+    "recovery_off": 1.3799999999999955,
+    "motor_sat": 0.0
+   },
+   "pitch_step": {
+    "att_err_max": 7.191647529602051,
+    "att_err_rms": 2.2471516132354736,
+    "xy_max": 0.3076781928539276,
+    "recovery_on": 1.475999999999999,
+    "recovery_off": 1.436,
+    "motor_sat": 0.0
+   },
+   "pitch_sin0.5": {
+    "att_err_max": 8.883393287658691,
+    "att_err_rms": 4.784377098083496,
+    "xy_max": 0.3100355565547943,
+    "recovery_on": null,
+    "recovery_off": 1.4799999999999898,
+    "motor_sat": 0.0
+   }
+  }
+ },
+ {
+  "name": "p71c3_disturb_indi_20261029_122718",
+  "scenario": "disturb",
+  "ctrl": "indi",
+  "landed_on_stand": true,
+  "error": null,
+  "events": {
+   "roll_step": {
+    "att_err_max": 2.096787214279175,
+    "att_err_rms": 0.4567444920539856,
+    "xy_max": 0.03947073221206665,
+    "recovery_on": 0.4399999999999977,
+    "recovery_off": 0.3960000000000008,
+    "motor_sat": 0.0
+   },
+   "roll_sin0.5": {
+    "att_err_max": 2.112123966217041,
+    "att_err_rms": 1.0593454837799072,
+    "xy_max": 0.059013646095991135,
+    "recovery_on": null,
+    "recovery_off": 0.5360000000000014,
+    "motor_sat": 0.0
+   },
+   "pitch_step": {
+    "att_err_max": 1.8162972927093506,
+    "att_err_rms": 0.38635995984077454,
+    "xy_max": 0.047993890941143036,
+    "recovery_on": 0.30000000000000426,
+    "recovery_off": 0.3639999999999972,
+    "motor_sat": 0.0
+   },
+   "pitch_sin0.5": {
+    "att_err_max": 1.6329342126846313,
+    "att_err_rms": 0.8112413287162781,
+    "xy_max": 0.05523977428674698,
+    "recovery_on": null,
+    "recovery_off": 0.29999999999999716,
+    "motor_sat": 0.0
+   }
+  }
+ },
+ {
+  "name": "p71c3_disturb_indi_20261029_124918",
+  "scenario": "disturb",
+  "ctrl": "indi",
+  "landed_on_stand": true,
+  "error": null,
+  "events": {
+   "roll_step": {
+    "att_err_max": 2.405050277709961,
+    "att_err_rms": 0.5010978579521179,
+    "xy_max": 0.04346444830298424,
+    "recovery_on": 0.4239999999999995,
+    "recovery_off": 0.4200000000000017,
+    "motor_sat": 0.0
+   },
+   "roll_sin0.5": {
+    "att_err_max": 2.0553488731384277,
+    "att_err_rms": 1.007338047027588,
+    "xy_max": 0.06896267831325531,
+    "recovery_on": null,
+    "recovery_off": 0.8840000000000003,
+    "motor_sat": 0.0
+   },
+   "pitch_step": {
+    "att_err_max": 1.641942024230957,
+    "att_err_rms": 0.37385186553001404,
+    "xy_max": 0.03956564888358116,
+    "recovery_on": 0.3480000000000061,
+    "recovery_off": 0.32799999999999585,
+    "motor_sat": 0.0
+   },
+   "pitch_sin0.5": {
+    "att_err_max": 1.6311919689178467,
+    "att_err_rms": 0.8141466975212097,
+    "xy_max": 0.0414968803524971,
+    "recovery_on": null,
+    "recovery_off": 0.19599999999999795,
+    "motor_sat": 0.0
+   }
+  }
+ },
+ {
+  "name": "p71c3_disturb_indi_20261029_131258",
+  "scenario": "disturb",
+  "ctrl": "indi",
+  "landed_on_stand": true,
+  "error": null,
+  "events": {
+   "roll_step": {
+    "att_err_max": 2.1848766803741455,
+    "att_err_rms": 0.4859744608402252,
+    "xy_max": 0.049805041402578354,
+    "recovery_on": 0.4480000000000004,
+    "recovery_off": 1.564,
+    "motor_sat": 0.0
+   },
+   "roll_sin0.5": {
+    "att_err_max": 1.9695169925689697,
+    "att_err_rms": 1.0238345861434937,
+    "xy_max": 0.053201429545879364,
+    "recovery_on": null,
+    "recovery_off": 0.8520000000000039,
+    "motor_sat": 0.0
+   },
+   "pitch_step": {
+    "att_err_max": 1.5190260410308838,
+    "att_err_rms": 0.3418504595756531,
+    "xy_max": 0.0334085114300251,
+    "recovery_on": 0.32800000000000296,
+    "recovery_off": 0.35200000000000387,
+    "motor_sat": 0.0
+   },
+   "pitch_sin0.5": {
+    "att_err_max": 1.5324108600616455,
+    "att_err_rms": 0.7696998119354248,
+    "xy_max": 0.05455398187041283,
+    "recovery_on": null,
+    "recovery_off": 0.7600000000000051,
+    "motor_sat": 0.0
+   }
+  }
+ },
+ {
+  "name": "p71c3_disturb_indi_20261029_133516",
+  "scenario": "disturb",
+  "ctrl": "indi",
+  "landed_on_stand": true,
+  "error": null,
+  "events": {
+   "roll_step": {
+    "att_err_max": 2.18591570854187,
+    "att_err_rms": 0.4839715361595154,
+    "xy_max": 0.0414167195558548,
+    "recovery_on": 0.3839999999999968,
+    "recovery_off": 0.3999999999999986,
+    "motor_sat": 0.0
+   },
+   "roll_sin0.5": {
+    "att_err_max": 2.094398021697998,
+    "att_err_rms": 1.0406776666641235,
+    "xy_max": 0.05812661722302437,
+    "recovery_on": null,
+    "recovery_off": 0.8560000000000016,
+    "motor_sat": 0.0
+   },
+   "pitch_step": {
+    "att_err_max": 1.748043417930603,
+    "att_err_rms": 0.42186152935028076,
+    "xy_max": 0.04634757339954376,
+    "recovery_on": 0.4680000000000035,
+    "recovery_off": 1.4680000000000035,
+    "motor_sat": 0.0
+   },
+   "pitch_sin0.5": {
+    "att_err_max": 1.589125394821167,
+    "att_err_rms": 0.8215228319168091,
+    "xy_max": 0.052658580243587494,
+    "recovery_on": null,
+    "recovery_off": 0.7759999999999962,
+    "motor_sat": 0.0
+   }
+  }
+ },
+ {
+  "name": "p71c3_disturb_indi_20261029_135736",
+  "scenario": "disturb",
+  "ctrl": "indi",
+  "landed_on_stand": true,
+  "error": null,
+  "events": {
+   "roll_step": {
+    "att_err_max": 2.360062599182129,
+    "att_err_rms": 0.4963180720806122,
+    "xy_max": 0.045231595635414124,
+    "recovery_on": 0.392000000000003,
+    "recovery_off": 0.392000000000003,
+    "motor_sat": 0.0
+   },
+   "roll_sin0.5": {
+    "att_err_max": 1.952207088470459,
+    "att_err_rms": 1.017907977104187,
+    "xy_max": 0.054069627076387405,
+    "recovery_on": null,
+    "recovery_off": 0.8559999999999945,
+    "motor_sat": 0.0
+   },
+   "pitch_step": {
+    "att_err_max": 1.6399027109146118,
+    "att_err_rms": 0.41097885370254517,
+    "xy_max": 0.04382045939564705,
+    "recovery_on": 1.5120000000000005,
+    "recovery_off": 0.36000000000000654,
+    "motor_sat": 0.0
+   },
+   "pitch_sin0.5": {
+    "att_err_max": 1.6998693943023682,
+    "att_err_rms": 0.8168744444847107,
+    "xy_max": 0.04864020645618439,
+    "recovery_on": null,
+    "recovery_off": 0.20000000000001705,
+    "motor_sat": 0.0
+   }
+  }
+ },
+ {
+  "name": "p71c3_reach_pid_at_20261029_122040",
+  "scenario": "reach",
+  "ctrl": "pid_at",
+  "landed_on_stand": true,
+  "error": null,
+  "att_err_max": 3.217198610305786,
+  "att_err_rms": 1.1388245820999146,
+  "xy_max": 0.20237085223197937,
+  "recovery_out": 0.7239999999999966,
+  "recovery_home": 1.019999999999996
+ },
+ {
+  "name": "p71c3_reach_pid_at_20261029_124244",
+  "scenario": "reach",
+  "ctrl": "pid_at",
+  "landed_on_stand": true,
+  "error": null,
+  "att_err_max": 3.4766628742218018,
+  "att_err_rms": 1.1345869302749634,
+  "xy_max": 0.2106218785047531,
+  "recovery_out": 0.7240000000000002,
+  "recovery_home": 0.8119999999999976
+ },
+ {
+  "name": "p71c3_reach_pid_at_20261029_130608",
+  "scenario": "reach",
+  "ctrl": "pid_at",
+  "landed_on_stand": true,
+  "error": null,
+  "att_err_max": 3.2505078315734863,
+  "att_err_rms": 1.1373335123062134,
+  "xy_max": 0.20360535383224487,
+  "recovery_out": 0.7240000000000002,
+  "recovery_home": 0.9479999999999933
+ },
+ {
+  "name": "p71c3_reach_pid_at_20261029_132838",
+  "scenario": "reach",
+  "ctrl": "pid_at",
+  "landed_on_stand": true,
+  "error": null,
+  "att_err_max": 3.2448019981384277,
+  "att_err_rms": 1.1574357748031616,
+  "xy_max": 0.2046857327222824,
+  "recovery_out": 0.7160000000000011,
+  "recovery_home": 0.8999999999999986
+ },
+ {
+  "name": "p71c3_reach_pid_at_20261029_135058",
+  "scenario": "reach",
+  "ctrl": "pid_at",
+  "landed_on_stand": true,
+  "error": null,
+  "att_err_max": 3.674867868423462,
+  "att_err_rms": 1.1541122198104858,
+  "xy_max": 0.2076423615217209,
+  "recovery_out": 0.7759999999999998,
+  "recovery_home": 1.0079999999999956
+ },
+ {
+  "name": "p71c3_reach_indi_20261029_122200",
+  "scenario": "reach",
+  "ctrl": "indi",
+  "landed_on_stand": true,
+  "error": null,
+  "att_err_max": 0.9880702495574951,
+  "att_err_rms": 0.2686520218849182,
+  "xy_max": 0.031154124066233635,
+  "recovery_out": 0.11599999999999966,
+  "recovery_home": 0.19200000000000017
+ },
+ {
+  "name": "p71c3_reach_indi_20261029_124403",
+  "scenario": "reach",
+  "ctrl": "indi",
+  "landed_on_stand": true,
+  "error": null,
+  "att_err_max": 1.1293919086456299,
+  "att_err_rms": 0.24615778028964996,
+  "xy_max": 0.034924887120723724,
+  "recovery_out": 0.0,
+  "recovery_home": 0.07199999999999562
+ },
+ {
+  "name": "p71c3_reach_indi_20261029_130733",
+  "scenario": "reach",
+  "ctrl": "indi",
+  "landed_on_stand": true,
+  "error": null,
+  "att_err_max": 0.8934920430183411,
+  "att_err_rms": 0.24668988585472107,
+  "xy_max": 0.03427664190530777,
+  "recovery_out": 0.16799999999999926,
+  "recovery_home": 0.1559999999999988
+ },
+ {
+  "name": "p71c3_reach_indi_20261029_133000",
+  "scenario": "reach",
+  "ctrl": "indi",
+  "landed_on_stand": true,
+  "error": null,
+  "att_err_max": 1.0801929235458374,
+  "att_err_rms": 0.26622626185417175,
+  "xy_max": 0.025064028799533844,
+  "recovery_out": 0.12399999999999878,
+  "recovery_home": 0.07199999999999918
+ },
+ {
+  "name": "p71c3_reach_indi_20261029_135219",
+  "scenario": "reach",
+  "ctrl": "indi",
+  "landed_on_stand": true,
+  "error": null,
+  "att_err_max": 1.0853996276855469,
+  "att_err_rms": 0.25698643922805786,
+  "xy_max": 0.02462194487452507,
+  "recovery_out": 0.13599999999999923,
+  "recovery_home": 0.020000000000003126
+ },
+ {
+  "name": "p71c4_disturb_pid_p10_20261029_144652",
+  "scenario": "disturb",
+  "ctrl": "pid_p10",
+  "landed_on_stand": true,
+  "error": null,
+  "events": {
+   "roll_step": {
+    "att_err_max": 5.623895645141602,
+    "att_err_rms": 1.4786748886108398,
+    "xy_max": 0.18296878039836884,
+    "recovery_on": 1.475999999999999,
+    "recovery_off": 1.5319999999999965,
+    "motor_sat": 0.0
+   },
+   "roll_sin0.5": {
+    "att_err_max": 5.424755573272705,
+    "att_err_rms": 2.9931387901306152,
+    "xy_max": 0.16721023619174957,
+    "recovery_on": null,
+    "recovery_off": 1.171999999999997,
+    "motor_sat": 0.0
+   },
+   "pitch_step": {
+    "att_err_max": 5.482292175292969,
+    "att_err_rms": 1.479569673538208,
+    "xy_max": 0.18723279237747192,
+    "recovery_on": 1.3160000000000025,
+    "recovery_off": 1.3800000000000026,
+    "motor_sat": 0.0
+   },
+   "pitch_sin0.5": {
+    "att_err_max": 5.398316383361816,
+    "att_err_rms": 2.9617600440979004,
+    "xy_max": 0.17157545685768127,
+    "recovery_on": null,
+    "recovery_off": 1.1440000000000055,
+    "motor_sat": 0.0
+   }
+  }
+ },
+ {
+  "name": "p71c4_disturb_pid_p10_20261029_145406",
+  "scenario": "disturb",
+  "ctrl": "pid_p10",
+  "landed_on_stand": true,
+  "error": null,
+  "events": {
+   "roll_step": {
+    "att_err_max": 5.394970417022705,
+    "att_err_rms": 1.4684216976165771,
+    "xy_max": 0.20383358001708984,
+    "recovery_on": 1.336000000000002,
+    "recovery_off": 1.3200000000000003,
+    "motor_sat": 0.0
+   },
+   "roll_sin0.5": {
+    "att_err_max": 5.525241851806641,
+    "att_err_rms": 3.023848056793213,
+    "xy_max": 0.1665101796388626,
+    "recovery_on": null,
+    "recovery_off": 1.215999999999994,
+    "motor_sat": 0.0
+   },
+   "pitch_step": {
+    "att_err_max": 5.310390949249268,
+    "att_err_rms": 1.451486349105835,
+    "xy_max": 0.17849646508693695,
+    "recovery_on": 1.4440000000000097,
+    "recovery_off": 1.3400000000000034,
+    "motor_sat": 0.0
+   },
+   "pitch_sin0.5": {
+    "att_err_max": 5.428537368774414,
+    "att_err_rms": 2.9840593338012695,
+    "xy_max": 0.1542051136493683,
+    "recovery_on": null,
+    "recovery_off": 1.2079999999999984,
+    "motor_sat": 0.0
+   }
+  }
+ },
+ {
+  "name": "p71c4_disturb_pid_p10_20261029_150100",
+  "scenario": "disturb",
+  "ctrl": "pid_p10",
+  "landed_on_stand": true,
+  "error": null,
+  "events": {
+   "roll_step": {
+    "att_err_max": 5.343169689178467,
+    "att_err_rms": 1.4589629173278809,
+    "xy_max": 0.1847928762435913,
+    "recovery_on": 1.4039999999999964,
+    "recovery_off": 1.3639999999999972,
+    "motor_sat": 0.0
+   },
+   "roll_sin0.5": {
+    "att_err_max": 5.367928504943848,
+    "att_err_rms": 2.958627462387085,
+    "xy_max": 0.16487370431423187,
+    "recovery_on": null,
+    "recovery_off": 1.2199999999999989,
+    "motor_sat": 0.0
+   },
+   "pitch_step": {
+    "att_err_max": 5.431369781494141,
+    "att_err_rms": 1.4681956768035889,
+    "xy_max": 0.18401458859443665,
+    "recovery_on": 1.2999999999999972,
+    "recovery_off": 1.436000000000007,
+    "motor_sat": 0.0
+   },
+   "pitch_sin0.5": {
+    "att_err_max": 5.526776313781738,
+    "att_err_rms": 2.9527924060821533,
+    "xy_max": 0.1733633279800415,
+    "recovery_on": null,
+    "recovery_off": 1.1880000000000024,
+    "motor_sat": 0.0
+   }
+  }
+ },
+ {
+  "name": "p71c4_disturb_pid_p10_20261029_150756",
+  "scenario": "disturb",
+  "ctrl": "pid_p10",
+  "landed_on_stand": true,
+  "error": null,
+  "events": {
+   "roll_step": {
+    "att_err_max": 5.510716915130615,
+    "att_err_rms": 1.4597259759902954,
+    "xy_max": 0.17562976479530334,
+    "recovery_on": 1.4400000000000013,
+    "recovery_off": 1.3760000000000048,
+    "motor_sat": 0.0
+   },
+   "roll_sin0.5": {
+    "att_err_max": 5.388709545135498,
+    "att_err_rms": 3.0044267177581787,
+    "xy_max": 0.1683277189731598,
+    "recovery_on": null,
+    "recovery_off": 1.1599999999999966,
+    "motor_sat": 0.0
+   },
+   "pitch_step": {
+    "att_err_max": 5.4261674880981445,
+    "att_err_rms": 1.468485951423645,
+    "xy_max": 0.1917799562215805,
+    "recovery_on": 1.323999999999998,
+    "recovery_off": 1.3160000000000025,
+    "motor_sat": 0.0
+   },
+   "pitch_sin0.5": {
+    "att_err_max": 5.468302249908447,
+    "att_err_rms": 2.961346387863159,
+    "xy_max": 0.16404776275157928,
+    "recovery_on": null,
+    "recovery_off": 1.259999999999991,
+    "motor_sat": 0.0
+   }
+  }
+ },
+ {
+  "name": "p71c4_disturb_pid_p10_20261029_151452",
+  "scenario": "disturb",
+  "ctrl": "pid_p10",
+  "landed_on_stand": true,
+  "error": null,
+  "events": {
+   "roll_step": {
+    "att_err_max": 5.430174350738525,
+    "att_err_rms": 1.4745217561721802,
+    "xy_max": 0.18576572835445404,
+    "recovery_on": 1.3679999999999986,
+    "recovery_off": 1.2479999999999905,
+    "motor_sat": 0.0
+   },
+   "roll_sin0.5": {
+    "att_err_max": 5.461124420166016,
+    "att_err_rms": 2.992987632751465,
+    "xy_max": 0.16798774898052216,
+    "recovery_on": null,
+    "recovery_off": 1.0919999999999987,
+    "motor_sat": 0.0
+   },
+   "pitch_step": {
+    "att_err_max": 5.3835625648498535,
+    "att_err_rms": 1.4585390090942383,
+    "xy_max": 0.17084091901779175,
+    "recovery_on": 1.3799999999999955,
+    "recovery_off": 1.3639999999999972,
+    "motor_sat": 0.0
+   },
+   "pitch_sin0.5": {
+    "att_err_max": 5.451512336730957,
+    "att_err_rms": 2.95198130607605,
+    "xy_max": 0.16737651824951172,
+    "recovery_on": null,
+    "recovery_off": 1.2120000000000033,
+    "motor_sat": 0.0
+   }
+  }
+ },
+ {
+  "name": "p71c4_disturb_pid_p8_20261029_144450",
+  "scenario": "disturb",
+  "ctrl": "pid_p8",
+  "landed_on_stand": true,
+  "error": null,
+  "events": {
+   "roll_step": {
+    "att_err_max": 6.2772626876831055,
+    "att_err_rms": 1.8384865522384644,
+    "xy_max": 0.2394985407590866,
+    "recovery_on": 1.4639999999999986,
+    "recovery_off": 1.4159999999999968,
+    "motor_sat": 0.0
+   },
+   "roll_sin0.5": {
+    "att_err_max": 7.185354232788086,
+    "att_err_rms": 3.852254867553711,
+    "xy_max": 0.2220442146062851,
+    "recovery_on": null,
+    "recovery_off": 1.2959999999999994,
+    "motor_sat": 0.0
+   },
+   "pitch_step": {
+    "att_err_max": 6.327210903167725,
+    "att_err_rms": 1.8397610187530518,
+    "xy_max": 0.24153345823287964,
+    "recovery_on": 1.3999999999999986,
+    "recovery_off": 1.3599999999999994,
+    "motor_sat": 0.0
+   },
+   "pitch_sin0.5": {
+    "att_err_max": 6.997040271759033,
+    "att_err_rms": 3.8180642127990723,
+    "xy_max": 0.2087041586637497,
+    "recovery_on": null,
+    "recovery_off": 1.323999999999998,
+    "motor_sat": 0.0
+   }
+  }
+ },
+ {
+  "name": "p71c4_disturb_pid_p8_20261029_145203",
+  "scenario": "disturb",
+  "ctrl": "pid_p8",
+  "landed_on_stand": true,
+  "error": null,
+  "events": {
+   "roll_step": {
+    "att_err_max": 6.472677707672119,
+    "att_err_rms": 1.850895643234253,
+    "xy_max": 0.2321844846010208,
+    "recovery_on": 1.404,
+    "recovery_off": 1.411999999999999,
+    "motor_sat": 0.0
+   },
+   "roll_sin0.5": {
+    "att_err_max": 6.96491813659668,
+    "att_err_rms": 3.893974542617798,
+    "xy_max": 0.22836464643478394,
+    "recovery_on": null,
+    "recovery_off": 1.304000000000002,
+    "motor_sat": 0.0
+   },
+   "pitch_step": {
+    "att_err_max": 6.364898204803467,
+    "att_err_rms": 1.838142991065979,
+    "xy_max": 0.23538504540920258,
+    "recovery_on": 1.4279999999999973,
+    "recovery_off": 1.4600000000000009,
+    "motor_sat": 0.0
+   },
+   "pitch_sin0.5": {
+    "att_err_max": 7.068397045135498,
+    "att_err_rms": 3.8489110469818115,
+    "xy_max": 0.22233088314533234,
+    "recovery_on": null,
+    "recovery_off": 1.3400000000000034,
+    "motor_sat": 0.0
+   }
+  }
+ },
+ {
+  "name": "p71c4_disturb_pid_p8_20261029_145854",
+  "scenario": "disturb",
+  "ctrl": "pid_p8",
+  "landed_on_stand": true,
+  "error": null,
+  "events": {
+   "roll_step": {
+    "att_err_max": 6.134911060333252,
+    "att_err_rms": 1.8218859434127808,
+    "xy_max": 0.23300769925117493,
+    "recovery_on": 1.4679999999999964,
+    "recovery_off": 1.4279999999999973,
+    "motor_sat": 0.0
+   },
+   "roll_sin0.5": {
+    "att_err_max": 6.978351593017578,
+    "att_err_rms": 3.869131326675415,
+    "xy_max": 0.22007010877132416,
+    "recovery_on": null,
+    "recovery_off": 1.304000000000002,
+    "motor_sat": 0.0
+   },
+   "pitch_step": {
+    "att_err_max": 6.210695266723633,
+    "att_err_rms": 1.823254942893982,
+    "xy_max": 0.24877996742725372,
+    "recovery_on": 1.4479999999999933,
+    "recovery_off": 1.3760000000000119,
+    "motor_sat": 0.0
+   },
+   "pitch_sin0.5": {
+    "att_err_max": 7.03053092956543,
+    "att_err_rms": 3.8016200065612793,
+    "xy_max": 0.21315929293632507,
+    "recovery_on": null,
+    "recovery_off": 1.2759999999999962,
+    "motor_sat": 0.0
+   }
+  }
+ },
+ {
+  "name": "p71c4_disturb_pid_p8_20261029_150554",
+  "scenario": "disturb",
+  "ctrl": "pid_p8",
+  "landed_on_stand": true,
+  "error": null,
+  "events": {
+   "roll_step": {
+    "att_err_max": 6.1995673179626465,
+    "att_err_rms": 1.8105686902999878,
+    "xy_max": 0.2370503544807434,
+    "recovery_on": 1.404,
+    "recovery_off": 1.4279999999999973,
+    "motor_sat": 0.0
+   },
+   "roll_sin0.5": {
+    "att_err_max": 7.167330265045166,
+    "att_err_rms": 3.8678572177886963,
+    "xy_max": 0.2226269543170929,
+    "recovery_on": null,
+    "recovery_off": 1.3440000000000012,
+    "motor_sat": 0.0
+   },
+   "pitch_step": {
+    "att_err_max": 6.185012340545654,
+    "att_err_rms": 1.8042739629745483,
+    "xy_max": 0.25206875801086426,
+    "recovery_on": 1.3719999999999999,
+    "recovery_off": 1.4199999999999946,
+    "motor_sat": 0.0
+   },
+   "pitch_sin0.5": {
+    "att_err_max": 6.841792583465576,
+    "att_err_rms": 3.7981674671173096,
+    "xy_max": 0.23139417171478271,
+    "recovery_on": null,
+    "recovery_off": 1.391999999999996,
+    "motor_sat": 0.0
+   }
+  }
+ },
+ {
+  "name": "p71c4_disturb_pid_p8_20261029_151250",
+  "scenario": "disturb",
+  "ctrl": "pid_p8",
+  "landed_on_stand": true,
+  "error": null,
+  "events": {
+   "roll_step": {
+    "att_err_max": 6.292582035064697,
+    "att_err_rms": 1.8324034214019775,
+    "xy_max": 0.23619095981121063,
+    "recovery_on": 1.5159999999999982,
+    "recovery_off": 1.4279999999999973,
+    "motor_sat": 0.0
+   },
+   "roll_sin0.5": {
+    "att_err_max": 6.9387383460998535,
+    "att_err_rms": 3.899385690689087,
+    "xy_max": 0.2156313955783844,
+    "recovery_on": null,
+    "recovery_off": 1.2520000000000024,
+    "motor_sat": 0.0
+   },
+   "pitch_step": {
+    "att_err_max": 6.177286148071289,
+    "att_err_rms": 1.8213748931884766,
+    "xy_max": 0.25374189019203186,
+    "recovery_on": 1.480000000000004,
+    "recovery_off": 1.3520000000000039,
+    "motor_sat": 0.0
+   },
+   "pitch_sin0.5": {
+    "att_err_max": 6.849202632904053,
+    "att_err_rms": 3.807255983352661,
+    "xy_max": 0.2260591983795166,
+    "recovery_on": null,
+    "recovery_off": 1.284000000000006,
+    "motor_sat": 0.0
+   }
+  }
+ },
+ {
+  "name": "p71c4_reach_pid_p10_20261029_145019",
+  "scenario": "reach",
+  "ctrl": "pid_p10",
+  "landed_on_stand": false,
+  "error": "/arm_motion/run failed: arm locked (on the stand / takeoff / landing)"
+ },
+ {
+  "name": "p71c4_reach_pid_p10_20261029_145731",
+  "scenario": "reach",
+  "ctrl": "pid_p10",
+  "landed_on_stand": true,
+  "error": null,
+  "att_err_max": 2.308652639389038,
+  "att_err_rms": 0.7368672490119934,
+  "xy_max": 0.12133580446243286,
+  "recovery_out": 0.5919999999999987,
+  "recovery_home": 0.8039999999999949
+ },
+ {
+  "name": "p71c4_reach_pid_p10_20261029_150428",
+  "scenario": "reach",
+  "ctrl": "pid_p10",
+  "landed_on_stand": true,
+  "error": null,
+  "att_err_max": 2.3726882934570312,
+  "att_err_rms": 0.7425501346588135,
+  "xy_max": 0.13612288236618042,
+  "recovery_out": 0.5999999999999979,
+  "recovery_home": 0.7519999999999953
+ },
+ {
+  "name": "p71c4_reach_pid_p10_20261029_151126",
+  "scenario": "reach",
+  "ctrl": "pid_p10",
+  "landed_on_stand": true,
+  "error": null,
+  "att_err_max": 2.277475118637085,
+  "att_err_rms": 0.731238603591919,
+  "xy_max": 0.13939855992794037,
+  "recovery_out": 0.5479999999999983,
+  "recovery_home": 0.7439999999999927
+ },
+ {
+  "name": "p71c4_reach_pid_p10_20261029_151820",
+  "scenario": "reach",
+  "ctrl": "pid_p10",
+  "landed_on_stand": true,
+  "error": null,
+  "att_err_max": 2.363621950149536,
+  "att_err_rms": 0.7322980761528015,
+  "xy_max": 0.1307646632194519,
+  "recovery_out": 0.6039999999999957,
+  "recovery_home": 0.7319999999999958
+ },
+ {
+  "name": "p71c4_reach_pid_p8_20261029_144853",
+  "scenario": "reach",
+  "ctrl": "pid_p8",
+  "landed_on_stand": true,
+  "error": null,
+  "att_err_max": 2.913835287094116,
+  "att_err_rms": 0.9242945313453674,
+  "xy_max": 0.15690934658050537,
+  "recovery_out": 0.5040000000000013,
+  "recovery_home": 0.9840000000000018
+ },
+ {
+  "name": "p71c4_reach_pid_p8_20261029_145607",
+  "scenario": "reach",
+  "ctrl": "pid_p8",
+  "landed_on_stand": true,
+  "error": null,
+  "att_err_max": 2.7459027767181396,
+  "att_err_rms": 0.9207871556282043,
+  "xy_max": 0.16803497076034546,
+  "recovery_out": 0.5959999999999965,
+  "recovery_home": 1.0039999999999978
+ },
+ {
+  "name": "p71c4_reach_pid_p8_20261029_150303",
+  "scenario": "reach",
+  "ctrl": "pid_p8",
+  "landed_on_stand": true,
+  "error": null,
+  "att_err_max": 2.685546398162842,
+  "att_err_rms": 0.9110395908355713,
+  "xy_max": 0.15689240396022797,
+  "recovery_out": 0.7199999999999989,
+  "recovery_home": 0.7359999999999935
+ },
+ {
+  "name": "p71c4_reach_pid_p8_20261029_150957",
+  "scenario": "reach",
+  "ctrl": "pid_p8",
+  "landed_on_stand": true,
+  "error": null,
+  "att_err_max": 2.8033156394958496,
+  "att_err_rms": 0.9102692008018494,
+  "xy_max": 0.16719765961170197,
+  "recovery_out": 0.6359999999999957,
+  "recovery_home": 0.8519999999999968
+ },
+ {
+  "name": "p71c4_reach_pid_p8_20261029_151654",
+  "scenario": "reach",
+  "ctrl": "pid_p8",
+  "landed_on_stand": true,
+  "error": null,
+  "att_err_max": 3.073004961013794,
+  "att_err_rms": 0.9262051582336426,
+  "xy_max": 0.16615569591522217,
+  "recovery_out": 0.5479999999999983,
+  "recovery_home": 0.9239999999999995
+ }
+]
