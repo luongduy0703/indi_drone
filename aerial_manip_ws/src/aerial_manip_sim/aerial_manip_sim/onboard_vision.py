@@ -51,6 +51,9 @@ from aerial_manip_sim.vision_geom import (BallRecorder, ball_area_px, ball_from_
                                           marker_corners, ray_plane, scan_points, solve_pose, table_offset)
 
 SENSOR_QOS = QoSProfile(reliability=ReliabilityPolicy.BEST_EFFORT, history=HistoryPolicy.KEEP_LAST, depth=1)
+# the 2.7 MB images go over UDP in fragments (larger than the FastDDS shared memory segment): best effort lost whole
+# frames with any fragment (P7-3 round 4 step 1: gz renders 30 Hz, 11.6-13 Hz arrived); reliable resends the fragments
+IMAGE_QOS = QoSProfile(reliability=ReliabilityPolicy.RELIABLE, history=HistoryPolicy.KEEP_LAST, depth=1)
 LATCHED = QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL)
 SIM = Path.home() / "INDI_drone" / "indi_sim"
 
@@ -156,7 +159,7 @@ class OnboardVision(Node):
         self.counts = {"images": 0, "pose": 0, "ball": 0, "grip": 0, "scans": 0, "lidar_z": 0, "ball_fit": 0}
 
         sub = self.create_subscription
-        sub(Image, f"/p73/{self.cam['name']}/image", self.on_image, SENSOR_QOS)
+        sub(Image, f"/p73/{self.cam['name']}/image", self.on_image, IMAGE_QOS)
         sub(LaserScan, f"/p73/{self.lid['name']}/scan", self.on_scan, SENSOR_QOS)
         sub(JointState, "/joint_states", lambda m: self.q.update(zip(m.name, m.position)), 10)
         sub(String, "/task/robot_description", self.on_description, LATCHED)
