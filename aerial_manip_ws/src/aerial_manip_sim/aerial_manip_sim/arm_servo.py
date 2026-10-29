@@ -49,6 +49,14 @@ object xy, task_manager's "object at (x, y)") the target moves to the ball recor
 marker residual (/vision/grasp_residual: measured - predicted gripper marker, xy, low-passed) is subtracted: the
 gripper-to-ball error then depends on the image (gripper and table markers together), not on the drone drift.
 
+P7-3 round 4 step 2 (2026-10-29), complementary pose for the compensation (pose_source vision): the latest vision pose
+(stamp = the image capture) plus the PX4 odometry change since that capture; the vision only pulls the absolute
+offset (vision - odometry at the capture) slowly, first order with fusion_tau. The odometry (100 Hz, its own drift and
+bias) carries the motion between and after the images, so the pose is as fresh as the odometry (odom_delay: the
+odometry at its arrival is the state that much earlier, measured 50 ms against the truth in SITL; the PX4 sample stamps
+are Unix time, not the sim clock). No low-pass on the vision pose itself. Before the first vision pose: the raw
+odometry ("ev" in /servo/state), then "fused" (vision within vision_timeout) or "odom_hold" (the last offset held).
+
 /servo/state (String JSON, every sample): t, truth age, compute time, compensated or why not, base offset, weight,
 held (IK failed), limited (rad, largest limiter cut), clearance_mm and obstacle (projected)
 /servo/command (JointState): the joints sent (latency analysis against /joint_states)
@@ -58,6 +66,7 @@ import json
 import math
 import threading
 import time
+from collections import deque
 
 import numpy as np
 import rclpy
@@ -93,6 +102,66 @@ ACTIVE_TASK = ("RETURNING", "MOVING_TO_REST")
 
 def rotation_angle(R):
     return math.degrees(math.acos(max(-1.0, min(1.0, (np.trace(R) - 1) / 2))))
+
+
+def rot_log(R):
+    """rotation vector of R"""
+    a = math.acos(max(-1.0, min(1.0, (np.trace(R) - 1) / 2)))
+    if a < 1e-9:
+        return np.zeros(3)
+    return a / (2 * math.sin(a)) * np.array([R[2, 1] - R[1, 2], R[0, 2] - R[2, 0], R[1, 0] - R[0, 1]])
+
+
+def rot_exp(v):
+    a = float(np.linalg.norm(v))
+    return np.eye(3) if a < 1e-12 else rot_axis(v / a, a)
+
+
+class PoseFusion:
+    """pose = odometry now + offset; offset (translation, world rotation) = vision - odometry at the image capture,
+    followed with time constant tau over the image stamps (module doc, step 2)"""
+
+    def __init__(self, tau, horizon=2.0):
+        self.tau, self.horizon = tau, horizon
+        self.odo = deque()                      # (t, R, p) odometry at its sample time
+        self.dp, self.dR, self.t_meas = None, None, None
+        self.meas = None                        # last raw offset (dp, rotation angle deg) for the state
+
+    def add_odometry(self, t, R, p):
+        self.odo.append((t, R, p))
+        while self.odo and t - self.odo[0][0] > self.horizon:
+            self.odo.popleft()
+
+    def odometry_at(self, t):
+        """(R, p) interpolated at t (nearest R), None outside the buffer"""
+        if len(self.odo) < 2 or not self.odo[0][0] <= t <= self.odo[-1][0]:
+            return None
+        k = next(i for i in range(1, len(self.odo)) if self.odo[i][0] >= t)
+        (t0, R0, p0), (t1, R1, p1) = self.odo[k - 1], self.odo[k]
+        a = (t - t0) / max(t1 - t0, 1e-9)
+        return (R0 if a < 0.5 else R1), p0 + a * (p1 - p0)
+
+    def add_vision(self, t, R, p):
+        o = self.odometry_at(t)
+        if o is None or (self.t_meas is not None and t <= self.t_meas):
+            return False
+        dp, dR = p - o[1], R @ o[0].T
+        self.meas = (dp, math.degrees(np.linalg.norm(rot_log(dR))))
+        if self.dp is None:
+            self.dp, self.dR = dp, dR
+        else:
+            a = 1.0 - math.exp(-(t - self.t_meas) / self.tau)
+            self.dp = self.dp + a * (dp - self.dp)
+            self.dR = rot_exp(a * rot_log(dR @ self.dR.T)) @ self.dR
+        self.t_meas = t
+        return True
+
+    def pose(self):
+        """(R, p, t) now: the latest odometry with the offset, None before the first vision pose"""
+        if self.dp is None or not self.odo:
+            return None
+        t, R, p = self.odo[-1]
+        return self.dR @ R, p + self.dp, t
 
 
 def compensate_joints(model, q_plan, Ra, ta, off, weight=1.0, shift=None):
@@ -159,6 +228,8 @@ class ArmServo(Node):
         p("max_shift", 0.02)                    # m, per correction (record shift, residual)
         p("residual_alpha", 0.3)                # low-pass of the gripper marker residual
         p("object_height", 0.025)               # m, task_manager's
+        p("fusion_tau", 0.5)                    # s, pose_source vision: the vision pulls the odometry offset (step 2)
+        p("odom_delay", 0.05)                   # s, odometry arrival -> its state (measured in SITL, module doc)
         p("joint_limits", "")                   # config/joint_limits.yaml ("" = no limiter)
         p("drone_obstacles", "")                # config/x500_obstacles.yaml ("" = no clearance check)
         g = lambda n: self.get_parameter(n).value  # noqa: E731
@@ -189,7 +260,7 @@ class ArmServo(Node):
         self.plan, self.plan_id = None, 0
         self.streaming = False
         self.lock = threading.Lock()
-        self.counts = {"sent": 0, "compensated": 0, "vision": 0, "ev": 0}
+        self.counts = {"sent": 0, "compensated": 0, "fused": 0, "odom_hold": 0, "ev": 0}
         self.vision = g("pose_source") == "vision"
         self.ev = None                          # pose_source vision: the EV fallback pose
         self.vision_timeout, self.grasp_r, self.max_shift = g("vision_timeout"), g("grasp_radius"), g("max_shift")
@@ -197,6 +268,9 @@ class ArmServo(Node):
         self.plan_obj = None                    # task_manager's object xy of the running return
         self.ball_rec = None                    # (xy, z) /vision/ball_record
         self.residual = None                    # low-passed gripper marker residual (xy, table)
+        self.fusion = PoseFusion(g("fusion_tau")) if self.vision else None
+        self.odom_delay = g("odom_delay")
+        self.t_vision = -math.inf               # last vision pose taken by the fusion (its stamp)
 
         sub = self.create_subscription
         inputs = MutuallyExclusiveCallbackGroup()
@@ -206,7 +280,7 @@ class ArmServo(Node):
             sub(VehicleOdometry, px4_topic(VehicleOdometry, "/fmu/out/vehicle_odometry"), self.on_odometry, PX4_QOS,
                 callback_group=inputs)
         if g("pose_source") == "vision":
-            sub(PoseStamped, "/vision/drone_pose", self.on_truth, 10, callback_group=inputs)
+            sub(PoseStamped, "/vision/drone_pose", self.on_vision, 10, callback_group=inputs)
             sub(PointStamped, "/vision/ball_record", self.on_ball_record, 10, callback_group=inputs)
             sub(Vector3Stamped, "/vision/grasp_residual", self.on_residual, 10, callback_group=inputs)
         elif g("pose_source") != "estimate":
@@ -248,6 +322,13 @@ class ArmServo(Node):
         self.drone = (quat_matrix(q.w, q.x, q.y, q.z), np.array([o.x, o.y, o.z]),
                       m.header.stamp.sec + m.header.stamp.nanosec * 1e-9)
 
+    def on_vision(self, m):
+        o, q = m.pose.position, m.pose.orientation
+        t = m.header.stamp.sec + m.header.stamp.nanosec * 1e-9
+        with self.lock:
+            if self.fusion.add_vision(t, quat_matrix(q.w, q.x, q.y, q.z), np.array([o.x, o.y, o.z])):
+                self.t_vision = t
+
     def on_odometry(self, m):
         if m.pose_frame != VehicleOdometry.POSE_FRAME_NED or not all(math.isfinite(v) for v in (*m.position, *m.q)):
             return
@@ -255,7 +336,9 @@ class ArmServo(Node):
         # the /fmu/out stamps are in the uXRCE agent's time (Unix), not this node's (sim) clock: the age is taken
         # from the arrival (the transport delay, ~80 ms sim in SITL, is not seen; P7-1 2a)
         if self.vision:
-            self.ev = (R, t, self.now())
+            self.ev = (R, t, self.now() - self.odom_delay)
+            with self.lock:
+                self.fusion.add_odometry(self.now() - self.odom_delay, R, t)
         else:
             self.drone = (R, t, self.now())
 
@@ -326,12 +409,18 @@ class ArmServo(Node):
         """-> (joints to send or None = hold the last command, info dict)"""
         info, target, pose = {}, 0.0, None
         drone = self.drone
-        if self.vision:  # the vision pose, else the EV estimate while it is stale
-            if drone is None or self.now() - drone[2] > self.vision_timeout:
+        if self.vision:  # odometry + the vision offset (step 2), the raw odometry before the first vision pose
+            with self.lock:
+                fused = self.fusion.pose()
+                meas = self.fusion.meas
+            if fused is None:
                 drone = self.ev
                 info["pose"] = "ev"
             else:
-                info["pose"] = "vision"
+                drone = fused
+                info["pose"] = "fused" if self.now() - self.t_vision <= self.vision_timeout else "odom_hold"
+                info["vision_age"] = round(self.now() - self.t_vision, 4)
+                info["offset_raw"] = [round(float(v), 4) for v in meas[0]]
         if self.model is None or drone is None:
             info["why"] = "no model / truth"
         else:

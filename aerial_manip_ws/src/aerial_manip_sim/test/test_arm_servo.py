@@ -8,7 +8,7 @@ from trajectory_msgs.msg import JointTrajectory, JointTrajectoryPoint
 from builtin_interfaces.msg import Duration
 
 from aerial_manip_sim.arm_model import ArmModel as FK, rot_axis
-from aerial_manip_sim.arm_servo import Plan, compensate_joints, weight_for_height
+from aerial_manip_sim.arm_servo import Plan, PoseFusion, compensate_joints, weight_for_height
 from aerial_manip_sim.assarm_task.kinematics import ARM_JOINTS, ArmModel
 
 URDF = Path.home() / "INDI_drone/indi_sim/gz/models/x500_arm/arm_x500.urdf"
@@ -101,3 +101,25 @@ def test_blend_weight_fades_and_waits_after_a_failure():
         assert w == pytest.approx(0.32)                       # holds: no rise within blend_time
     assert blend_weight(w, 1.0, False, 0.26, step, hold) == pytest.approx(0.40)
     assert blend_weight(0.32, 0.1, False, 0.1, step, hold) == pytest.approx(0.24)  # may still fall to a lower target
+
+
+def test_pose_fusion_vision_plus_odometry_change():
+    f = PoseFusion(tau=0.5)
+    bias = np.array([0.03, -0.02, 0.01])  # odometry offset from the truth
+    for k in range(101):  # truth: 0.1 m/s along x, yaw 0
+        t = 0.01 * k
+        f.add_odometry(t, np.eye(3), np.array([0.1 * t, 0, 1.0]) + bias)
+    assert f.pose() is None
+    # one image at t = 0.5: the pose now = vision then + odometry change since then
+    assert f.add_vision(0.5, np.eye(3), np.array([0.05, 0, 1.0]))
+    R, p, t = f.pose()
+    assert abs(t - 1.0) < 1e-9 and np.allclose(p, [0.1, 0, 1.0], atol=1e-9)
+    # a noisy image moves the offset by 1 - exp(-dt / tau) of its error only
+    f.add_odometry(1.01, np.eye(3), np.array([0.101, 0, 1.0]) + bias)
+    assert f.add_vision(0.6, rot_axis([0, 0, 1], 0.1), np.array([0.06 + 0.01, 0, 1.0]))
+    a = 1 - np.exp(-0.1 / 0.5)
+    R, p, _ = f.pose()
+    assert np.allclose(p, [0.101 + a * 0.01, 0, 1.0], atol=1e-9)
+    assert abs(np.arctan2(R[1, 0], R[0, 0]) - a * 0.1) < 1e-9
+    assert not f.add_vision(0.55, np.eye(3), np.zeros(3))  # older than the last one
+    assert not f.add_vision(5.0, np.eye(3), np.zeros(3))   # outside the odometry buffer
