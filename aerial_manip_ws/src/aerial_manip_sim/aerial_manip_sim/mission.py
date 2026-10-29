@@ -47,12 +47,16 @@
     [--ev-predrop S]  hover_table: an EV dropout of S s first (event ev_predrop); the bridge homes the arm and keeps it
                       home after the recovery; 10 s later the --ev-drop test with the arm already home
 Prints a JSON summary (events with sim time) at the end; exit code 0 = landed on the stand.
-Landed on the stand (landing_verdict): drone data only; on the stand vs beside it from the distance sensor (round 4
-decision 3): the reading after the touchdown must match the one on the stand before the takeoff (the floor is 0.158 m
-further), the estimate is only reported (it drifted 6.6 cm after a touchdown on the stand in round 4).
+Landed on the stand (landing_verdict): drone data only, stand_verdict.verdict (P7-1 decision 2026-10-29 item 2,
+replaces the single-reading check of round 4 decision 3): attitude (land detector, disarmed, upright, never flipped)
+decides alone; on the stand vs beside it from two votes, the median distance sensor reading (1 s before the takeoff,
+1.5 s after the touchdown) against the known on / off stand readings and the estimate (xy from the stand, z vs the
+takeoff); off the stand only when the votes with an opinion agree (the long gear's beam reads the wall top or the
+floor beside the stand at random, 7 / 12 single-reading verdicts were right, 12 / 12 now).
 """
 
 import argparse
+import collections
 import json
 import math
 import re
@@ -72,6 +76,7 @@ from std_msgs.msg import String
 from std_srvs.srv import SetBool, Trigger
 
 from aerial_manip_sim.px4_topics import px4_topic
+from aerial_manip_sim.stand_verdict import median, verdict
 
 PX4_QOS = QoSProfile(reliability=ReliabilityPolicy.BEST_EFFORT, durability=DurabilityPolicy.TRANSIENT_LOCAL,
                      history=HistoryPolicy.KEEP_LAST, depth=1)
@@ -110,10 +115,10 @@ class Mission(Node):
         self.create_subscription(VehicleStatus, px4_topic(VehicleStatus, "/fmu/out/vehicle_status"), self._on_status,
                                  PX4_QOS)
         self.create_subscription(PoseStamped, "/manip/stand", lambda m: setattr(self, "stand", m), LATCHED)
-        self.range, self.range_stand = None, None  # distance sensor now, on the stand before the takeoff
+        self.range, self.range_stand = None, None  # distance sensor now, on the stand before the takeoff (median)
+        self.range_hist = collections.deque(maxlen=400)  # (sim time, reading)
         self.create_subscription(DistanceSensor, px4_topic(DistanceSensor, "/fmu/out/distance_sensor"),
-                                 lambda m: setattr(self, "range", float(m.current_distance)
-                                                   if math.isfinite(m.current_distance) else None), PX4_QOS)
+                                 self._on_range, PX4_QOS)
         self.origin = None  # PX4 local NED of the takeoff point (offboard_bridge ~/local_origin, set at ~/takeoff)
         self.create_subscription(PointStamped, "/offboard_bridge/local_origin",
                                  lambda m: setattr(self, "origin", (m.point.x, m.point.y, m.point.z)), LATCHED)
@@ -210,7 +215,7 @@ class Mission(Node):
                       f"indi_status.mode_requested == {rate_mode}")
         self.event("rate_mode", value=rate_mode)
         self.spin_for(1.0)
-        self.range_stand = self.range
+        self.range_stand = self.range_median(1.0)
         self.event("range_on_stand", range=self.range_stand)
 
     def takeoff(self):
@@ -258,24 +263,31 @@ class Mission(Node):
         self.spin_for(2.0)  # disarm after the touchdown
         return self.landing_verdict()["on_stand"]
 
-    def landing_verdict(self, flip_deg=60.0, upright_deg=10.0, tol_range=0.05):
-        """landed on the stand, judged with the drone's own data only: land detector, disarmed, upright now, never
-        tilted beyond flip_deg (FD_FAIL_R / P) while armed, no flight termination, distance sensor within tol_range of
-        its reading on the stand before the takeoff (beside the stand: 0.158 m more). A flipped drone can still have
-        an estimate next to the stand (round 3): the attitude decides. The estimate is reported only."""
+    def _on_range(self, m):
+        self.range = float(m.current_distance) if math.isfinite(m.current_distance) else None
+        self.range_hist.append((self.now(), self.range))
+
+    def range_median(self, window):
+        t = self.now()
+        return median([r for tr, r in self.range_hist if t - tr <= window])
+
+    def landing_verdict(self, flip_deg=60.0, upright_deg=10.0):
+        """landed on the stand, judged with the drone's own data only (module doc, stand_verdict): attitude (land
+        detector, disarmed, upright now, never tilted beyond flip_deg (FD_FAIL_R / P), no flight termination) and the
+        location votes (median distance sensor, estimate)"""
         sp = self.stand.pose.position
         o = self.origin or (0.0, 0.0, 0.0)
         err = math.hypot(self.pos.x - o[0], self.pos.y - o[1])  # stand centre = takeoff point (spawned on it)
         terminated = any(e.get("event") == "nav_state" and e.get("nav_state") == VehicleStatus.NAVIGATION_STATE_TERMINATION
                          for e in self.events)
+        dz = self.pos.z - o[2] if self.origin is not None else None  # + = lower than the takeoff point
+        r_med = self.range_median(1.5)
         v = {"land_detected": bool(self.land_detected), "disarmed": not self.armed, "tilt_deg": round(self.tilt, 1),
              "max_tilt_deg": round(self.max_tilt, 1), "terminated": terminated, "est_xy_from_stand": round(err, 4),
-             "flipped": self.max_tilt > flip_deg or self.tilt > flip_deg or terminated,
-             "range": self.range, "range_on_stand": self.range_stand}
-        v["range_ok"] = (self.range is not None and self.range_stand is not None
-                         and abs(self.range - self.range_stand) < tol_range)
-        v["on_stand"] = (v["land_detected"] and v["disarmed"] and not v["flipped"] and self.tilt < upright_deg
-                         and v["range_ok"])
+             "est_dz": None if dz is None else round(dz, 4), "range": self.range, "range_median": r_med,
+             "range_on_stand": self.range_stand}
+        v.update(verdict(v["land_detected"], v["disarmed"], self.tilt, self.max_tilt, terminated, r_med,
+                         self.range_stand, sp.z, err if self.origin is not None else None, dz, flip_deg, upright_deg))
         self.event("landing_verdict", **v)
         self.log(f"landing verdict (drone data only): {v} (stand pad at {sp.z:.3f} m)")
         return v
