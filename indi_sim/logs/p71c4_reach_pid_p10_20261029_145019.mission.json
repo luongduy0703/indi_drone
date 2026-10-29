@@ -1,0 +1,127 @@
+{
+ "what": "script",
+ "rate_mode": 0,
+ "error": "/arm_motion/run failed: arm locked (on the stand / takeoff / landing)",
+ "landed_on_stand": false,
+ "events": [
+  {
+   "t": 0.052,
+   "event": "home",
+   "reason": "lock"
+  },
+  {
+   "t": 5.052,
+   "event": "home",
+   "reason": "retry"
+  },
+  {
+   "t": 14.832,
+   "event": "nav_state",
+   "nav_state": 4,
+   "failsafe": false
+  },
+  {
+   "t": 14.852,
+   "event": "bridge_state",
+   "state": "IDLE"
+  },
+  {
+   "t": 15.016,
+   "event": "service",
+   "name": "/offboard_bridge/set_indi",
+   "ok": true
+  },
+  {
+   "t": 15.016,
+   "event": "rate_mode",
+   "value": 0
+  },
+  {
+   "t": 15.864,
+   "event": "range_on_stand",
+   "range": 0.3551153242588043
+  },
+  {
+   "t": 15.868,
+   "event": "service",
+   "name": "/offboard_bridge/takeoff",
+   "ok": true
+  },
+  {
+   "t": 15.9,
+   "event": "bridge_state",
+   "state": "TAKEOFF / TAKEOFF"
+  },
+  {
+   "t": 16.512,
+   "event": "nav_state",
+   "nav_state": 14,
+   "failsafe": false
+  },
+  {
+   "t": 45.152,
+   "event": "home",
+   "reason": "retry"
+  },
+  {
+   "t": 45.4,
+   "event": "bridge_state",
+   "state": "TAKEOFF / AIRBORNE"
+  },
+  {
+   "t": 45.456,
+   "event": "unlocked"
+  },
+  {
+   "t": 49.452,
+   "event": "bridge_state",
+   "state": "FOLLOW / AIRBORNE"
+  },
+  {
+   "t": 49.452,
+   "event": "airborne"
+  },
+  {
+   "t": 64.98,
+   "event": "nav_state",
+   "nav_state": 18,
+   "failsafe": true
+  },
+  {
+   "t": 71.368,
+   "event": "nav_state",
+   "nav_state": 13,
+   "failsafe": true
+  },
+  {
+   "t": 71.4,
+   "event": "bridge_state",
+   "state": "IDLE"
+  },
+  {
+   "t": 71.452,
+   "event": "locked"
+  },
+  {
+   "t": 71.5,
+   "event": "home",
+   "reason": "lock"
+  },
+  {
+   "t": 74.184,
+   "event": "hover_not_settled"
+  },
+  {
+   "t": 74.188,
+   "event": "service",
+   "name": "/arm_motion/set_parameters",
+   "ok": true
+  },
+  {
+   "t": 74.192,
+   "event": "service",
+   "name": "/arm_motion/run",
+   "ok": false
+  }
+ ]
+}
