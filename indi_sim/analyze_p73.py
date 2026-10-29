@@ -40,6 +40,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE / "gz" / "x500_arm"))
 import make_x500_arm as gen  # noqa: E402
 from analyze_phase6b import read_bag  # noqa: E402
+from aerial_manip_sim.vision_geom import ball_from_scan  # noqa: E402
 
 MODEL = HERE / "gz" / "models_p73" / "x500_arm"
 WORLD_JSON = HERE / "gz" / "worlds" / "indi_pick_place_p73.json"
@@ -49,6 +50,7 @@ F_FULL_MODE = 982.0       # px, 2304x1296 (and 1536x864 crop) mode: 1964 px at 4
 TABLE_IDS = {0, 1, 2, 3}
 OLD_MARKERS = [{"id": 40, "name": "A_top", "xyz": [0.0225, 0.0, 0.0025]}]  # probe meta without gripper_markers
 PHASES = ("hover", "picking", "approach", "closing", "landing")
+SIGMAS = (0.015, 0.03)    # m, LD06 range noise added offline: datasheet 30 mm typ. as 2 sigma / as 1 sigma (pessimistic)
 # LD06 body (datasheet 38.59 x 38.59 x 33.30 mm, the 33.3 mm height along the sensor z = body y after the +90 deg roll),
 # half sizes in base_link, centred on the optical window (approximation: the sim sensor has no visual)
 LD06_HALF = np.array([0.0193, 0.01665, 0.0193])
@@ -274,7 +276,8 @@ def run(npz, noise_std, rng):
                          "mm_per_px_2304_marker": None if side is None else gsize * 1000 / (side * 2304 / w)}
     # lidar
     lid = {p: {"n": 0, "table_frac": [], "table_pts": [], "ball_hit": 0, "ball_pts": [], "cut": 0, "blocked": [],
-               "side": [], "h_err": [], "top_err": []} for p in PHASES}
+               "side": [], "h_err": [], "top_err": [], "blocked_kept": [],
+               **{f"{k}_{s}": [] for k in ("h", "fit", "max") for s in SIGMAS}} for p in PHASES}
     sm = meta["scan"]
     if sm and len(z["scans"]):
         Rl, tl = poses[pc["lidar"]["name"]]
@@ -282,6 +285,12 @@ def run(npz, noise_std, rng):
         d_l = np.stack([np.cos(a), np.sin(a), np.zeros_like(a)], -1)
         box = table_box(info)
         top = info["table_top"]
+        use = pc["lidar"].get("use_deg") or yaml.safe_load(open(HERE / "config" / "x500_arm.yaml"))[
+            "perception_servo"]["lidar"]["use_deg"]
+        ad = np.degrees(np.arctan2(np.sin(a), np.cos(a)))
+        keep = (ad >= use[0]) & (ad <= use[1])  # the lower half: the upper beams hit the body plate
+        Tt = info["table_pose"]
+        Rtab, ttab = gen.rot_axis([0, 0, 1], Tt[3]), np.array(Tt[:3], float)
         for t, r in zip(z["scan_t"], z["scans"]):
             pp = phase_of(t)
             if not pp:
@@ -307,9 +316,30 @@ def run(npz, noise_std, rng):
             # offline noise: table height from the median of the table hits, ball top from the highest ball hit
             rn = r + rng.normal(0, noise_std, r.shape)
             hz = o[2] + rn * D[:, 2]
+            # round 3: the kept angles only; table height = median of the hits over the table, ball centre z = circle
+            # fit of the known radius (vision_geom.ball_from_scan, hits near the ball from every kept beam) vs the
+            # highest ball hit, each with sigma 1.5 / 3 cm
+            est = {}
+            o_t, e1, e2 = Rtab.T @ (o - ttab), Rtab.T @ (Rb @ Rl[:, 0]), Rtab.T @ (Rb @ Rl[:, 1])
+            bc_t = Rtab.T @ (bc - ttab)
+            for sg in SIGMAS:
+                rs = r + rng.normal(0, sg, r.shape)
+                P = (o + np.where(np.isfinite(rs), rs, 0.0)[:, None] * D)
+                Pt = (P - ttab) @ Rtab
+                fin = np.isfinite(rs) & keep
+                tab_k = is_tab & keep
+                est[f"h_{sg}"] = float(np.median(Pt[tab_k, 2])) if tab_k.sum() >= 3 else None
+                fit = ball_from_scan(Pt[fin], o_t, e1, e2, bc_t[:2])
+                est[f"fit_{sg}"] = None if fit is None else fit[0] - bc_t[2]
+                bk = is_ball & keep
+                est[f"max_{sg}"] = float(Pt[bk, 2].max() - (bc_t[2] + BALL_R)) if bk.any() else None
             for p in pp:
                 s = lid[p]
                 s["n"] += 1
+                s["blocked_kept"].append(int((blocked & keep).sum()))
+                for k, v in est.items():
+                    if v is not None:
+                        s[k].append(v)
                 s["table_frac"].append(float(is_tab.mean()))
                 s["table_pts"].append(int(is_tab.sum()))
                 s["ball_hit"] += bool(is_ball.any())
@@ -422,6 +452,25 @@ def main():
                  f"(std {ms(lc(lambda s: 100 * np.std(s['h_err']) if s['h_err'] else None), '{:.2f}')}) | "
                  f"{ms(lc(lambda s: 100 * np.mean(s['top_err']) if s['top_err'] else None), '{:.2f}')} "
                  f"(std {ms(lc(lambda s: 100 * np.std(s['top_err']) if s['top_err'] else None), '{:.2f}')}) |")
+    L += ["", "## Lidar, round 3: kept angles -170..-10 deg only, LD06 noise σ 1.5 / 3 cm (offline)", "",
+          "Table height = median of the table hits of one scan; ball centre z = circle of the known radius (25 mm) "
+          "cut by the scan plane, fitted to the hits within 5 cm of the ball (`vision_geom.ball_from_scan`); "
+          "'max' = highest ball hit - ball top (round 2 method). Error vs truth, mean (std) over the scans, then ± "
+          "over the runs. Fits [% of scans] = scans with a fit.", "",
+          "| phase | blocked beams / scan (kept angles) | table height σ1.5 [cm] | table height σ3 [cm] | "
+          "ball z fit σ1.5 [cm] | fits σ1.5 [%] | ball z fit σ3 [cm] | fits σ3 [%] | max σ1.5 [cm] | max σ3 [cm] |",
+          "|" + "---|" * 10]
+    for p in PHASES:
+        def lc(f):
+            return [f(r["lidar"][p]) for r in runs if r["lidar"][p]["n"]]
+
+        def me(k):
+            return (f"{ms(lc(lambda s: 100 * np.mean(s[k]) if s[k] else None), '{:.2f}')} "
+                    f"({ms(lc(lambda s: 100 * np.std(s[k]) if s[k] else None), '{:.2f}')})")
+        L.append(f"| {p} | {ms(lc(lambda s: np.mean(s['blocked_kept']) if s['blocked_kept'] else None))} | "
+                 f"{me('h_0.015')} | {me('h_0.03')} | {me('fit_0.015')} | "
+                 f"{ms(lc(lambda s: 100 * len(s['fit_0.015']) / s['n']))} | {me('fit_0.03')} | "
+                 f"{ms(lc(lambda s: 100 * len(s['fit_0.03']) / s['n']))} | {me('max_0.015')} | {me('max_0.03')} |")
     Path(a.out + ".md").write_text("\n".join(L) + "\n")
     plot(runs, cams, a.out + ".png")
     print("\n".join(L))
