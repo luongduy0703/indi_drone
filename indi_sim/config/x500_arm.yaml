@@ -91,6 +91,12 @@ perception_p73:
       - {name: cam_x005_wy, xyz: [0.05, 0.0, -0.020], wide: y}
       - {name: cam_x010_wy, xyz: [0.10, 0.0, -0.020], wide: y}
       - {name: cam_x015_wy, xyz: [0.15, 0.0, -0.020], wide: y}
+      # lateral offsets (p73c): on the axis (y 0) the forearm / elbow servo hide the gripper top and the ball during
+      # the close (camera looks down the forearm); +y side, clear of the LD06 body (y +-0.017)
+      - {name: cam_x010_y05_wx, xyz: [0.10, 0.05, -0.020], wide: x}
+      - {name: cam_x015_y05_wx, xyz: [0.15, 0.05, -0.020], wide: x}
+      - {name: cam_x010_y10_wx, xyz: [0.10, 0.10, -0.020], wide: x}
+      - {name: cam_x015_y10_wx, xyz: [0.15, 0.10, -0.020], wide: x}
   lidar:
     name: ld06
     xyz: [0.10, 0.0, -0.040]    # centre of the optical window, in front of the arm base (PCB box to x 0.081)
@@ -102,9 +108,14 @@ perception_p73:
     sim_noise_std: 0.0          # m, gz sensor noise in the study runs: the geometry check classifies every beam
                                 # against the truth, noise_std is added offline (analyze_p73.py)
     mass: 0.042
-  gripper_marker:
-    id: 40
-    tile: 0.020                 # m incl. the white border (marker 0.016)
-    marker: 0.016
-    link: Plate_1
-    xyz: [0.0225, 0.0, 0.0025]  # Plate_1 frame, centre of the free area beside the wrist servo
+  # gripper markers, all facing Plate_1 +z (up the forearm when the gripper points down). A is the requested place
+  # (top of the gripper); the first p73 runs showed it hidden under the forearm (Link2 / bracket from 1.8 cm above
+  # the plate, x +-0.025 / +-0.028) for every camera above, so B / C are flags on the plate edge outside the
+  # forearm footprint (alternatives to discuss, not decided), 3 mm above the plate, over the finger pivots
+  gripper_markers:
+    - {id: 40, name: A_top, xyz: [0.0225, 0.0, 0.0025]}     # Plate_1 frame, beside the wrist servo
+    - {id: 41, name: B_flag_px, xyz: [0.045, 0.0, 0.0050]}
+    - {id: 42, name: C_flag_mx, xyz: [-0.045, 0.0, 0.0050]}
+  gripper_marker_tile: 0.020    # m incl. the white border
+  gripper_marker_size: 0.016    # m, black square
+  gripper_marker_link: Plate_1

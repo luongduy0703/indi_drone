@@ -578,22 +578,23 @@ def perception_elements(pcfg, fk, model, out):
     ET.SubElement(noise, "stddev").text = f"{lc.get('sim_noise_std', lc['noise_std']):g}"
     # scan plane = body x-z: sensor x forward, sensor y up (roll +90 deg), scan angle -90 deg = down
     els += sensor_link(lc["name"], lc["xyz"], rot_axis([1, 0, 0], np.pi / 2), float(lc["mass"]), sen)
-    # gripper marker on the SDF link holding gm["link"] (fixed joints lumped: walk up the fixed joints)
-    gm = pcfg["gripper_marker"]
+    # gripper markers on the SDF link holding the marker link (fixed joints lumped: walk up the fixed joints)
     parent = {j.find("child").get("link"): j for js in fk.children.values() for j in js}
-    host = gm["link"]
+    host = pcfg["gripper_marker_link"]
     while host in parent and parent[host].get("type") == "fixed":
         host = parent[host].find("parent").get("link")
     T = fk.frames({})
-    (Rh, th), (Rl, tl) = T[host], T[gm["link"]]
-    p = Rh.T @ (tl + Rl @ np.array(gm["xyz"], float) - th)
+    (Rh, th), (Rl, tl) = T[host], T[pcfg["gripper_marker_link"]]
     Rr = Rh.T @ Rl
-    tex = out / "materials" / "textures" / f"aruco_{gm['id']}.png"
-    aruco_texture(int(gm["id"]), float(gm["tile"]), float(gm["marker"]), tex)
     link = next(l for l in model.findall("link") if l.get("name") == host)
-    link.append(textured_tile("gripper_marker", [gm["tile"], gm["tile"], 0.0005],
-                              f"model://x500_arm/materials/textures/{tex.name}",
-                              list(p + Rr @ np.array([0, 0, 0.00025])) + rpy_of(Rr)))
+    tile, size = float(pcfg["gripper_marker_tile"]), float(pcfg["gripper_marker_size"])
+    for gm in pcfg["gripper_markers"]:
+        p = Rh.T @ (tl + Rl @ np.array(gm["xyz"], float) - th)
+        tex = out / "materials" / "textures" / f"aruco_{gm['id']}.png"
+        aruco_texture(int(gm["id"]), tile, size, tex)
+        link.append(textured_tile(f"gripper_marker_{gm['name']}", [tile, tile, 0.0005],
+                                  f"file://{tex.resolve()}",  # model://x500_arm resolves to gz/models (no textures)
+                                  list(p + Rr @ np.array([0, 0, 0.00025])) + rpy_of(Rr)))
     return els
 
 
