@@ -57,6 +57,11 @@ odometry at its arrival is the state that much earlier, measured 50 ms against t
 are Unix time, not the sim clock). No low-pass on the vision pose itself. Before the first vision pose: the raw
 odometry ("ev" in /servo/state), then "fused" (vision within vision_timeout) or "odom_hold" (the last offset held).
 
+P7-3 round 4 step 3: during the finger closing (the measured gripper joint past close_start while RETURNING, until
+task_manager's next arm goal: the lift) the z of the arm base in the table frame is held at its value of the close
+start and only x / y are servoed (the compensation of z noise moved J2 / J3 by up to 0.5 rad there in round 3);
+outside it z follows the fused pose, anchored slowly (fusion_tau) by the LD06 table height in the vision pose.
+
 /servo/state (String JSON, every sample): t, truth age, compute time, compensated or why not, base offset, weight,
 held (IK failed), limited (rad, largest limiter cut), clearance_mm and obstacle (projected)
 /servo/command (JointState): the joints sent (latency analysis against /joint_states)
@@ -242,6 +247,7 @@ class ArmServo(Node):
         p("object_height", 0.025)               # m, task_manager's
         p("fusion_tau", 0.5)                    # s, pose_source vision: the vision pulls the odometry offset (step 2)
         p("odom_delay", 0.05)                   # s, odometry arrival -> its state (measured in SITL, module doc)
+        p("close_start", 0.05)                  # rad, gripper joint: the fingers started closing (step 3)
         p("joint_limits", "")                   # config/joint_limits.yaml ("" = no limiter)
         p("drone_obstacles", "")                # config/x500_obstacles.yaml ("" = no clearance check)
         g = lambda n: self.get_parameter(n).value  # noqa: E731
@@ -282,6 +288,9 @@ class ArmServo(Node):
         self.residual = None                    # low-passed gripper marker residual (xy, table)
         self.fusion = PoseFusion(g("fusion_tau")) if self.vision else None
         self.odom_delay = g("odom_delay")
+        self.close_start = g("close_start")
+        self.close_plan, self.close_done = None, False  # step 3: plan id while the fingers close, closing over
+        self.z_hold = None                      # arm base z (table) held during the closing
 
         sub = self.create_subscription
         inputs = MutuallyExclusiveCallbackGroup()
@@ -356,6 +365,7 @@ class ArmServo(Node):
         self.task_state = msg.data.split(":")[0]
         if self.task_state != "RETURNING":
             self.plan_obj, self.ball_rec, self.residual = None, None, None
+            self.close_plan, self.close_done, self.z_hold = None, False, None
         elif "object at (" in msg.data:  # "RETURNING: object at (+0.001, -0.190), attempt 1"
             try:
                 xy = msg.data.split("object at (")[1].split(")")[0].split(",")
@@ -372,6 +382,20 @@ class ArmServo(Node):
             return
         r = np.array([m.vector.x, m.vector.y])
         self.residual = r if self.residual is None else self.residual + self.res_alpha * (r - self.residual)
+
+    def closing(self):
+        """step 3: the fingers are closing (from the gripper joint past close_start while RETURNING to the next
+        arm goal)"""
+        if self.close_done or self.task_state != "RETURNING":
+            return False
+        if self.close_plan is None:
+            if self.q_meas.get(GRIPPER_JOINT, 0.0) <= self.close_start:
+                return False
+            self.close_plan = self.plan_id
+        if self.plan_id != self.close_plan:
+            self.close_done, self.z_hold = True, None
+            return False
+        return True
 
     def vision_shift(self, p_plan, info):
         """table-frame shift of the planned tool point (module doc, pose_source vision)"""
@@ -439,6 +463,11 @@ class ArmServo(Node):
             info["truth_age"] = round(self.now() - stamp, 4)
             Rb, tb = R @ self.mount_R, t + R @ self.mount_t
             Ra, ta = self.Rt.T @ Rb, self.Rt.T @ (tb - self.tt)  # arm base in the table frame
+            if self.closing():
+                if self.z_hold is None:
+                    self.z_hold = float(ta[2])
+                ta = np.array([ta[0], ta[1], self.z_hold])
+                info["z_hold"] = round(self.z_hold, 4)
             dev, ang = ta - self.off, rotation_angle(Ra)
             info["base_offset"] = [round(float(v), 4) for v in dev]
             info["base_angle"] = round(ang, 2)
