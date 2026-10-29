@@ -51,3 +51,7 @@ scenarios:
     - {type: move, pose: home, time: 2.0}
     - {type: grip, value: 0.0, time: 1.0}
     - {type: hold, time: 2.0}
+  reach_hold:                     # P7-1 gear touch test (mission gear_touch --arm extended): out and held, ~/stop ends it
+    - {type: move, pose: extended, time: 2.0}
+    - {type: hold, time: 90.0}
+    - {type: move, pose: home, time: 2.0}
