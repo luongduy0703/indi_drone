@@ -4,7 +4,8 @@
     ros2 launch aerial_manip_sim sim.launch.py [mode:=script|pipeline|idle] [rate_mode:=0|1] [gui:=true]
         [scenario:=reach_slow] [pose_source:=estimate|groundtruth] [bag:=true] [tag:=b_test]
         [task:=drone|original] [joint_speed:=0.8] [nav:=flow|gps|ev] [table_link_clearance:=0.05] [hover_up:=0.04]
-        [comp:=none|groundtruth|estimate] [arm_actuator:=gz|servo] [servo_deadband_deg:=1.0]
+        [comp:=none|groundtruth|estimate|vision] [arm_actuator:=gz|servo] [servo_deadband_deg:=1.0]
+        [perception:=p73|servo]
 
 mode script: world with the landing stand, arm_motion plays config/arm_scenarios.yaml on ~/run.
 mode pipeline: world indi_pick_place (stand + table setup of the arm project, make_pick_world.py), the arm
@@ -19,7 +20,12 @@ hover_up: the drone works this much above the table frame's hover height (indi_p
   there (round 4 decision 2: clearance 5 cm needs +4 cm).
 comp: none (the pipeline of Part B: object relayed in the arm frame with the drone pose, joint trajectories straight to
   the arm controller) | groundtruth (Part C: object in the table frame, arm_servo compensates the drone motion with the
-  Gazebo pose at 50 Hz, SIM ONLY) | estimate (the same with PX4's estimate, /fmu/out/vehicle_odometry, P7-1).
+  Gazebo pose at 50 Hz, SIM ONLY) | estimate (the same with PX4's estimate, /fmu/out/vehicle_odometry, P7-1) |
+  vision (P7-3 round 3: onboard_vision's pose from the table markers + LD06, the ball record and the gripper marker
+  residual; needs perception:=servo).
+perception: p73 (the P7-3 camera mount study, SIM ONLY) | servo (P7-3 round 3, SIM ONLY: the approved camera + LD06 +
+  gripper markers A / B, table markers around the ball area, onboard_vision; in mode pipeline it replaces the arm
+  project's perception, the fixed webcam is not used).
 arm_actuator: gz (default, the JTC arm_controller on gz_ros2_control, Phase 6) | servo (Phase 7 P7-0: servo_model,
   MG996R model with speed limit, PWM command delay and dead band servo_deadband_deg; it serves the arm_controller
   action and topic itself).
@@ -53,7 +59,8 @@ BAG_TOPICS = ["/joint_states", "/arm/com", "/arm/com_offset", "/arm/home_error",
               "/perception/camera_pose", "/clock", "/arm/at_work", "/truth/drone_pose", "/truth/ball_pose",
               "/task/robot_description", "/x500_arm/arm_contacts", "/x500_arm/gear_contacts", "/fmu/out/distance_sensor", "/fmu/out/vehicle_attitude",
               "/fmu/out/vehicle_land_detected", "/servo/state", "/servo/command",
-              "/servo_model/state", "/mocap/pose"]
+              "/servo_model/state", "/mocap/pose", "/vision/drone_pose", "/vision/state", "/vision/ball_record",
+              "/vision/grasp_residual", "/object/position", "/p73/ld06/scan"]
 # Phase 6 B decision A: task_manager's stillness / displacement thresholds for an arm on a hovering drone (the object
 # moves 2-3 cm per 1.5 s in the arm frame). Consequence: an object moved < 6 cm from home is not put back.
 TASK_OVERRIDES = {"settle_tolerance": 0.04, "displaced_threshold": 0.06}
@@ -87,9 +94,12 @@ def setup(context):
     xs.stop()  # no other SITL / Gazebo / ROS side of indi_sim (same ROS domain)
     gear_ext = float(a("gear_ext"))
     p73 = a("perception") == "p73"  # P7-3 perception study (SIM ONLY): sensor model variant + floor markers world
-    if p73 and not (pipeline or a("world") == "pick"):
-        raise RuntimeError("perception:=p73 needs the pick world (world:=pick)")
-    xs.generate_if_needed(gear_ext, p73)
+    servo = a("perception") == "servo"  # P7-3 round 3 (SIM ONLY): approved camera, table markers, onboard_vision
+    if (p73 or servo) and not (pipeline or a("world") == "pick"):
+        raise RuntimeError("perception:=p73 / servo needs the pick world (world:=pick)")
+    if a("comp") == "vision" and not servo:
+        raise RuntimeError("comp:=vision needs perception:=servo")
+    xs.generate_if_needed(gear_ext, a("perception"))
     world, world_name, spawn_pose, pad = xs.stand_setup("a1", gear_ext)
     # drone boxes for the arm clearance checks: the gear variant writes its own (x500 + posts and lower skids)
     obstacles = str(xs.model_dir(gear_ext) / "x500_obstacles.yaml" if gear_ext > 0 else
@@ -97,8 +107,10 @@ def setup(context):
     table_pose = [0.0, 0.0, 0.0, 0.0]
     if pipeline or a("world") == "pick":
         subprocess.run([sys.executable, str(SIM / "gz" / "x500_arm" / "make_pick_world.py")]
-                       + (["--floor-markers"] if p73 else []), check=True, stdout=subprocess.DEVNULL)
-        world = SIM / "gz" / "worlds" / ("indi_pick_place_p73.sdf" if p73 else "indi_pick_place.sdf")
+                       + (["--floor-markers"] if p73 else ["--table-markers"] if servo else []), check=True,
+                       stdout=subprocess.DEVNULL)
+        world = SIM / "gz" / "worlds" / ("indi_pick_place_p73.sdf" if p73 else "indi_pick_place_servo.sdf" if servo
+                                         else "indi_pick_place.sdf")
         info = json.loads(world.with_suffix(".json").read_text())
         world_name, table_pose = info["world"], info["table_pose"]
     e = xs.env()
@@ -112,7 +124,7 @@ def setup(context):
     # 4022: indoor, optical flow + distance sensor, no GNSS (as the real drone); 4023: GNSS (rounds 1-3)
     autostart = a("airframe") or {"flow": "4022", "gps": "4023", "ev": "4024"}[a("nav")]
     px4_env = {**e, "PX4_SYS_AUTOSTART": autostart, "PX4_SIM_MODEL": "gz_x500_arm", "PX4_GZ_WORLD": world_name,
-               "PX4_GZ_MODELS": str(xs.model_dir(gear_ext, p73).parent), "PX4_GZ_MODEL_POSE": spawn_pose, "HEADLESS": "1",
+               "PX4_GZ_MODELS": str(xs.model_dir(gear_ext, a("perception")).parent), "PX4_GZ_MODEL_POSE": spawn_pose, "HEADLESS": "1",
                "PX4_PARAM_MC_RATE_MODE": a("rate_mode")}
     for kv in filter(None, a("px4_params").split(",")):  # extra PX4 parameters at boot (NAME=VALUE)
         k, v = kv.split("=", 1)
@@ -123,7 +135,7 @@ def setup(context):
     sim_time = {"use_sim_time": True}
     from aerial_manip_sim.arm_motion import TASK_BASE_OFFSET
     task_offset = [TASK_BASE_OFFSET[0], TASK_BASE_OFFSET[1], TASK_BASE_OFFSET[2] + float(a("hover_up"))]
-    comp = a("comp") in ("groundtruth", "estimate")
+    comp = a("comp") in ("groundtruth", "estimate", "vision")
     actions = [SetEnvironmentVariable(k, v) for k, v in e.items() if os.environ.get(k) != v]
     actions += [
         ExecuteProcess(cmd=["gz", "sim", "--verbose=2", "-r", "-s", str(world)], env=e, output="log",
@@ -187,14 +199,16 @@ def setup(context):
         # spawn raced gz_ros2_control's robot_description request (1/5 starts hung)
         wait_spawn = Node(package="aerial_manip_sim", executable="wait_topic", output="log",
                           arguments=["/joint_states", "sensor_msgs/msg/JointState"])
-        pipeline_nodes = [
+        # the arm project's perception (fixed webcam) unless the onboard camera replaces it (perception:=servo)
+        pipeline_nodes = [] if servo else [
             Node(package="ros_gz_bridge", executable="parameter_bridge", output="screen",
                  arguments=["/camera/image@sensor_msgs/msg/Image[gz.msgs.Image",
                             "/camera/camera_info@sensor_msgs/msg/CameraInfo[gz.msgs.CameraInfo"],
                  remappings=[("/camera/image", "/camera/image_raw")]),
             IncludeLaunchDescription(PythonLaunchDescriptionSource(str(perception_share / "launch" /
                                                                        "perception.launch.py")),
-                                     launch_arguments={"use_sim_time": "true"}.items()),
+                                     launch_arguments={"use_sim_time": "true"}.items())]
+        pipeline_nodes += [
             Node(package="assarm_task" if a("task") == "original" else "aerial_manip_sim",
                  executable="task_manager" if a("task") == "original" else "drone_task_manager",
                  name="task_manager", output="screen",
@@ -221,6 +235,17 @@ def setup(context):
         actions += [wait_spawn, RegisterEventHandler(OnProcessExit(target_action=wait_spawn,
                                                                    on_exit=pipeline_nodes))]
     stamp = time.strftime('%Y%m%d_%H%M%S')
+    if servo:  # SIM ONLY: the approved camera + LD06 to ROS, onboard_vision (P7-3 round 3)
+        import yaml
+        sc = yaml.safe_load(open(SIM / "config" / "x500_arm.yaml"))["perception_servo"]
+        actions += [
+            Node(package="ros_gz_bridge", executable="parameter_bridge", name="servo_bridge", output="log",
+                 arguments=[f"/p73/{sc['camera']['name']}/image@sensor_msgs/msg/Image[gz.msgs.Image",
+                            f"/p73/{sc['lidar']['name']}/scan@sensor_msgs/msg/LaserScan[gz.msgs.LaserScan"],
+                 parameters=[sim_time]),
+            Node(package="aerial_manip_sim", executable="onboard_vision", output="screen",
+                 parameters=[sim_time, {"table_pose": table_pose, "task_base_offset": task_offset,
+                                        "snap_dir": str(SIM / "logs" / f"{a('tag')}_{stamp}.servo_snaps")}])]
     if p73:  # SIM ONLY perception study: images / scans to ROS, the probe keeps detections and scans (P7-3)
         import yaml
         pc = yaml.safe_load(open(SIM / "config" / "x500_arm.yaml"))["perception_p73"]
@@ -286,7 +311,9 @@ def generate_launch_description():
                                           "2026-10-28): skids that much lower; 0 = the x500 gear"),
         DeclareLaunchArgument("perception", default_value="",
                               description="p73: SIM ONLY P7-3 perception study (make_x500_arm.py --perception "
-                                          "cameras / LD06-like lidar / gripper marker, floor ArUco world); world:=pick"),
+                                          "cameras / LD06-like lidar / gripper marker, floor ArUco world) | servo: "
+                                          "SIM ONLY P7-3 visual servoing (approved camera, table markers, "
+                                          "onboard_vision); world:=pick"),
         DeclareLaunchArgument("world", default_value="",
                               description="pick: the pick world (table, ball) also in mode script / idle; mode "
                                           "pipeline always uses it"),

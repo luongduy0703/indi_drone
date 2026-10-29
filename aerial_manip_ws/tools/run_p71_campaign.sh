@@ -188,6 +188,16 @@ if [ "$WHAT" = p73 ]; then
 perception:=p73|pick --$c --ball 0 -0.19")
     done
 fi
+# P7-3 round 3 visual servoing (SIM ONLY sensors): onboard camera + LD06 anchored to the table markers, comp:=vision
+# (no ground truth in the loop), EV 1 cm; N_SERVO runs (default 5), SERVO_CTRL indi / pid (default indi)
+if [ "$WHAT" = servo ]; then
+    SEEDED=1
+    for i in $(seq 1 "${N_SERVO:-5}"); do
+        c=${SERVO_CTRL:-indi}; rm_=$([ "$c" = indi ] && echo 1 || echo 0)
+        RUNS+=("${PREFIX}_servo_pick_${c}|${PICK/rate_mode:=1/rate_mode:=$rm_} mocap_noise:=0.01 comp:=vision \
+perception:=servo|pick --$c --ball 0 -0.19")
+    done
+fi
 if [ "$WHAT" = smoke2 ]; then
     SEEDED=1
     RUNS+=("${PREFIX}_smoke_drop3s_hover|$PICK mocap_noise:=0.01 comp:=groundtruth|hover_table --indi --hover 30 \
