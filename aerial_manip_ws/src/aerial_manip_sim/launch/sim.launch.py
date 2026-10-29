@@ -51,7 +51,7 @@ BAG_TOPICS = ["/joint_states", "/arm/com", "/arm/com_offset", "/arm/home_error",
               "/fmu/out/vehicle_odometry", "/fmu/out/vehicle_local_position", "/fmu/out/vehicle_status",
               "/fmu/in/trajectory_setpoint", "/task/state", "/task/object_position", "/object/position",
               "/perception/camera_pose", "/clock", "/arm/at_work", "/truth/drone_pose", "/truth/ball_pose",
-              "/task/robot_description", "/x500_arm/arm_contacts", "/fmu/out/distance_sensor", "/fmu/out/vehicle_attitude",
+              "/task/robot_description", "/x500_arm/arm_contacts", "/x500_arm/gear_contacts", "/fmu/out/distance_sensor", "/fmu/out/vehicle_attitude",
               "/fmu/out/vehicle_land_detected", "/servo/state", "/servo/command",
               "/servo_model/state", "/mocap/pose"]
 # Phase 6 B decision A: task_manager's stillness / displacement thresholds for an arm on a hovering drone (the object
@@ -92,7 +92,7 @@ def setup(context):
     obstacles = str(xs.model_dir(gear_ext) / "x500_obstacles.yaml" if gear_ext > 0 else
                     _share() / "config" / "x500_obstacles.yaml")
     table_pose = [0.0, 0.0, 0.0, 0.0]
-    if pipeline:
+    if pipeline or a("world") == "pick":
         subprocess.run([sys.executable, str(SIM / "gz" / "x500_arm" / "make_pick_world.py")], check=True,
                        stdout=subprocess.DEVNULL)
         world = SIM / "gz" / "worlds" / "indi_pick_place.sdf"
@@ -107,10 +107,13 @@ def setup(context):
     sx, sy, _ = (float(v) for v in spawn_pose.split(",")[:3])
     spawn_enu = [sx, sy, float(spawn_pose.split(",")[2])]
     # 4022: indoor, optical flow + distance sensor, no GNSS (as the real drone); 4023: GNSS (rounds 1-3)
-    autostart = {"flow": "4022", "gps": "4023", "ev": "4024"}[a("nav")]
+    autostart = a("airframe") or {"flow": "4022", "gps": "4023", "ev": "4024"}[a("nav")]
     px4_env = {**e, "PX4_SYS_AUTOSTART": autostart, "PX4_SIM_MODEL": "gz_x500_arm", "PX4_GZ_WORLD": world_name,
                "PX4_GZ_MODELS": str(xs.model_dir(gear_ext).parent), "PX4_GZ_MODEL_POSE": spawn_pose, "HEADLESS": "1",
                "PX4_PARAM_MC_RATE_MODE": a("rate_mode")}
+    for kv in filter(None, a("px4_params").split(",")):  # extra PX4 parameters at boot (NAME=VALUE)
+        k, v = kv.split("=", 1)
+        px4_env[f"PX4_PARAM_{k.strip()}"] = v.strip()
     if a("nav") == "ev":  # the EKF delay matches fake_mocap's (P7-1 decision 2c) unless ekf_ev_delay is given
         ekf_delay = float(a("ekf_ev_delay")) if a("ekf_ev_delay") else float(a("mocap_delay"))
         px4_env["PX4_PARAM_EKF2_EV_DELAY"] = str(round(1000 * ekf_delay, 1))
@@ -132,13 +135,16 @@ def setup(context):
         # contact sensors of every arm collision (make_x500_arm.py): table, ball, stand, floor and, with self_collide,
         # the drone itself; for the bag (Phase 6 B decision 4)
         Node(package="ros_gz_bridge", executable="parameter_bridge", name="contacts_bridge", output="log",
-             arguments=["/x500_arm/arm_contacts@ros_gz_interfaces/msg/Contacts[gz.msgs.Contacts"]),
+             arguments=["/x500_arm/arm_contacts@ros_gz_interfaces/msg/Contacts[gz.msgs.Contacts",
+                        "/x500_arm/gear_contacts@ros_gz_interfaces/msg/Contacts[gz.msgs.Contacts"]),
         Node(package="aerial_manip_sim", executable="stand_publisher", parameters=[sim_time, {"gear_ext": gear_ext}],
              output="screen"),
         Node(package="aerial_manip_sim", executable="offboard_bridge", output="screen",
              parameters=[sim_time, {"spawn_enu": spawn_enu, "stand_wall_top": design["wall_height"],
                                     "sim_fake_gcs_heartbeat": True,  # SITL only (no QGC); never on the drone
                                     "sim_test_services": True,       # SITL only: ~/test_drop_setpoints
+                                    # SITL only: the ground monitor logs its trip without disarming (gear touch test)
+                                    "sim_monitor_log_only": a("monitor_log_only") == "true",
                                     "hover_height": float(a("hover_height")),
                                     # range level on a flat surface: the sensor sits gear_ext higher above the skids
                                     "monitor.ground_range": 0.20 + gear_ext,
@@ -264,6 +270,15 @@ def generate_launch_description():
         DeclareLaunchArgument("gear_ext", default_value="0",
                               description="longer landing gear variant [m] (make_x500_arm.py --gear-ext, P7-1 "
                                           "2026-10-28): skids that much lower; 0 = the x500 gear"),
+        DeclareLaunchArgument("world", default_value="",
+                              description="pick: the pick world (table, ball) also in mode script / idle; mode "
+                                          "pipeline always uses it"),
+        DeclareLaunchArgument("monitor_log_only", default_value="false",
+                              description="SIM ONLY test: offboard_bridge's ground monitor logs a trip, no disarm"),
+        DeclareLaunchArgument("airframe", default_value="",
+                              description="PX4_SYS_AUTOSTART instead of the nav default (e.g. 4025, PID autotuned)"),
+        DeclareLaunchArgument("px4_params", default_value="",
+                              description="extra PX4 parameters at boot, NAME=VALUE[,NAME=VALUE]"),
         DeclareLaunchArgument("ekf_ev_delay", default_value="",
                               description="nav:=ev: EKF2_EV_DELAY [s] when it must differ from mocap_delay (mismatch "
                                           "test, P7-1); empty = mocap_delay"),
