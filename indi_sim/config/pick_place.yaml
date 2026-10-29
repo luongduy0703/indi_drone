@@ -17,3 +17,18 @@ floor_markers_p73:
   x: [-0.5, 0.0, 0.5, 1.0, 1.5, 2.0]
   y: [-1.0, -0.5, 0.0, 0.5, 1.0]
   margin: 0.10
+# P7-3 visual servoing (SIM ONLY world variant: make_pick_world.py --table-markers -> indi_pick_place_servo.sdf,
+# sim.launch.py perception:=servo; decision 2026-10-29 round 3): ArUco markers on the table top around the ball area,
+# placed where the approved camera (base_link 0.15 / 0.10 / -0.02) sees them in the approach and the close (projected
+# on the p73d images: (-0.12, -0.06) is hidden by the arm at the close, (0.20, -0.02) by the landing gear tube).
+# Table frame, m; flat (yaw -90 in the arm project corner convention, as ids 0-3). Clear of the fingers (+-0.06 in x
+# around the ball at the pick (0, -0.19) and the home point (0, -0.12)).
+table_markers_servo:
+  dictionary: DICT_4X4_50
+  tile: 0.06                      # m with the white border
+  marker: 0.05                    # m, black square (as the arm project's ids 0-3)
+  markers:                        # [id, x, y]
+    - [4, -0.12, -0.30]
+    - [5, 0.00, -0.36]
+    - [6, 0.12, -0.30]
+    - [7, 0.12, -0.06]
