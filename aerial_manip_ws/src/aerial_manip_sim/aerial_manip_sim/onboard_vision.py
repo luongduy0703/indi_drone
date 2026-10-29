@@ -20,7 +20,10 @@ Every image (camera config perception_servo of indi_sim/config/x500_arm.yaml, Op
      gripper, measured against the table markers, so independent of the drone drift. arm_servo removes it.
 Every scan (LD06, angles use_deg only: the upper half hits the body plate):
   - hits -> table frame with the latest raw camera pose; table top hits (inside the table extents, |z| < gate, away
-    from the ball) -> median z = error of the camera height -> subtracted from the pose z (step 2) while fresh
+    from the ball) -> median z = error of the camera height dz of the camera pose used for the scan, so camera z - dz
+    = the base_link height measured by the LD06 alone (the camera z noise cancels, the tilt does not); round 4 step 3:
+    the pose z (step 2) is the median of these LD06 heights over the scans of the last lidar_timeout s (the camera z
+    without a fresh scan)
   - hits near the ball (horizontal < 5 cm from it, 1-8 cm above the table) -> circle of the known ball radius cut by
     the scan plane -> ball centre z (the record's z: median of the fits while the record is open)
 /vision/state (String JSON per image): markers, RMS, pose, LD06 dz, ball share, record, gripper marker, residual,
@@ -152,6 +155,7 @@ class OnboardVision(Node):
         self.ball_z = deque()                   # (t, z) LD06 ball fits while the record is open
         self.raw = None                         # (t, R_tc, t_tc) latest camera pose (no LD06 correction)
         self.dz = None                          # (t, dz, n) LD06 table height error of the camera pose
+        self.z_lidar = deque()                  # (t, base_link z by the LD06) of the scans within lidar_timeout
         self.ball_xy = None                     # latest ball estimate (table xy)
         self.model = None
         self.q = {}
@@ -205,6 +209,9 @@ class OnboardVision(Node):
         dz = table_offset(pt, self.ext_x, self.ext_y, self.gate, exclude=ball_xy)
         if dz is not None:
             self.dz = (t, *dz)
+            self.z_lidar.append((t, t_tb[2] - dz[0]))
+            while self.z_lidar and t - self.z_lidar[0][0] > self.lidar_timeout:
+                self.z_lidar.popleft()
             self.counts["lidar_z"] += 1
         if ball_xy is not None and self.rec.frozen is None:
             fit = ball_from_scan(pt - [0, 0, self.dz[1] if self.dz is not None and t - self.dz[0] < 0.2 else 0.0],
@@ -245,10 +252,13 @@ class OnboardVision(Node):
         self.raw = (t, R_tc, t_tc)
         R_tb = R_tc @ self.R_bc.T
         t_tb = t_tc - R_tb @ self.t_bc
-        if self.dz is not None and t - self.dz[0] < self.lidar_timeout:
-            t_tb = t_tb - [0, 0, self.dz[1]]
-            t_tc = t_tc - [0, 0, self.dz[1]]
-            st["dz"] = round(self.dz[1], 4)
+        zs = [z for tz, z in self.z_lidar if t - tz < self.lidar_timeout]
+        if zs:
+            dz = float(t_tb[2] - np.median(zs))  # camera height error against the LD06
+            t_tb = t_tb - [0, 0, dz]
+            t_tc = t_tc - [0, 0, dz]
+            st["dz"] = round(dz, 4)
+            st["dz_n"] = len(zs)
         st["pose"] = True
         st["base"] = [round(float(v), 4) for v in t_tb]
         # drone model origin in the world through the table placement (arm_servo's frame)
