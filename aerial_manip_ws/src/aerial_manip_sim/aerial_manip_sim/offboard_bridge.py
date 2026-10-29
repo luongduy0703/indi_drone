@@ -22,6 +22,8 @@ this in the earlier flight scripts. NEVER on the real drone: a fake GCS defeats 
 sim_test_services (default false, sim.launch.py sets true): ~/test_drop_setpoints stops the offboard stream for
 test_drop_time s (offboard loss failsafe test). If PX4 leaves offboard while flying (failsafe), the bridge logs it
 and keeps streaming; ~/hold switches PX4 back to offboard at the current position.
+sim_monitor_log_only (default false, sim.launch.py launch argument monitor_log_only): the ground monitor logs its
+trip (with the sim time) and does not disarm. SITL test of the gear touching the table only; NEVER on the real drone.
 
 Local origin: the PX4 local NED frame starts where the EKF puts it, which depends on the height reference. GNSS / baro
 (EKF2_HGT_REF 0, 1): the boot position, i.e. the drone on the stand. Range finder (EKF2_HGT_REF 2, the indoor
@@ -101,6 +103,7 @@ class OffboardBridge(Node):
         p("mavlink_url", "udpin:0.0.0.0:14540")
         p("sim_fake_gcs_heartbeat", False)  # SITL only, see the module doc
         p("sim_test_services", False)       # SITL only: ~/test_drop_setpoints
+        p("sim_monitor_log_only", False)    # SITL only: the ground monitor logs its trip, no forced disarm
         p("test_drop_time", 2.0)            # s
         p("stand_wall_top", 0.247)          # m above the pad top (gz/models/arm_stand/design.json wall_height)
         landing = (("tolerance_xy", 0.02), ("settle_time", 1.0), ("descent_speed", 0.3), ("commit_margin", 0.10),
@@ -126,6 +129,7 @@ class OffboardBridge(Node):
         self.spawn_enu = list(g("spawn_enu"))
         self.mavlink_url = g("mavlink_url")
         self.fake_gcs = g("sim_fake_gcs_heartbeat")
+        self.monitor_log_only, self._monitor_logged = g("sim_monitor_log_only"), False
         self.indi = None
         self.rate_mode_req = None           # asked through ~/set_indi (a failed PARAM_SET then refuses the takeoff)
         self.wall_top = g("stand_wall_top")
@@ -631,6 +635,12 @@ class OffboardBridge(Node):
         why = self.monitor.update(t, active, (self.landed or self.ground_contact) and not ev,
                                   None if ev else self.range, self.tilt, est_h)
         if why is None:
+            return
+        if self.monitor_log_only:  # SITL test only: report the (latched) trip once, keep flying
+            if not self._monitor_logged:
+                self.get_logger().error(f"ground monitor (log only, SIM): {why} at sim {t:.2f} s (mode {self.mode}): "
+                                        "no disarm")
+                self._monitor_logged = True
             return
         self.get_logger().error(f"ground monitor: {why} (mode {self.mode}"
                                 f"{' / ' + self.seq.state if self.seq else ''}): forced disarm")
