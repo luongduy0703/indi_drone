@@ -1,0 +1,450 @@
+[
+ {
+  "name": "p71t_touch_extended_indi_20261029_114540",
+  "landed_on_stand": true,
+  "touch": {
+   "t": 51.792,
+   "setpoint_down": 0.0898,
+   "est_z": -0.9652084708213806,
+   "gear": true,
+   "arm": false,
+   "first": [
+    "gear_skid_ext_my_collision|table"
+   ]
+  },
+  "hold_s": 3.0,
+  "gear_names": [
+   "gear_skid_ext_my_collision|table",
+   "gear_skid_ext_py_collision|table"
+  ],
+  "arm_names": [],
+  "touch_up": true,
+  "ground_contact_after_s": null,
+  "ground_contact_frac": 0.0,
+  "maybe_landed_after_s": null,
+  "maybe_landed_frac": 0.0,
+  "landed_after_s": null,
+  "landed_frac": 0.0,
+  "indi": true,
+  "landed_hold_after_s": null,
+  "landed_hold_frac": 0.0,
+  "acc_at_touch": [
+   -0.006,
+   0.096
+  ],
+  "acc_change_max": [
+   0.017,
+   0.018
+  ],
+  "acc_change_end": [
+   0.015,
+   0.01
+  ],
+  "acc_abs_change_max": 0.018,
+  "tilt_before_max_deg": 0.21,
+  "tilt_max_deg": 0.43,
+  "tilt_end_deg": 0.18,
+  "motor_spread_before_max": 0.146,
+  "motor_spread_max": 0.232,
+  "motor_sat_frac": 0.0,
+  "thrust_at_touch": 0.738,
+  "thrust_min": 0.72,
+  "truth_down_cm": 0.0,
+  "monitor": {
+   "after_s": -0.49,
+   "why": "ground contact for > 1.0 s in flight (range 0.370 m)"
+  },
+  "group": "p71t_touch_extended_indi"
+ },
+ {
+  "name": "p71t_touch_extended_indi_20261029_115253",
+  "landed_on_stand": true,
+  "touch": {
+   "t": 51.64,
+   "setpoint_down": 0.0831,
+   "est_z": -0.9561591744422913,
+   "gear": true,
+   "arm": false,
+   "first": [
+    "gear_skid_ext_py_collision|table"
+   ]
+  },
+  "hold_s": 3.0,
+  "gear_names": [
+   "gear_skid_ext_my_collision|table",
+   "gear_skid_ext_py_collision|table"
+  ],
+  "arm_names": [],
+  "touch_up": true,
+  "ground_contact_after_s": null,
+  "ground_contact_frac": 0.0,
+  "maybe_landed_after_s": null,
+  "maybe_landed_frac": 0.0,
+  "landed_after_s": null,
+  "landed_frac": 0.0,
+  "indi": true,
+  "landed_hold_after_s": null,
+  "landed_hold_frac": 0.0,
+  "acc_at_touch": [
+   -0.007,
+   0.095
+  ],
+  "acc_change_max": [
+   0.021,
+   -0.013
+  ],
+  "acc_change_end": [
+   0.004,
+   -0.01
+  ],
+  "acc_abs_change_max": 0.021,
+  "tilt_before_max_deg": 0.24,
+  "tilt_max_deg": 0.16,
+  "tilt_end_deg": 0.15,
+  "motor_spread_before_max": 0.146,
+  "motor_spread_max": 0.241,
+  "motor_sat_frac": 0.0,
+  "thrust_at_touch": 0.738,
+  "thrust_min": 0.721,
+  "truth_down_cm": 0.0,
+  "monitor": {
+   "after_s": -0.69,
+   "why": "ground contact for > 1.0 s in flight (range 0.369 m)"
+  },
+  "group": "p71t_touch_extended_indi"
+ },
+ {
+  "name": "p71t_touch_extended_pid_20261029_114729",
+  "landed_on_stand": true,
+  "touch": {
+   "t": 50.356,
+   "setpoint_down": 0.0788,
+   "est_z": -0.9578923583030701,
+   "gear": true,
+   "arm": false,
+   "first": [
+    "gear_skid_ext_my_collision|table"
+   ]
+  },
+  "hold_s": 3.0,
+  "gear_names": [
+   "gear_skid_ext_my_collision|table",
+   "gear_skid_ext_py_collision|table"
+  ],
+  "arm_names": [],
+  "touch_up": true,
+  "ground_contact_after_s": null,
+  "ground_contact_frac": 0.0,
+  "maybe_landed_after_s": null,
+  "maybe_landed_frac": 0.0,
+  "landed_after_s": null,
+  "landed_frac": 0.0,
+  "indi": false,
+  "acc_at_touch": [
+   -0.006,
+   0.095
+  ],
+  "acc_change_max": [
+   0.003,
+   -0.008
+  ],
+  "acc_change_end": [
+   0.003,
+   -0.008
+  ],
+  "acc_abs_change_max": 0.008,
+  "tilt_before_max_deg": 0.22,
+  "tilt_max_deg": 0.1,
+  "tilt_end_deg": 0.05,
+  "motor_spread_before_max": 0.145,
+  "motor_spread_max": 0.15,
+  "motor_sat_frac": 0.0,
+  "thrust_at_touch": 0.734,
+  "thrust_min": 0.717,
+  "truth_down_cm": 0.0,
+  "monitor": {
+   "after_s": -0.41,
+   "why": "ground contact for > 1.0 s in flight (range 0.362 m)"
+  },
+  "group": "p71t_touch_extended_pid"
+ },
+ {
+  "name": "p71t_touch_extended_pid_20261029_115439",
+  "landed_on_stand": false,
+  "touch": {
+   "t": 52.768,
+   "setpoint_down": 0.0937,
+   "est_z": -0.9579254388809204,
+   "gear": true,
+   "arm": false,
+   "first": [
+    "gear_skid_ext_my_collision|table"
+   ]
+  },
+  "hold_s": 3.0,
+  "gear_names": [
+   "gear_skid_ext_my_collision|table",
+   "gear_skid_ext_py_collision|table"
+  ],
+  "arm_names": [],
+  "touch_up": true,
+  "ground_contact_after_s": null,
+  "ground_contact_frac": 0.0,
+  "maybe_landed_after_s": null,
+  "maybe_landed_frac": 0.0,
+  "landed_after_s": null,
+  "landed_frac": 0.0,
+  "indi": false,
+  "acc_at_touch": [
+   -0.006,
+   0.095
+  ],
+  "acc_change_max": [
+   0.004,
+   -0.007
+  ],
+  "acc_change_end": [
+   0.004,
+   -0.007
+  ],
+  "acc_abs_change_max": 0.007,
+  "tilt_before_max_deg": 0.39,
+  "tilt_max_deg": 0.23,
+  "tilt_end_deg": 0.0,
+  "motor_spread_before_max": 0.146,
+  "motor_spread_max": 0.144,
+  "motor_sat_frac": 0.0,
+  "thrust_at_touch": 0.737,
+  "thrust_min": 0.718,
+  "truth_down_cm": 0.1,
+  "monitor": {
+   "after_s": -0.67,
+   "why": "ground contact for > 1.0 s in flight (range 0.370 m)"
+  },
+  "group": "p71t_touch_extended_pid"
+ },
+ {
+  "name": "p71t_touch_home_indi_20261029_114220",
+  "landed_on_stand": false,
+  "touch": {
+   "t": 44.804,
+   "setpoint_down": 0.0814,
+   "est_z": -0.960899829864502,
+   "gear": true,
+   "arm": false,
+   "first": [
+    "gear_skid_ext_my_collision|table"
+   ]
+  },
+  "hold_s": 2.69,
+  "gear_names": [
+   "gear_skid_ext_my_collision|table",
+   "gear_skid_ext_py_collision|table"
+  ],
+  "arm_names": [],
+  "touch_up": true,
+  "ground_contact_after_s": null,
+  "ground_contact_frac": 0.0,
+  "maybe_landed_after_s": null,
+  "maybe_landed_frac": 0.0,
+  "landed_after_s": null,
+  "landed_frac": 0.0,
+  "indi": true,
+  "landed_hold_after_s": null,
+  "landed_hold_frac": 0.0,
+  "acc_at_touch": [
+   -0.002,
+   -0.002
+  ],
+  "acc_change_max": [
+   0.023,
+   0.018
+  ],
+  "acc_change_end": [
+   -0.009,
+   0.002
+  ],
+  "acc_abs_change_max": 0.023,
+  "tilt_before_max_deg": 0.22,
+  "tilt_max_deg": 0.26,
+  "tilt_end_deg": 0.04,
+  "motor_spread_before_max": 0.014,
+  "motor_spread_max": 0.126,
+  "motor_sat_frac": 0.0,
+  "thrust_at_touch": 0.735,
+  "thrust_min": 0.723,
+  "truth_down_cm": 0.0,
+  "monitor": {
+   "after_s": -0.45,
+   "why": "ground contact for > 1.0 s in flight (range 0.364 m)"
+  },
+  "group": "p71t_touch_home_indi"
+ },
+ {
+  "name": "p71t_touch_home_indi_20261029_114929",
+  "landed_on_stand": false,
+  "touch": {
+   "t": 46.868,
+   "setpoint_down": 0.0857,
+   "est_z": -0.9627786874771118,
+   "gear": true,
+   "arm": false,
+   "first": [
+    "gear_skid_ext_py_collision|table"
+   ]
+  },
+  "hold_s": 2.74,
+  "gear_names": [
+   "gear_skid_ext_my_collision|table",
+   "gear_skid_ext_py_collision|table"
+  ],
+  "arm_names": [],
+  "touch_up": true,
+  "ground_contact_after_s": null,
+  "ground_contact_frac": 0.0,
+  "maybe_landed_after_s": null,
+  "maybe_landed_frac": 0.0,
+  "landed_after_s": null,
+  "landed_frac": 0.0,
+  "indi": true,
+  "landed_hold_after_s": null,
+  "landed_hold_frac": 0.0,
+  "acc_at_touch": [
+   -0.006,
+   -0.001
+  ],
+  "acc_change_max": [
+   0.02,
+   0.012
+  ],
+  "acc_change_end": [
+   -0.015,
+   -0.002
+  ],
+  "acc_abs_change_max": 0.02,
+  "tilt_before_max_deg": 0.17,
+  "tilt_max_deg": 0.33,
+  "tilt_end_deg": 0.02,
+  "motor_spread_before_max": 0.013,
+  "motor_spread_max": 0.11,
+  "motor_sat_frac": 0.0,
+  "thrust_at_touch": 0.735,
+  "thrust_min": 0.724,
+  "truth_down_cm": 0.0,
+  "monitor": {
+   "after_s": -0.32,
+   "why": "ground contact for > 1.0 s in flight (range 0.362 m)"
+  },
+  "group": "p71t_touch_home_indi"
+ },
+ {
+  "name": "p71t_touch_home_pid_20261029_114400",
+  "landed_on_stand": false,
+  "touch": {
+   "t": 46.160000000000004,
+   "setpoint_down": 0.0883,
+   "est_z": -0.9638723134994507,
+   "gear": true,
+   "arm": false,
+   "first": [
+    "gear_skid_ext_py_collision|table"
+   ]
+  },
+  "hold_s": 2.95,
+  "gear_names": [
+   "gear_skid_ext_my_collision|table",
+   "gear_skid_ext_py_collision|table"
+  ],
+  "arm_names": [],
+  "touch_up": true,
+  "ground_contact_after_s": null,
+  "ground_contact_frac": 0.0,
+  "maybe_landed_after_s": null,
+  "maybe_landed_frac": 0.0,
+  "landed_after_s": null,
+  "landed_frac": 0.0,
+  "indi": false,
+  "acc_at_touch": [
+   -0.006,
+   -0.001
+  ],
+  "acc_change_max": [
+   0.002,
+   0.002
+  ],
+  "acc_change_end": [
+   0.001,
+   0.001
+  ],
+  "acc_abs_change_max": 0.002,
+  "tilt_before_max_deg": 0.29,
+  "tilt_max_deg": 0.08,
+  "tilt_end_deg": 0.03,
+  "motor_spread_before_max": 0.012,
+  "motor_spread_max": 0.021,
+  "motor_sat_frac": 0.0,
+  "thrust_at_touch": 0.736,
+  "thrust_min": 0.716,
+  "truth_down_cm": 0.0,
+  "monitor": {
+   "after_s": -0.76,
+   "why": "ground contact for > 1.0 s in flight (range 0.362 m)"
+  },
+  "group": "p71t_touch_home_pid"
+ },
+ {
+  "name": "p71t_touch_home_pid_20261029_115110",
+  "landed_on_stand": true,
+  "touch": {
+   "t": 47.160000000000004,
+   "setpoint_down": 0.1013,
+   "est_z": -0.9398449659347534,
+   "gear": true,
+   "arm": false,
+   "first": [
+    "gear_skid_ext_py_collision|table"
+   ]
+  },
+  "hold_s": 2.96,
+  "gear_names": [
+   "gear_skid_ext_my_collision|table",
+   "gear_skid_ext_py_collision|table"
+  ],
+  "arm_names": [],
+  "touch_up": true,
+  "ground_contact_after_s": null,
+  "ground_contact_frac": 0.0,
+  "maybe_landed_after_s": null,
+  "maybe_landed_frac": 0.0,
+  "landed_after_s": null,
+  "landed_frac": 0.0,
+  "indi": false,
+  "acc_at_touch": [
+   -0.006,
+   -0.001
+  ],
+  "acc_change_max": [
+   -0.008,
+   0.001
+  ],
+  "acc_change_end": [
+   -0.008,
+   0.001
+  ],
+  "acc_abs_change_max": 0.008,
+  "tilt_before_max_deg": 0.33,
+  "tilt_max_deg": 0.13,
+  "tilt_end_deg": 0.0,
+  "motor_spread_before_max": 0.015,
+  "motor_spread_max": 0.077,
+  "motor_sat_frac": 0.0,
+  "thrust_at_touch": 0.738,
+  "thrust_min": 0.717,
+  "truth_down_cm": 0.0,
+  "monitor": {
+   "after_s": -0.76,
+   "why": "ground contact for > 1.0 s in flight (range 0.361 m)"
+  },
+  "group": "p71t_touch_home_pid"
+ }
+]
