@@ -8,6 +8,9 @@
 cameras of the mount sweep (one camera sensor per mount / orientation, image topics /p73/<name>/image), an LD06-like
 2D lidar (gpu_lidar, scan plane body x-z, /p73/<lidar>/scan) and an ArUco marker on the top face of the gripper
 plate (texture in the model). Camera links weigh 1 g each (one real camera), the lidar its datasheet mass.
+--perception servo (P7-3 round 3, config perception_servo, --out gz/models_servo/x500_arm): the approved camera
+mount only (1280x720, datasheet FOV 102 x 67 deg through the gz lens projection fx / fy), the LD06-like lidar with
+noise in the sim, gripper markers A / B (the visual servoing runs).
 
 --gear-ext (m, default config landing_gear.extension = 0; P7-1 decision 2026-10-28): longer landing gear variant. The
 arm at home hangs below the x500 skids, so a landing off the stand rests on the arm. The variant adds, on each side, a
@@ -313,7 +316,9 @@ def main():
     ap.add_argument("--config", default=str(INDI_SIM / "config" / "x500_arm.yaml"))
     ap.add_argument("--out", default=str(OUT_DIR))
     ap.add_argument("--gear-ext", type=float, help="landing gear extension [m] (default: config landing_gear)")
-    ap.add_argument("--perception", action="store_true", help="P7-3 cameras, lidar, gripper marker (SIM ONLY)")
+    ap.add_argument("--perception", nargs="?", const="p73", choices=("p73", "servo"),
+                    help="P7-3 cameras, lidar, gripper marker (SIM ONLY): p73 study (default, config perception_p73) "
+                         "or servo (the approved mount, config perception_servo)")
     args = ap.parse_args()
     cfg = yaml.safe_load(open(args.config))
     lg = dict(cfg.get("landing_gear") or {})
@@ -443,7 +448,7 @@ def main():
         for e in flow_rangefinder_links(cfg["flow_rangefinder"]):
             model.append(e)
     if args.perception:
-        for e in perception_elements(cfg["perception_p73"], fk, model, out):
+        for e in perception_elements(cfg[f"perception_{args.perception}"], fk, model, out):
             model.append(e)
     gear = gear_extension_boxes(lg) if ext > 0 else []
     if gear:
@@ -529,13 +534,22 @@ def sensor_link(name, xyz, R, mass, sensor):
     return [link, j]
 
 
+def camera_focal(c):
+    """(fx, fy) px of a camera config with hfov_deg / vfov_deg (servo variant)"""
+    return (c["width"] / 2 / np.tan(np.radians(c["hfov_deg"]) / 2),
+            c["height"] / 2 / np.tan(np.radians(c["vfov_deg"]) / 2))
+
+
 def perception_elements(pcfg, fk, model, out):
     """P7-3 (module doc): camera and lidar links (base_link FLU), gripper marker visual on the SDF link that holds the
     marker's URDF link after the fixed joint lumping"""
     els = []
     c = pcfg["camera"]
-    hfov = 2 * np.arctan(c["full_width"] / 2 / c["focal_px_full"])
-    for m in c["mounts"]:
+    if "hfov_deg" in c:  # servo variant: datasheet FOV, fx / fy from the horizontal / vertical FOV (lens projection)
+        hfov = np.radians(c["hfov_deg"])
+    else:
+        hfov = 2 * np.arctan(c["full_width"] / 2 / c["focal_px_full"])
+    for m in c.get("mounts", [c]):
         # gz camera: optical axis = sensor x, image width (left) = sensor y, image up = sensor z
         xs = np.array([0.0, 0.0, -1.0])
         ys = np.array([1.0, 0.0, 0.0]) if m["wide"] == "x" else np.array([0.0, 1.0, 0.0])
@@ -546,6 +560,15 @@ def perception_elements(pcfg, fk, model, out):
         ET.SubElement(sen, "topic").text = f"/p73/{m['name']}/image"
         cam = ET.SubElement(sen, "camera")
         ET.SubElement(cam, "horizontal_fov").text = f"{hfov:.6f}"
+        if "vfov_deg" in c:
+            fx, fy = camera_focal(c)
+            lens = ET.SubElement(cam, "lens")
+            for tag, keys in (("intrinsics", ("fx", "fy", "cx", "cy", "s")),
+                              ("projection", ("p_fx", "p_fy", "p_cx", "p_cy", "tx", "ty"))):
+                e = ET.SubElement(lens, tag)
+                vals = [fx, fy, c["width"] / 2, c["height"] / 2, 0.0, 0.0]
+                for k, v in zip(keys, vals):
+                    ET.SubElement(e, k).text = f"{v:.4f}"
         im = ET.SubElement(cam, "image")
         ET.SubElement(im, "width").text = str(c["width"])
         ET.SubElement(im, "height").text = str(c["height"])

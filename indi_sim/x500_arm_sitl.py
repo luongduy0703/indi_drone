@@ -24,6 +24,8 @@ MODEL_DIR = sitl.GZ_DIR / "models" / "x500_arm"  # generated (gz/x500_arm/make_x
 MODEL_DIR_LG = sitl.GZ_DIR / "models_lg" / "x500_arm"
 # P7-3 perception study variant (make_x500_arm.py --perception: cameras, LD06-like lidar, gripper marker), SIM ONLY
 MODEL_DIR_P73 = sitl.GZ_DIR / "models_p73" / "x500_arm"
+# P7-3 visual servoing variant (make_x500_arm.py --perception servo: the approved camera mount, lidar, markers A / B)
+MODEL_DIR_SERVO = sitl.GZ_DIR / "models_servo" / "x500_arm"
 GENERATOR = sitl.GZ_DIR / "x500_arm" / "make_x500_arm.py"
 TEST_STAND = sitl.GZ_DIR / "x500_arm" / "test_stand.sdf"  # Part A only: two narrow rails, 0.17 m
 STAND_GENERATOR = sitl.GZ_DIR / "x500_arm" / "make_stand.py"
@@ -57,18 +59,22 @@ def stop():
     sitl.stop_sitl()
 
 
-def model_dir(gear_ext=0.0, perception=False):
-    return MODEL_DIR_P73 if perception else MODEL_DIR_LG if gear_ext > 0 else MODEL_DIR
+def model_dir(gear_ext=0.0, perception=""):
+    """perception: "" (none), "p73" or True (the study), "servo" (the visual servoing variant)"""
+    if perception:
+        return MODEL_DIR_SERVO if perception == "servo" else MODEL_DIR_P73
+    return MODEL_DIR_LG if gear_ext > 0 else MODEL_DIR
 
 
-def generate_if_needed(gear_ext=0.0, perception=False):
-    """the model (gear_ext > 0: the longer landing gear variant in MODEL_DIR_LG, perception: the P7-3 variant in
-    MODEL_DIR_P73, both regenerated every time)"""
+def generate_if_needed(gear_ext=0.0, perception=""):
+    """the model (gear_ext > 0: the longer landing gear variant in MODEL_DIR_LG, perception: the P7-3 variants in
+    MODEL_DIR_P73 / MODEL_DIR_SERVO, all regenerated every time)"""
     if perception:
         if gear_ext > 0:
             raise ValueError("perception variant with the standard gear only")
-        subprocess.run([sys.executable, str(GENERATOR), "--perception", "--out", str(MODEL_DIR_P73)], check=True,
-                       stdout=subprocess.DEVNULL)
+        kind = "servo" if perception == "servo" else "p73"
+        subprocess.run([sys.executable, str(GENERATOR), "--perception", kind, "--out",
+                        str(model_dir(0.0, kind))], check=True, stdout=subprocess.DEVNULL)
         return
     if gear_ext > 0:
         subprocess.run([sys.executable, str(GENERATOR), "--gear-ext", str(gear_ext), "--out", str(MODEL_DIR_LG)],

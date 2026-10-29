@@ -119,3 +119,37 @@ perception_p73:
   gripper_marker_tile: 0.020    # m incl. the white border
   gripper_marker_size: 0.016    # m, black square
   gripper_marker_link: Plate_1
+# P7-3 visual servoing variant (SIM ONLY, make_x500_arm.py --perception servo -> gz/models_servo/x500_arm, launch
+# perception:=servo; decision 2026-10-29 round 3): the approved mount only, Camera Module 3 Wide datasheet (06/2024)
+# FOV 102 x 67 deg at the 1280x720 processing mode. A pinhole with square pixels cannot have both (the 102 deg come
+# from the lens distortion at the image edges): fx from the horizontal FOV, fy from the vertical one (gz lens
+# projection), K = [fx 0 cx; 0 fy cy] for the PnP. Real modes: list them on the Pi 5 (rpicam) and replace.
+perception_servo:
+  camera:
+    name: cam_servo
+    xyz: [0.15, 0.10, -0.020]   # base_link FLU, looking down, image width along body x (approved 2026-10-29)
+    wide: x
+    width: 1280
+    height: 720
+    hfov_deg: 102.0
+    vfov_deg: 67.0
+    rate: 30.0                  # Hz rendered and processed
+    near: 0.02
+    far: 10.0
+  lidar:
+    name: ld06
+    xyz: [0.10, 0.0, -0.040]
+    samples: 450
+    rate: 10.0
+    min_range: 0.02
+    max_range: 12.0
+    noise_std: 0.015
+    sim_noise_std: 0.015        # m, in the sim this time (the servo loop reads the scans)
+    mass: 0.042
+    use_deg: [-170.0, -10.0]    # scan angles kept (sensor frame, -90 = straight down): the upper half hits the body
+  gripper_markers:              # A main, B backup (decision 2026-10-29 round 3)
+    - {id: 40, name: A_top, xyz: [0.0225, 0.0, 0.0025]}
+    - {id: 41, name: B_flag_px, xyz: [0.045, 0.0, 0.0050]}
+  gripper_marker_tile: 0.020
+  gripper_marker_size: 0.016
+  gripper_marker_link: Plate_1
