@@ -124,6 +124,7 @@ class PoseFusion:
     def __init__(self, tau, horizon=2.0):
         self.tau, self.horizon = tau, horizon
         self.odo = deque()                      # (t, R, p) odometry at its sample time
+        self.pending = deque()                  # vision poses newer than the latest odometry (it lags odom_delay)
         self.dp, self.dR, self.t_meas = None, None, None
         self.meas = None                        # last raw offset (dp, rotation angle deg) for the state
 
@@ -131,6 +132,8 @@ class PoseFusion:
         self.odo.append((t, R, p))
         while self.odo and t - self.odo[0][0] > self.horizon:
             self.odo.popleft()
+        while self.pending and self.pending[0][0] <= t:
+            self.add_vision(*self.pending.popleft())
 
     def odometry_at(self, t):
         """(R, p) interpolated at t (nearest R), None outside the buffer"""
@@ -142,8 +145,17 @@ class PoseFusion:
         return (R0 if a < 0.5 else R1), p0 + a * (p1 - p0)
 
     def add_vision(self, t, R, p):
+        """take a vision pose (stamp t = image capture): True if used now, False if dropped or queued until the
+        odometry reaches t"""
+        if self.t_meas is not None and t <= self.t_meas:
+            return False
+        if self.odo and t > self.odo[-1][0]:
+            self.pending.append((t, R, p))
+            while self.pending and t - self.pending[0][0] > self.horizon:
+                self.pending.popleft()
+            return False
         o = self.odometry_at(t)
-        if o is None or (self.t_meas is not None and t <= self.t_meas):
+        if o is None:
             return False
         dp, dR = p - o[1], R @ o[0].T
         self.meas = (dp, math.degrees(np.linalg.norm(rot_log(dR))))
@@ -270,7 +282,6 @@ class ArmServo(Node):
         self.residual = None                    # low-passed gripper marker residual (xy, table)
         self.fusion = PoseFusion(g("fusion_tau")) if self.vision else None
         self.odom_delay = g("odom_delay")
-        self.t_vision = -math.inf               # last vision pose taken by the fusion (its stamp)
 
         sub = self.create_subscription
         inputs = MutuallyExclusiveCallbackGroup()
@@ -326,8 +337,7 @@ class ArmServo(Node):
         o, q = m.pose.position, m.pose.orientation
         t = m.header.stamp.sec + m.header.stamp.nanosec * 1e-9
         with self.lock:
-            if self.fusion.add_vision(t, quat_matrix(q.w, q.x, q.y, q.z), np.array([o.x, o.y, o.z])):
-                self.t_vision = t
+            self.fusion.add_vision(t, quat_matrix(q.w, q.x, q.y, q.z), np.array([o.x, o.y, o.z]))
 
     def on_odometry(self, m):
         if m.pose_frame != VehicleOdometry.POSE_FRAME_NED or not all(math.isfinite(v) for v in (*m.position, *m.q)):
@@ -418,8 +428,9 @@ class ArmServo(Node):
                 info["pose"] = "ev"
             else:
                 drone = fused
-                info["pose"] = "fused" if self.now() - self.t_vision <= self.vision_timeout else "odom_hold"
-                info["vision_age"] = round(self.now() - self.t_vision, 4)
+                age = self.now() - self.fusion.t_meas  # the last vision pose taken (its capture)
+                info["pose"] = "fused" if age <= self.vision_timeout else "odom_hold"
+                info["vision_age"] = round(age, 4)
                 info["offset_raw"] = [round(float(v), 4) for v in meas[0]]
         if self.model is None or drone is None:
             info["why"] = "no model / truth"

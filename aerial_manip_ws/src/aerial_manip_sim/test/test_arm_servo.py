@@ -122,4 +122,13 @@ def test_pose_fusion_vision_plus_odometry_change():
     assert np.allclose(p, [0.101 + a * 0.01, 0, 1.0], atol=1e-9)
     assert abs(np.arctan2(R[1, 0], R[0, 0]) - a * 0.1) < 1e-9
     assert not f.add_vision(0.55, np.eye(3), np.zeros(3))  # older than the last one
-    assert not f.add_vision(5.0, np.eye(3), np.zeros(3))   # outside the odometry buffer
+    assert not f.add_vision(-5.0, np.eye(3), np.zeros(3))  # older than the odometry buffer: dropped
+    # an image newer than the latest odometry (the odometry lags): queued until the odometry reaches its stamp
+    g = PoseFusion(tau=0.5)
+    for k in range(51):
+        g.add_odometry(0.01 * k, np.eye(3), np.array([0.1 * 0.01 * k, 0, 1.0]) + bias)
+    assert not g.add_vision(0.53, np.eye(3), np.array([0.053, 0, 1.0])) and g.pose() is None
+    for k in range(51, 56):
+        g.add_odometry(0.01 * k, np.eye(3), np.array([0.1 * 0.01 * k, 0, 1.0]) + bias)
+    R, p, t = g.pose()
+    assert abs(g.t_meas - 0.53) < 1e-12 and np.allclose(p, [0.055, 0, 1.0], atol=1e-9)
