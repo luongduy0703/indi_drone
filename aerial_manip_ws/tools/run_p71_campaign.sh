@@ -116,6 +116,14 @@ mocap_rate:=15 arm_actuator:=servo bag:=true|cycle --indi --hover 20")
 comp:=groundtruth|pick --indi --ball 0 -0.19")
     done
 fi
+# P7-1 decision 2026-10-29 item 2: EV loss 1 s while hovering with the arm already home (a 1 s pre-drop homes it)
+if [ "$WHAT" = predrop ]; then
+    SEEDED=1
+    for i in $(seq 1 "${N_DROP:-1}"); do
+        RUNS+=("${PREFIX}_drop1s_hover_armhome|$PICK mocap_noise:=0.01 comp:=groundtruth|hover_table --indi --hover 30 \
+--ev-predrop 1 --ev-drop 1 --ev-drop-at hover")
+    done
+fi
 if [ "$WHAT" = smoke2 ]; then
     SEEDED=1
     RUNS+=("${PREFIX}_smoke_drop3s_hover|$PICK mocap_noise:=0.01 comp:=groundtruth|hover_table --indi --hover 30 \
