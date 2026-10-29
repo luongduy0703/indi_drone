@@ -593,7 +593,6 @@ def main():
             m.fly_to(n, e, d, settle=2.0)
         elif args.what == "autotune":
             summary["gains_before"] = px4_gains()
-            m.takeoff()
             m.spin_for(5.0)
             cmd = VehicleCommand(command=VehicleCommand.VEHICLE_CMD_DO_AUTOTUNE_ENABLE, param1=1.0, param2=0.0,
                                  target_system=1, target_component=1, source_system=1, source_component=1,
@@ -624,7 +623,6 @@ def main():
             topics = subprocess.run(["gz", "topic", "-l"], capture_output=True, text=True, timeout=20).stdout
             world = re.search(r"/world/([^/]+)/clock", topics).group(1)
             gz = GzDisturbance(world)
-            m.takeoff()
             m.spin_for(8.0)
             for label, spec, gap in DISTURB:
                 gz.apply(label, **spec)
