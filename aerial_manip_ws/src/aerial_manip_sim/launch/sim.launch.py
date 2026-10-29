@@ -86,16 +86,19 @@ def setup(context):
     pipeline = a("mode") == "pipeline"
     xs.stop()  # no other SITL / Gazebo / ROS side of indi_sim (same ROS domain)
     gear_ext = float(a("gear_ext"))
-    xs.generate_if_needed(gear_ext)
+    p73 = a("perception") == "p73"  # P7-3 perception study (SIM ONLY): sensor model variant + floor markers world
+    if p73 and not (pipeline or a("world") == "pick"):
+        raise RuntimeError("perception:=p73 needs the pick world (world:=pick)")
+    xs.generate_if_needed(gear_ext, p73)
     world, world_name, spawn_pose, pad = xs.stand_setup("a1", gear_ext)
     # drone boxes for the arm clearance checks: the gear variant writes its own (x500 + posts and lower skids)
     obstacles = str(xs.model_dir(gear_ext) / "x500_obstacles.yaml" if gear_ext > 0 else
                     _share() / "config" / "x500_obstacles.yaml")
     table_pose = [0.0, 0.0, 0.0, 0.0]
     if pipeline or a("world") == "pick":
-        subprocess.run([sys.executable, str(SIM / "gz" / "x500_arm" / "make_pick_world.py")], check=True,
-                       stdout=subprocess.DEVNULL)
-        world = SIM / "gz" / "worlds" / "indi_pick_place.sdf"
+        subprocess.run([sys.executable, str(SIM / "gz" / "x500_arm" / "make_pick_world.py")]
+                       + (["--floor-markers"] if p73 else []), check=True, stdout=subprocess.DEVNULL)
+        world = SIM / "gz" / "worlds" / ("indi_pick_place_p73.sdf" if p73 else "indi_pick_place.sdf")
         info = json.loads(world.with_suffix(".json").read_text())
         world_name, table_pose = info["world"], info["table_pose"]
     e = xs.env()
@@ -109,7 +112,7 @@ def setup(context):
     # 4022: indoor, optical flow + distance sensor, no GNSS (as the real drone); 4023: GNSS (rounds 1-3)
     autostart = a("airframe") or {"flow": "4022", "gps": "4023", "ev": "4024"}[a("nav")]
     px4_env = {**e, "PX4_SYS_AUTOSTART": autostart, "PX4_SIM_MODEL": "gz_x500_arm", "PX4_GZ_WORLD": world_name,
-               "PX4_GZ_MODELS": str(xs.model_dir(gear_ext).parent), "PX4_GZ_MODEL_POSE": spawn_pose, "HEADLESS": "1",
+               "PX4_GZ_MODELS": str(xs.model_dir(gear_ext, p73).parent), "PX4_GZ_MODEL_POSE": spawn_pose, "HEADLESS": "1",
                "PX4_PARAM_MC_RATE_MODE": a("rate_mode")}
     for kv in filter(None, a("px4_params").split(",")):  # extra PX4 parameters at boot (NAME=VALUE)
         k, v = kv.split("=", 1)
@@ -217,8 +220,19 @@ def setup(context):
                                            "drone_obstacles": obstacles}]))
         actions += [wait_spawn, RegisterEventHandler(OnProcessExit(target_action=wait_spawn,
                                                                    on_exit=pipeline_nodes))]
+    stamp = time.strftime('%Y%m%d_%H%M%S')
+    if p73:  # SIM ONLY perception study: images / scans to ROS, the probe keeps detections and scans (P7-3)
+        import yaml
+        pc = yaml.safe_load(open(SIM / "config" / "x500_arm.yaml"))["perception_p73"]
+        topics = [f"/p73/{m['name']}/image@sensor_msgs/msg/Image[gz.msgs.Image" for m in pc["camera"]["mounts"]]
+        topics.append(f"/p73/{pc['lidar']['name']}/scan@sensor_msgs/msg/LaserScan[gz.msgs.LaserScan")
+        actions += [
+            Node(package="ros_gz_bridge", executable="parameter_bridge", name="p73_bridge", output="log",
+                 arguments=topics, parameters=[sim_time]),
+            ExecuteProcess(cmd=[sys.executable, str(SIM / "p73_probe.py"), "--out",
+                                str(SIM / "logs" / f"{a('tag')}_{stamp}.p73")], output="log", sigterm_timeout="10")]
     if a("bag") == "true":
-        out = SIM / "logs" / "bags" / f"{a('tag')}_{time.strftime('%Y%m%d_%H%M%S')}"
+        out = SIM / "logs" / "bags" / f"{a('tag')}_{stamp}"
         out.parent.mkdir(parents=True, exist_ok=True)
         actions.append(ExecuteProcess(cmd=["ros2", "bag", "record", "--use-sim-time", "-o", str(out), *bag_topics()],
                                       output="log"))
@@ -270,6 +284,9 @@ def generate_launch_description():
         DeclareLaunchArgument("gear_ext", default_value="0",
                               description="longer landing gear variant [m] (make_x500_arm.py --gear-ext, P7-1 "
                                           "2026-10-28): skids that much lower; 0 = the x500 gear"),
+        DeclareLaunchArgument("perception", default_value="",
+                              description="p73: SIM ONLY P7-3 perception study (make_x500_arm.py --perception "
+                                          "cameras / LD06-like lidar / gripper marker, floor ArUco world); world:=pick"),
         DeclareLaunchArgument("world", default_value="",
                               description="pick: the pick world (table, ball) also in mode script / idle; mode "
                                           "pipeline always uses it"),
