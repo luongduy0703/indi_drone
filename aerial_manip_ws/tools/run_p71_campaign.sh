@@ -124,6 +124,54 @@ if [ "$WHAT" = predrop ]; then
 --ev-predrop 1 --ev-drop 1 --ev-drop-at hover")
     done
 fi
+# P7-1 decision 2026-10-29 item 1 (SIM ONLY test): longer gear (gear_ext 0.155), at the work position the height
+# setpoint goes down 2 cm/s until the gear touches the table, held 3 s; arm home / extended, INDI / PID, n=2
+# (N_TOUCH); the ground monitor only logs (monitor_log_only). TOUCH="indi:home" for a subset (smoke test)
+TOUCHL="mode:=script world:=pick nav:=ev mocap_noise:=0.01 arm_actuator:=servo gear_ext:=0.155 monitor_log_only:=true"
+if [ "$WHAT" = touch ]; then
+    SEEDED=1
+    for i in $(seq 1 "${N_TOUCH:-2}"); do
+        for c in ${TOUCH:-indi:home pid:home indi:extended pid:extended}; do
+            IFS=: read -r ctl arm <<< "$c"
+            rm_=$([ "$ctl" = indi ] && echo 1 || echo 0)
+            RUNS+=("${PREFIX}_touch_${arm}_${ctl}|$TOUCHL rate_mode:=$rm_|gear_touch --$ctl --arm $arm")
+        done
+    done
+fi
+# P7-1 decision 2026-10-29 item 3, fair PID baseline:
+#   autotune  PX4 mc_autotune_attitude_control on x500_arm (airframe 4024, PID, arm home, hover over the stand),
+#             gains applied at the disarm (MC_AT_APPLY 1) and read back -> airframe 4025_gz_x500_arm_ev_pidtuned
+#   pidcmp    PID default (4024) / PID autotuned (4025) / INDI (4024): hover, reach_slow, manipulator torque (step
+#             0.74 N m + sine 0.5 Hz, roll and pitch), pick window (comp:=groundtruth, EV 1 cm), n=5 (N), seed per
+#             run; PIDCMP="hover reach disturb pick" / CTRLS="pid_def pid_at indi" for a subset
+if [ "$WHAT" = autotune ]; then
+    SEEDED=1
+    RUNS+=("${PREFIX}_autotune|mode:=idle rate_mode:=0 nav:=ev mocap_noise:=0.01 arm_actuator:=servo \
+px4_params:=MC_AT_EN=1|autotune --pid")
+fi
+if [ "$WHAT" = pidcmp ]; then
+    SEEDED=1
+    IDLE="rate_mode:=RM nav:=ev mocap_noise:=0.01 arm_actuator:=servo"
+    for i in $(seq 1 "$N"); do
+        for sc in ${PIDCMP:-hover reach disturb pick}; do
+            for ctl in ${CTRLS:-pid_def pid_at indi}; do
+                case $ctl in
+                    pid_def) rm_=0; af=""; fl=--pid ;;
+                    pid_at) rm_=0; af=" airframe:=4025"; fl=--pid ;;
+                    indi) rm_=1; af=""; fl=--indi ;;
+                esac
+                case $sc in
+                    hover) l="mode:=idle ${IDLE/RM/$rm_}"; m="cycle $fl --hover 20" ;;
+                    reach) l="mode:=script ${IDLE/RM/$rm_}"; m="script $fl --scenario reach_slow" ;;
+                    disturb) l="mode:=idle ${IDLE/RM/$rm_}"; m="disturb $fl" ;;
+                    pick) l="${PICK/rate_mode:=1/rate_mode:=$rm_} mocap_noise:=0.01 comp:=groundtruth"
+                          m="pick $fl --ball 0 -0.19" ;;
+                esac
+                RUNS+=("${PREFIX}_${sc}_${ctl}|$l$af|$m")
+            done
+        done
+    done
+fi
 if [ "$WHAT" = smoke2 ]; then
     SEEDED=1
     RUNS+=("${PREFIX}_smoke_drop3s_hover|$PICK mocap_noise:=0.01 comp:=groundtruth|hover_table --indi --hover 30 \
