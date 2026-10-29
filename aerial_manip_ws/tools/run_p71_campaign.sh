@@ -148,8 +148,9 @@ fi
 #             run; PIDCMP="hover reach disturb pick" / CTRLS="pid_def pid_at indi" for a subset
 if [ "$WHAT" = autotune ]; then
     SEEDED=1
+    # AT_AMP: MC_AT_SYSID_AMP (default 0.7 rad/s; the first try failed on yaw: not converged in 20 s)
     RUNS+=("${PREFIX}_autotune|mode:=idle rate_mode:=0 nav:=ev mocap_noise:=0.01 arm_actuator:=servo \
-px4_params:=MC_AT_EN=1|autotune --pid")
+px4_params:=MC_AT_EN=1${AT_AMP:+,MC_AT_SYSID_AMP=$AT_AMP}|autotune --pid")
 fi
 if [ "$WHAT" = pidcmp ]; then
     SEEDED=1
