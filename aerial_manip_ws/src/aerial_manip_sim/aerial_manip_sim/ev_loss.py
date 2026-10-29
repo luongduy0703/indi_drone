@@ -7,7 +7,9 @@ reports it invalid; offboard position control then cannot run and PX4 falls back
      Height: the height at the detection, raised by up to max_climb when the distance sensor sees a surface closer
      than safe_range (arm near the table); never above the bridge's max_height (indoors, no position: no climbing).
      The climb (decision 2026-10-28): at once if picking and the range is short, otherwise only once EV has been
-     missing for > LATE_CLIMB s (a short gap: the arm homes, the height stays).
+     missing for > LATE_CLIMB s (a short gap: the arm homes, the height stays). EV back (with a valid position) while
+     waiting for the recovery cancels the late climb: the setpoint returns to the height at the detection (decision
+     2026-10-29; the picking climb stays, the arm may still be near the table).
   2. HOLD_POS while PX4 still has a horizontal position (dead reckoning) for at most POS_HOLD s: offboard position
      hold, then HOLD_ALT: offboard attitude, level, heading kept, the thrust from AltitudeHold on the PX4 height
      (barometer without vision). The switch comes before PX4 invalidates the position (1.5 s after the last sample).
@@ -75,6 +77,7 @@ class EvLossHandler:
     _t_last: float = None
     _z_hold: float = None        # height at the detection
     _climbed: bool = False
+    _late: bool = False          # the climb came late (not picking): cancelled when EV comes back
 
     def climb(self, rng):
         """climb [m] for a distance sensor reading (None: no reading, no climb)"""
@@ -95,7 +98,7 @@ class EvLossHandler:
             if not flying or ev_age <= self.timeout:
                 return self.state
             self.state, self.t_lost = "HOLD_POS", t
-            self._z_hold, self._climbed = z, False
+            self._z_hold, self._climbed, self._late = z, False, False
             self.z_sp = z
             if picking and self.climb(rng) > 0.0:
                 self.z_sp, self._climbed = max(z_min, z - self.climb(rng)), True
@@ -105,8 +108,12 @@ class EvLossHandler:
         if self._t_back is not None and t - self._t_back >= self.recover_time:
             self.state = "RECOVERED"
             return self.state
-        if self.state in ("HOLD_POS", "HOLD_ALT") and not self._climbed and ev_age > LATE_CLIMB:
+        if self.state in ("HOLD_POS", "HOLD_ALT") and self._t_back is not None:
+            if self._late:  # EV back while waiting for the recovery: cancel the late climb
+                self.z_sp, self._climbed, self._late = self._z_hold, False, False
+        elif self.state in ("HOLD_POS", "HOLD_ALT") and not self._climbed and ev_age > LATE_CLIMB:
             self.z_sp, self._climbed = max(z_min, self._z_hold - self.climb(rng)), True
+            self._late = self.z_sp != self._z_hold
         if self.state == "HOLD_POS" and (not pos_ok or t - self.t_lost >= POS_HOLD):
             self.state = "HOLD_ALT"
         if self.state in ("HOLD_POS", "HOLD_ALT") and t - self.t_lost >= self.wait:

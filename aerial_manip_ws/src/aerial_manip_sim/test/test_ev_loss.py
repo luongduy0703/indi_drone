@@ -73,6 +73,20 @@ def test_not_picking_climbs_only_after_one_second_without_ev():
     assert abs(h.z_sp - (-1.3 - 0.23)) < 1e-9
 
 
+def test_ev_back_cancels_the_late_climb_but_not_the_picking_climb():
+    h = EvLossHandler()
+    t, _ = run(h, 0.0, 1.0, flying=True, ev_age=1.1, pos_ok=True, z=-1.3, rng=0.42)  # late climb
+    assert abs(h.z_sp - (-1.3 - 0.23)) < 1e-9
+    t, s = run(h, t, t + 0.2, flying=True, ev_age=0.0, pos_ok=True, z=-1.35, rng=0.45)  # EV back, waiting
+    assert s[-1] == "HOLD_ALT" and h.z_sp == -1.3
+    t, s = run(h, t, t + h.recover_time, flying=True, ev_age=0.0, pos_ok=True, z=-1.33, rng=0.45)
+    assert s[-1] == "RECOVERED" and h.z_sp == -1.3
+    h = EvLossHandler()  # picking: the climb stays when EV comes back
+    h.update(0.0, flying=True, ev_age=0.35, pos_ok=True, z=-1.3, rng=0.42, picking=True)
+    run(h, 0.05, 0.3, flying=True, ev_age=0.0, pos_ok=True, z=-1.4, rng=0.5)
+    assert abs(h.z_sp - (-1.53)) < 1e-9
+
+
 def test_short_gap_not_picking_recovers_without_climbing():
     h = EvLossHandler()
     t, _ = run(h, 0.0, 0.6, flying=True, ev_age=0.6, pos_ok=True, z=-1.3, rng=0.42)
