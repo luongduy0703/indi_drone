@@ -21,6 +21,15 @@ stop() {
 trap stop EXIT
 timeout 900 ros2 run aerial_manip_sim mission $MARGS --out "$OUT.mission.json" 2>&1 | grep -v "^ "
 CODE=${PIPESTATUS[0]}
+# run metadata (2026-10-29): launch / mission arguments and the fake_mocap seed in the summary
+[ -f "$OUT.mission.json" ] && python3 - "$OUT.mission.json" "$LARGS" "$MARGS" <<'PY'
+import json, re, sys
+path, largs, margs = sys.argv[1:4]
+d = json.load(open(path))
+m = re.search(r"mocap_seed:=(\d+)", largs)
+d["meta"] = {"launch_args": largs, "mission_args": margs, "seed": int(m.group(1)) if m else None}
+json.dump(d, open(path, "w"), indent=1)
+PY
 sleep 3  # logger closes the ULog after disarm
 ULOG=$(find "$HOME/INDI_drone/PX4-Autopilot/build/px4_sitl_default/rootfs/log" -name "*.ulg" -newermt "@$T0" | sort | tail -1)
 [ -n "$ULOG" ] && cp "$ULOG" "$OUT.ulg" && echo "ULog: $OUT.ulg"
