@@ -32,6 +32,20 @@
                                            hover / pick stops (event ev_loss); EV back (bridge FOLLOW): fly over the
                                            stand and land on it (event ev_recovered); no EV: the bridge's slow descent
                                            and disarm (event ev_loss_landed, not on the stand)
+    ros2 run aerial_manip_sim mission gear_touch [--arm home|extended]  (SIM ONLY test, P7-1 2026-10-29: gear_ext > 0,
+                                                   world:=pick, monitor_log_only:=true) at the work position over the
+                                                   table, the height setpoint goes down at --touch-speed until the
+                                                   landing gear touches (gz contact sensors /x500_arm/gear_contacts,
+                                                   or an arm contact), is held there --touch-hold s, back up, land
+    ros2 run aerial_manip_sim mission autotune --pid  (px4_params:=MC_AT_EN=1) hover, PX4 attitude autotune
+                                                   (VEHICLE_CMD_DO_AUTOTUNE_ENABLE), land; MC_AT_APPLY 1 applies the
+                                                   gains at the disarm; gains before / after in the summary
+    ros2 run aerial_manip_sim mission disturb          hover, manipulator torque disturbances from the IndiDisturbance gz
+                                                   plugin (Phase 5 manip_high: 0.74 N m roll / pitch, step 5 s and
+                                                   sine 0.5 Hz 8 s), land; events in <out>.events.json (sim time,
+                                                   indi_sim analyze_disturbance.py)
+    [--ev-predrop S]  hover_table: an EV dropout of S s first (event ev_predrop); the bridge homes the arm and keeps it
+                      home after the recovery; 10 s later the --ev-drop test with the arm already home
 Prints a JSON summary (events with sim time) at the end; exit code 0 = landed on the stand.
 Landed on the stand (landing_verdict): drone data only; on the stand vs beside it from the distance sensor (round 4
 decision 3): the reading after the touchdown must match the one on the stand before the takeoff (the floor is 0.158 m
@@ -49,7 +63,7 @@ import time
 import rclpy
 from geometry_msgs.msg import PointStamped, PoseStamped
 from px4_msgs.msg import (DistanceSensor, IndiStatus, TrajectorySetpoint, VehicleAttitude, VehicleLandDetected, VehicleLocalPosition,
-                          VehicleStatus)
+                          VehicleCommand, VehicleStatus)
 from rcl_interfaces.srv import SetParameters
 from rclpy.node import Node
 from rclpy.parameter import Parameter
@@ -104,6 +118,17 @@ class Mission(Node):
         self.create_subscription(PointStamped, "/offboard_bridge/local_origin",
                                  lambda m: setattr(self, "origin", (m.point.x, m.point.y, m.point.z)), LATCHED)
         self.pub_sp = self.create_publisher(TrajectorySetpoint, "/manip/setpoint", 10)
+        self.contacts = {"gear": [], "arm": []}  # (sim time, [collision names touched]) from the gz contact sensors
+        try:
+            from ros_gz_interfaces.msg import Contacts
+
+            def on_contacts(kind):
+                return lambda m: self.contacts[kind].append((self.now(), sorted(
+                    {f"{c.collision1.name.split('::')[-1]}|{c.collision2.name.split('::')[-1]}" for c in m.contacts})))
+            self.create_subscription(Contacts, "/x500_arm/gear_contacts", on_contacts("gear"), 50)
+            self.create_subscription(Contacts, "/x500_arm/arm_contacts", on_contacts("arm"), 50)
+        except ImportError:
+            pass
         self.px4_sp = None  # what the bridge sends to PX4
         self.create_subscription(TrajectorySetpoint, px4_topic(TrajectorySetpoint, "/fmu/in/trajectory_setpoint"),
                                  lambda m: setattr(self, "px4_sp", m), PX4_QOS)  # the bridge publishes best effort
@@ -334,11 +359,11 @@ class Mission(Node):
         self.fly_to(n, e, d, settle=2.0)
         return self.land()
 
-    def ev_drop(self, seconds):
+    def ev_drop(self, seconds, kind="ev_drop"):
         """fake_mocap: no external vision for seconds (SIM ONLY)"""
         req = SetParameters.Request(parameters=[Parameter("dropout", value=float(seconds)).to_parameter_msg()])
         self.call(SetParameters, "/fake_mocap/set_parameters", req)
-        self.event("ev_drop", seconds=float(seconds))
+        self.event(kind, seconds=float(seconds))
         self.log(f"EV dropout {seconds:.1f} s")
 
     def world_to_ned(self, x, y, h):
@@ -347,6 +372,29 @@ class Mission(Node):
         sp = self.stand.pose.position
         o = self.origin or (0.0, 0.0, 0.0)
         return o[0] + y - sp.y, o[1] + x - sp.x, o[2] - (h - sp.z)
+
+
+GAINS = ["MC_ROLLRATE_K", "MC_ROLLRATE_P", "MC_ROLLRATE_I", "MC_ROLLRATE_D", "MC_ROLL_P", "MC_PITCHRATE_K",
+         "MC_PITCHRATE_P", "MC_PITCHRATE_I", "MC_PITCHRATE_D", "MC_PITCH_P", "MC_YAWRATE_K", "MC_YAWRATE_P",
+         "MC_YAWRATE_I", "MC_YAWRATE_D", "MC_YAW_P"]
+# Phase 5 manip_high (indi_sim phase5.py manipulator()): 0.5 kg x 0.15 m x g; (label, IndiDisturbance spec, gap s)
+MANIP = 0.5 * 9.81 * 0.15
+DISTURB = [(f"manip_high_{ax}_{kind}", dict(type=typ, torque_frd=tq, duration=dur, freq=f), gap)
+           for ax, tq in (("roll", (MANIP, 0.0, 0.0)), ("pitch", (0.0, MANIP, 0.0)))
+           for kind, typ, dur, f, gap in (("step", "pulse", 5.0, 0.0, 6.0), ("sin0.5", "sine", 8.0, 0.5, 6.0))]
+
+
+def px4_shell(*cmd):
+    bin_dir = f"{__import__('os').path.expanduser('~')}/INDI_drone/PX4-Autopilot/build/px4_sitl_default/bin"
+    return subprocess.run([f"{bin_dir}/px4-{cmd[0]}", *cmd[1:]], capture_output=True, text=True, timeout=10).stdout
+
+
+def px4_gains():
+    out = {}
+    for name in GAINS:
+        m = re.search(rf"{name} \[[^\]]*\] : ([-0-9.e]+)", px4_shell("param", "show", name))
+        out[name] = float(m.group(1)) if m else None
+    return out
 
 
 def px4_param(name, value):
@@ -381,7 +429,7 @@ def world_to_table(T, x, y):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("what", choices=["cycle", "script", "pick", "hover_table", "dropout", "homing_fail", "refuse",
-                                     "flip", "floor"])
+                                     "flip", "floor", "gear_touch", "autotune", "disturb"])
     g = ap.add_mutually_exclusive_group()
     g.add_argument("--indi", action="store_const", const=1, dest="rate_mode")
     g.add_argument("--pid", action="store_const", const=0, dest="rate_mode")
@@ -393,6 +441,11 @@ def main():
     ap.add_argument("--gz-model", default="x500_arm_0", help="flip: Gazebo model name")
     ap.add_argument("--out", help="write the JSON summary here")
     ap.add_argument("--ev-drop", type=float, default=0.0, help="s of EV dropout (nav:=ev, fake_mocap)")
+    ap.add_argument("--arm", choices=["home", "extended"], default="home", help="gear_touch: arm pose")
+    ap.add_argument("--touch-speed", type=float, default=0.02, help="gear_touch: setpoint descent [m/s]")
+    ap.add_argument("--touch-hold", type=float, default=3.0, help="gear_touch: s held at the contact setpoint")
+    ap.add_argument("--ev-predrop", type=float, default=0.0,
+                    help="hover_table: s of a first EV dropout before the test one (the arm is home after it)")
     ap.add_argument("--ev-drop-at", choices=["hover", "work"], default="hover",
                     help="hover: hover_table, 5 s into the hover; work: pick, 1 s into RETURNING")
     args = ap.parse_args(sys.argv[1:] if len(sys.argv) > 1 else None)
@@ -519,7 +572,14 @@ def main():
             raise StopIteration
         elif args.what == "hover_table":
             info, hold = m.to_table()
-            hold = m.guard(hold)
+            if args.ev_predrop > 0:  # a first loss homes the arm (it stays home after the recovery), then the test
+                m.spin_for(5.0, every=hold)
+                m.ev_drop(args.ev_predrop, "ev_predrop")
+                m.wait(lambda: m.state.startswith("EV_LOSS"), 5.0, "EV loss (pre-drop)", every=hold)
+                m.wait(lambda: m.state.startswith("FOLLOW"), 30.0, "EV recovered (pre-drop)")
+                m.event("ev_predrop_recovered")
+                m.spin_for(10.0)  # the bridge holds the recovered position, the arm home
+            hold = m.guard(hold if args.ev_predrop <= 0 else lambda: None)
             if args.ev_drop > 0 and args.ev_drop_at == "hover":
                 m.spin_for(5.0, every=hold)
                 m.ev_drop(args.ev_drop)
@@ -528,6 +588,91 @@ def main():
                 m.spin_for(args.hover, every=hold)
             m.event("table_hover_end")
             n, e, d = m.world_to_ned(m.stand.pose.position.x, m.stand.pose.position.y, info["work_height"] + 0.1)
+            m.fly_to(n, e, d, settle=2.0)
+        elif args.what == "autotune":
+            summary["gains_before"] = px4_gains()
+            m.takeoff()
+            m.spin_for(5.0)
+            cmd = VehicleCommand(command=VehicleCommand.VEHICLE_CMD_DO_AUTOTUNE_ENABLE, param1=1.0, param2=0.0,
+                                 target_system=1, target_component=1, source_system=1, source_component=1,
+                                 from_external=True)
+            pub = m.create_publisher(VehicleCommand, px4_topic(VehicleCommand, "/fmu/in/vehicle_command"), PX4_QOS)
+            states = []
+            t0 = m.now()
+            while m.now() - t0 < 240:
+                cmd.timestamp = int(m.get_clock().now().nanoseconds / 1000)
+                if not states or states[-1][1] == 0:
+                    pub.publish(cmd)
+                m.spin_for(1.0)
+                st = re.search(r"\bstate: (\d+)", px4_shell("listener", "autotune_attitude_control_status", "-n", "1"))
+                st = int(st.group(1)) if st else -1
+                if not states or states[-1][1] != st:
+                    states.append((round(m.now() - t0, 1), st))
+                    m.log(f"autotune state {st}")
+                    m.event("autotune_state", state=st)
+                if st in (14, 15, 16):  # complete, fail, wait for disarm
+                    break
+            summary["autotune_states"] = states
+            summary["autotune_ok"] = bool(states) and states[-1][1] in (14, 16)
+            m.spin_for(3.0)
+        elif args.what == "disturb":
+            import os
+            sys.path.insert(0, os.path.expanduser("~/INDI_drone/indi_sim"))
+            from disturbance import GzDisturbance
+            topics = subprocess.run(["gz", "topic", "-l"], capture_output=True, text=True, timeout=20).stdout
+            world = re.search(r"/world/([^/]+)/clock", topics).group(1)
+            gz = GzDisturbance(world)
+            m.takeoff()
+            m.spin_for(8.0)
+            for label, spec, gap in DISTURB:
+                gz.apply(label, **spec)
+                m.event("disturbance", label=label)
+                m.log(f"disturbance {label}")
+                m.spin_for(spec["duration"] + gap)
+            if args.out:
+                open(args.out.replace(".mission.json", ".events.json"), "w").write(json.dumps(gz.events, indent=1))
+            summary["disturbances"] = len(gz.events)
+        elif args.what == "gear_touch":
+            info, hold = m.to_table()
+            m.spin_for(3.0, every=hold)
+            if args.arm == "extended":  # mode script, scenario reach_hold: extended in 2 s, held
+                req = SetParameters.Request(parameters=[Parameter("scenario", value="reach_hold").to_parameter_msg()])
+                m.call(SetParameters, "/arm_motion/set_parameters", req)
+                m.call(Trigger, "/arm_motion/run")
+                m.event("arm_reach")
+                m.spin_for(5.0, every=hold)
+            n, e, d0 = m.world_to_ned(*info["hover"][:2], m.work_height)
+            m.contacts = {"gear": [], "arm": []}
+            t0, d = m.now(), d0
+            m.event("touch_descent", speed=args.touch_speed, d0=d0)
+
+            def send_d():
+                sp = TrajectorySetpoint()
+                sp.position = [n, e, d]
+                sp.velocity, sp.acceleration = [NAN] * 3, [NAN] * 3
+                sp.yaw = sp.yawspeed = NAN
+                m.pub_sp.publish(sp)
+
+            def touched():
+                nonlocal d
+                d = d0 + args.touch_speed * (m.now() - t0)
+                send_d()
+                return bool(m.contacts["gear"] or m.contacts["arm"]) or d - d0 > 0.30
+            m.wait(touched, 60, "gear contact")
+            first = (m.contacts["gear"] or m.contacts["arm"] or [(None, [])])[0]
+            summary["touch"] = {"t": first[0], "setpoint_down": round(d - d0, 4), "est_z": m.pos.z,
+                                "gear": bool(m.contacts["gear"]), "arm": bool(m.contacts["arm"]), "first": first[1]}
+            m.event("touch", **summary["touch"])
+            m.log(f"touch {summary['touch']}")
+            m.spin_for(args.touch_hold, every=send_d)
+            m.event("touch_hold_end", gear_names=sorted({c for _, cs in m.contacts["gear"] for c in cs}),
+                    arm_names=sorted({c for _, cs in m.contacts["arm"] for c in cs}))
+            m.fly_to(n, e, d0, speed=0.1, settle=3.0)
+            m.event("touch_up")
+            if args.arm == "extended":
+                m.call(Trigger, "/arm_motion/stop")
+                m.spin_for(4.0)
+            n, e, d = m.world_to_ned(m.stand.pose.position.x, m.stand.pose.position.y, m.work_height + 0.1)
             m.fly_to(n, e, d, settle=2.0)
         elif args.what == "pick":
             info, hold = m.to_table()
@@ -569,6 +714,10 @@ def main():
             n, e, d = m.world_to_ned(m.stand.pose.position.x, m.stand.pose.position.y, hh + 0.1)
             m.fly_to(n, e, d, settle=2.0)
         ok = m.land()
+        if args.what == "autotune":  # MC_AT_APPLY 1: autotune writes the gains at the disarm
+            m.spin_for(3.0)
+            summary["gains_after"] = px4_gains()
+            summary["autotune_final"] = px4_shell("listener", "autotune_attitude_control_status", "-n", "1")
     except EvLost:
         try:
             if args.what == "pick":
