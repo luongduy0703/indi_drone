@@ -10,6 +10,10 @@ disarm when
     ground_range + contact_margin, i.e. the skids within contact_margin of a surface) says ground for > contact_time
   - tilt: tilt > tilt_deg for > tilt_time while the height (range or estimate, the lower) is < low_height
 Both conditions must hold without a break; the first trip latches.
+Hovering (the caller: offboard_bridge FOLLOW, decision 2026-10-29 (a)): the first contact asks for a climb instead
+(climb_request = contact_climb m, read and cleared by the caller): a contact while hovering comes from a height
+estimate error, not from a landing. The contact rule then disarms only if the contact is still there climb_time s
+later and lasts contact_time more (one climb per active period).
 """
 
 import math
@@ -24,6 +28,10 @@ class GroundMonitor:
     low_height: float = 0.5        # m above the surface under the drone
     ground_range: float = 0.20     # m, range with the drone level on a flat surface (sensor height above the skids)
     contact_margin: float = 0.08   # m
+    contact_climb: float = 0.08    # m, climb on the first contact while hovering (0 = off)
+    climb_time: float = 1.0        # s for the climb before the contact rule counts again
+    climb_request: float = 0.0     # m, set on the contact while hovering, cleared by the caller
+    _climbed: bool = False
     tripped: str = None            # reason of the trip (latched)
     _t_contact: float = None
     _t_tilt: float = None
@@ -34,18 +42,22 @@ class GroundMonitor:
             return None
         return rng * math.cos(math.radians(min(tilt_deg, 89.0))) - self.ground_range
 
-    def update(self, t, active, landed, rng, tilt_deg, est_height=None):
+    def update(self, t, active, landed, rng, tilt_deg, est_height=None, hovering=False):
         """t: s; active: armed, outside takeoff / landing; landed: land detector landed or ground_contact;
-        rng: distance sensor reading [m] (None / inf = no reading); est_height: estimated height above the floor.
-        -> reason (str) once tripped, else None"""
+        rng: distance sensor reading [m] (None / inf = no reading); est_height: estimated height above the floor;
+        hovering: holding a position in flight (climb first, module doc). -> reason (str) once tripped, else None"""
         if self.tripped is not None:
             return self.tripped
         if not active:
             self._t_contact = self._t_tilt = None
+            self._climbed = False
             return None
         h_rng = self.range_height(rng, tilt_deg)
         contact = landed or (h_rng is not None and h_rng < self.contact_margin)
-        if contact:
+        if contact and hovering and self.contact_climb > 0 and not self._climbed:
+            self._climbed, self.climb_request = True, self.contact_climb
+            self._t_contact = t + self.climb_time  # the contact time counts after the climb
+        elif contact:
             self._t_contact = self._t_contact if self._t_contact is not None else t
             if t - self._t_contact > self.contact_time:
                 src = "land detector" if landed else f"range {rng:.3f} m"

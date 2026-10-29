@@ -38,7 +38,9 @@ PX4's failure detector (and, on the real drone, the RC kill switch): armed in FO
 before the alignment (ARM_HOMING, HOMING_FAILED, ABORTED), ground contact (land detector or distance sensor) for > 1 s,
 or tilt > 20 deg for > 2 s below 0.5 m -> forced disarm (VehicleCommand ARM_DISARM, param2 21196), mode KILLED (a new
 flight needs a restart of the bridge). The takeoff (the drone starts on the stand) and the landing from ALIGN on are
-the "landing phase" and not monitored. /fmu/out/distance_sensor: airframe 4022 (fused) and 4023 (read, not fused).
+the "landing phase" and not monitored. In FOLLOW (hovering, decision 2026-10-29 (a)) the first contact makes the
+drone climb monitor.contact_climb m (all FOLLOW setpoints raised, reset at the next takeoff / landing) and the disarm
+only follows if the contact is still there monitor.climb_time s later. /fmu/out/distance_sensor: airframe 4022 (fused) and 4023 (read, not fused).
 
 EV loss handler (P7-1 decision 1, ev_loss.EvLossHandler, parameters ev_loss.*; active once a sample arrived on
 /fmu/in/vehicle_visual_odometry, i.e. nav:=ev): external vision missing or stale for > ev_loss.timeout while flying
@@ -114,7 +116,7 @@ class OffboardBridge(Node):
         # ground monitor; ground_range: the range on the stand (0.355 m, the sensor sees the floor beside it) minus the
         # pad height (0.158 m), i.e. the reading with the drone level on the floor
         monitor = (("contact_time", 1.0), ("tilt_deg", 20.0), ("tilt_time", 2.0), ("low_height", 0.5),
-                   ("ground_range", 0.20), ("contact_margin", 0.08))
+                   ("ground_range", 0.20), ("contact_margin", 0.08), ("contact_climb", 0.08), ("climb_time", 1.0))
         for k, v in monitor:
             p(f"monitor.{k}", v)
         ev_loss = (("timeout", 0.3), ("wait", 3.0), ("max_climb", 0.25), ("safe_range", 0.65),
@@ -163,6 +165,7 @@ class OffboardBridge(Node):
         self.seq = None
         self.heading = None
         self.hold = None                    # (n, e, d) position held in FOLLOW
+        self.climb_dz = 0.0                 # m NED (< 0 = up), added in FOLLOW after a contact while hovering
         self.ext_sp, self.t_ext_sp = None, 0.0
         self.z_ramp = None
 
@@ -375,6 +378,7 @@ class OffboardBridge(Node):
         self.set_origin()
         self.hold = (self.pos.x, self.pos.y, self.pos.z)
         self.z_ramp = self.pos.z
+        self.climb_dz = 0.0
         self.seq = self.new_sequencer()
         self.seq.takeoff(self.now())
         self.mode = "TAKEOFF"
@@ -395,6 +399,7 @@ class OffboardBridge(Node):
             resp.success, resp.message = False, f"already landing ({self.seq.state})"
             return resp
         self.seq.request_landing(self.now())
+        self.climb_dz = 0.0
         self.mode = "LANDING"
         resp.success, resp.message = True, "landing on the stand"
         return resp
@@ -519,14 +524,15 @@ class OffboardBridge(Node):
             sp = self.ext_sp if self.ext_sp is not None and t - self.t_ext_sp < self.sp_timeout else None
             if sp is not None:
                 yaw = sp.yaw if not math.isnan(sp.yaw) else self.heading
-                self.send(sp.position[0], sp.position[1], sp.position[2], yaw, vel=sp.velocity)
+                self.send(sp.position[0], sp.position[1], self.clamp_d(sp.position[2] + self.climb_dz), yaw,
+                          vel=sp.velocity)
                 if not math.isnan(sp.position[0]):
                     self.hold = tuple(float(v) for v in sp.position)
             else:
                 if self.ext_sp is not None:  # timed out: hold where we are
-                    self.hold, self.ext_sp = (self.pos.x, self.pos.y, self.pos.z), None
+                    self.hold, self.ext_sp = (self.pos.x, self.pos.y, self.pos.z - self.climb_dz), None
                     self.get_logger().warn("setpoint timeout, holding the position")
-                self.send(*self.hold, self.heading)
+                self.send(self.hold[0], self.hold[1], self.clamp_d(self.hold[2] + self.climb_dz), self.heading)
         elif self.mode == "LANDING":
             if cmd.land:
                 if self.status.nav_state != VehicleStatus.NAVIGATION_STATE_AUTO_LAND and t - self._t_cmd > 1.0:
@@ -633,7 +639,13 @@ class OffboardBridge(Node):
         est_h = pad + (self.origin[2] - self.pos.z)  # above the floor
         ev = self.mode == "EV_LOSS"  # contact is the handler's landing there: tilt rule only
         why = self.monitor.update(t, active, (self.landed or self.ground_contact) and not ev,
-                                  None if ev else self.range, self.tilt, est_h)
+                                  None if ev else self.range, self.tilt, est_h, hovering=self.mode == "FOLLOW")
+        if self.monitor.climb_request > 0:  # contact while hovering (decision 2026-10-29 (a)): climb, then judge
+            self.climb_dz -= self.monitor.climb_request
+            self.get_logger().warn(f"ground monitor: contact while hovering at sim {t:.2f} s (est {est_h:.3f} m above "
+                                   f"the floor): climbing {self.monitor.climb_request:.2f} m, disarm if the contact "
+                                   "stays")
+            self.monitor.climb_request = 0.0
         if why is None:
             return
         if self.monitor_log_only:  # SITL test only: report the (latched) trip once, keep flying

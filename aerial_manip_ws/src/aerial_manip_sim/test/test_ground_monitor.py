@@ -52,3 +52,30 @@ def test_trip_latches():
     mon = GroundMonitor()
     run(mon, [(True, True, None, 0.0, 0.0)] * 30)
     assert mon.update(10.0, False, False, None, 0.0, 1.0) is not None
+
+
+def test_contact_while_hovering_climbs_first_then_trips_if_still_in_contact():
+    mon = GroundMonitor(contact_margin=0.03, ground_range=0.355)
+    assert mon.update(0.0, True, False, 0.37, 0.0, 1.0, hovering=True) is None
+    assert mon.climb_request == 0.08
+    mon.climb_request = 0.0
+    t = 0.0
+    while t < 1.9:  # climb time + contact time (2 s): still no trip
+        t += 0.05
+        assert mon.update(t, True, False, 0.37, 0.0, 1.0, hovering=True) is None
+    assert mon.update(2.1, True, False, 0.37, 0.0, 1.0, hovering=True) is not None
+    assert mon.climb_request == 0.0  # one climb only
+
+
+def test_climb_clears_the_contact_no_trip():
+    mon = GroundMonitor(contact_margin=0.03, ground_range=0.355)
+    s = [(True, False, 0.37, 0.0, 1.0)] * 5 + [(True, False, 0.45, 0.0, 1.1)] * 100
+    for k, x in enumerate(s):
+        assert mon.update(k * 0.05, *x, hovering=True) is None
+    assert mon.climb_request == 0.08
+
+
+def test_no_climb_outside_the_hover():
+    mon = GroundMonitor()
+    t, why = run(mon, [(True, False, 0.249, 22.0, 0.0)] * 100)
+    assert mon.climb_request == 0.0 and why is not None
