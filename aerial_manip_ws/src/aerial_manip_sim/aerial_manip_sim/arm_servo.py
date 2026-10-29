@@ -41,6 +41,14 @@ arm 2.4 mm from the landing gear. Now:
     drone is moved back along the step from the last command to the closest valid point, and the limiter stops there
     (a speed step within the speed limit, the limit's own definition)
 
+pose_source vision (P7-3 round 3, 2026-10-29): onboard_vision's /vision/drone_pose (the camera pose from the table
+markers, LD06 height), anchored to the table, no Gazebo / EKF pose; while it is stale the PX4 estimate (EV) is used
+(counted: "pose" in /servo/state). With it, near the grasp (the planned tool point within grasp_radius of the planned
+object xy, task_manager's "object at (x, y)") the target moves to the ball recorded before the gripper hid it
+(/vision/ball_record - planned object, xy, and its LD06 z - object_height), and everywhere near the table the gripper
+marker residual (/vision/grasp_residual: measured - predicted gripper marker, xy, low-passed) is subtracted: the
+gripper-to-ball error then depends on the image (gripper and table markers together), not on the drone drift.
+
 /servo/state (String JSON, every sample): t, truth age, compute time, compensated or why not, base offset, weight,
 held (IK failed), limited (rad, largest limiter cut), clearance_mm and obstacle (projected)
 /servo/command (JointState): the joints sent (latency analysis against /joint_states)
@@ -55,7 +63,7 @@ import numpy as np
 import rclpy
 import yaml
 from control_msgs.action import FollowJointTrajectory
-from geometry_msgs.msg import PoseStamped
+from geometry_msgs.msg import PointStamped, PoseStamped, Vector3Stamped
 from rclpy.action import ActionServer, CancelResponse, GoalResponse
 from rclpy.callback_groups import MutuallyExclusiveCallbackGroup, ReentrantCallbackGroup
 from rclpy.executors import MultiThreadedExecutor
@@ -87,12 +95,13 @@ def rotation_angle(R):
     return math.degrees(math.acos(max(-1.0, min(1.0, (np.trace(R) - 1) / 2))))
 
 
-def compensate_joints(model, q_plan, Ra, ta, off, weight=1.0):
+def compensate_joints(model, q_plan, Ra, ta, off, weight=1.0, shift=None):
     """joints putting the tool point of q_plan (planned with the arm base at off, no rotation, in the table frame)
-    where it was planned, with the arm base really at (Ra, ta) in the table frame; weight < 1 corrects only that
-    share of the offset; None if out of reach"""
+    where it was planned (+ shift, table frame), with the arm base really at (Ra, ta) in the table frame; weight < 1
+    corrects only that share of the offset; None if out of reach"""
     p = model.tool_point(list(q_plan))
-    q = model.inverse(p + weight * (Ra.T @ (p - ta) + off - p))
+    ps = p if shift is None else p + shift
+    q = model.inverse(p + weight * (Ra.T @ (ps - ta) + off - p))
     return None if q is None else np.array([q[0], q[1], q[2], q_plan[3]])
 
 
@@ -145,6 +154,11 @@ class ArmServo(Node):
         p("pose_source", "groundtruth")         # groundtruth (SIM ONLY) | estimate (PX4 vehicle_odometry)
         p("origin_enu", [0.0, 0.0, 0.0])        # pose_source estimate: world ENU of the PX4 local origin
         p("blend_time", 0.25)                   # s, correction weight 0 <-> 1 (P7-0 decision 2026-10-27)
+        p("vision_timeout", 0.2)                # s, pose_source vision: pose age before the EV fallback
+        p("grasp_radius", 0.04)                 # m, planned tool point to planned object: ball record shift
+        p("max_shift", 0.02)                    # m, per correction (record shift, residual)
+        p("residual_alpha", 0.3)                # low-pass of the gripper marker residual
+        p("object_height", 0.025)               # m, task_manager's
         p("joint_limits", "")                   # config/joint_limits.yaml ("" = no limiter)
         p("drone_obstacles", "")                # config/x500_obstacles.yaml ("" = no clearance check)
         g = lambda n: self.get_parameter(n).value  # noqa: E731
@@ -175,21 +189,31 @@ class ArmServo(Node):
         self.plan, self.plan_id = None, 0
         self.streaming = False
         self.lock = threading.Lock()
-        self.counts = {"sent": 0, "compensated": 0}
+        self.counts = {"sent": 0, "compensated": 0, "vision": 0, "ev": 0}
+        self.vision = g("pose_source") == "vision"
+        self.ev = None                          # pose_source vision: the EV fallback pose
+        self.vision_timeout, self.grasp_r, self.max_shift = g("vision_timeout"), g("grasp_radius"), g("max_shift")
+        self.res_alpha, self.obj_h = g("residual_alpha"), g("object_height")
+        self.plan_obj = None                    # task_manager's object xy of the running return
+        self.ball_rec = None                    # (xy, z) /vision/ball_record
+        self.residual = None                    # low-passed gripper marker residual (xy, table)
 
         sub = self.create_subscription
         inputs = MutuallyExclusiveCallbackGroup()
         sub(String, "/task/robot_description", self.on_description, LATCHED, callback_group=inputs)
-        if g("pose_source") == "estimate":
+        if g("pose_source") in ("estimate", "vision"):
             self.origin = np.array(g("origin_enu"), float)
             sub(VehicleOdometry, px4_topic(VehicleOdometry, "/fmu/out/vehicle_odometry"), self.on_odometry, PX4_QOS,
                 callback_group=inputs)
-        else:
+        if g("pose_source") == "vision":
+            sub(PoseStamped, "/vision/drone_pose", self.on_truth, 10, callback_group=inputs)
+            sub(PointStamped, "/vision/ball_record", self.on_ball_record, 10, callback_group=inputs)
+            sub(Vector3Stamped, "/vision/grasp_residual", self.on_residual, 10, callback_group=inputs)
+        elif g("pose_source") != "estimate":
             sub(PoseStamped, "/truth/drone_pose", self.on_truth, 10, callback_group=inputs)
         sub(JointState, "/joint_states", lambda msg: self.q_meas.update(zip(msg.name, msg.position)), 10,
             callback_group=inputs)
-        sub(String, "/task/state", lambda msg: setattr(self, "task_state", msg.data.split(":")[0]), 10,
-            callback_group=inputs)
+        sub(String, "/task/state", self.on_task_state, 10, callback_group=inputs)
         sub(Bool, "/manip/arm_unlocked", lambda msg: setattr(self, "unlocked", msg.data), LATCHED, callback_group=inputs)
         sub(Bool, "/manip/arm_home_request", lambda msg: setattr(self, "home_req", msg.data), LATCHED,
             callback_group=inputs)
@@ -201,8 +225,9 @@ class ArmServo(Node):
                                    cancel_callback=lambda _: CancelResponse.ACCEPT,
                                    callback_group=ReentrantCallbackGroup())
         self.create_timer(self.dt, self.tick, callback_group=MutuallyExclusiveCallbackGroup())
-        self.get_logger().warn(f"base-motion compensation with the GROUND TRUTH drone pose at {1 / self.dt:.0f} Hz "
-                               "(SIM ONLY)")
+        what = {"groundtruth": "the GROUND TRUTH drone pose (SIM ONLY)", "estimate": "the PX4 estimate",
+                "vision": "the onboard vision pose (table markers + LD06), PX4 estimate fallback"}[g("pose_source")]
+        self.get_logger().warn(f"base-motion compensation with {what} at {1 / self.dt:.0f} Hz")
 
     def now(self):
         return self.get_clock().now().nanoseconds * 1e-9
@@ -229,7 +254,45 @@ class ArmServo(Node):
         t, R = ned_to_enu_pose(m.position, quat_matrix(*m.q), self.origin)
         # the /fmu/out stamps are in the uXRCE agent's time (Unix), not this node's (sim) clock: the age is taken
         # from the arrival (the transport delay, ~80 ms sim in SITL, is not seen; P7-1 2a)
-        self.drone = (R, t, self.now())
+        if self.vision:
+            self.ev = (R, t, self.now())
+        else:
+            self.drone = (R, t, self.now())
+
+    def on_task_state(self, msg):
+        self.task_state = msg.data.split(":")[0]
+        if self.task_state != "RETURNING":
+            self.plan_obj, self.ball_rec, self.residual = None, None, None
+        elif "object at (" in msg.data:  # "RETURNING: object at (+0.001, -0.190), attempt 1"
+            try:
+                xy = msg.data.split("object at (")[1].split(")")[0].split(",")
+                self.plan_obj = np.array([float(xy[0]), float(xy[1])])
+            except (IndexError, ValueError):
+                pass
+
+    def on_ball_record(self, m):
+        if self.task_state == "RETURNING":
+            self.ball_rec = (np.array([m.point.x, m.point.y]), m.point.z)
+
+    def on_residual(self, m):
+        if self.task_state != "RETURNING":
+            return
+        r = np.array([m.vector.x, m.vector.y])
+        self.residual = r if self.residual is None else self.residual + self.res_alpha * (r - self.residual)
+
+    def vision_shift(self, p_plan, info):
+        """table-frame shift of the planned tool point (module doc, pose_source vision)"""
+        shift = np.zeros(3)
+        if self.residual is not None:
+            shift[:2] -= np.clip(self.residual, -self.max_shift, self.max_shift)
+            info["residual"] = [round(float(v), 4) for v in self.residual]
+        if self.plan_obj is not None and self.ball_rec is not None and \
+                np.linalg.norm(p_plan[:2] - self.plan_obj) < self.grasp_r:
+            shift[:2] += np.clip(self.ball_rec[0] - self.plan_obj, -self.max_shift, self.max_shift)
+            shift[2] += float(np.clip(self.ball_rec[1] - self.obj_h, -self.max_shift / 2, self.max_shift / 2))
+            info["record_shift"] = True
+        info["shift"] = [round(float(v), 4) for v in shift]
+        return shift
 
     # ------------------------------------------------------------------ action
     def execute(self, goal_handle):
@@ -262,10 +325,17 @@ class ArmServo(Node):
     def compensate(self, q_plan):
         """-> (joints to send or None = hold the last command, info dict)"""
         info, target, pose = {}, 0.0, None
-        if self.model is None or self.drone is None:
+        drone = self.drone
+        if self.vision:  # the vision pose, else the EV estimate while it is stale
+            if drone is None or self.now() - drone[2] > self.vision_timeout:
+                drone = self.ev
+                info["pose"] = "ev"
+            else:
+                info["pose"] = "vision"
+        if self.model is None or drone is None:
             info["why"] = "no model / truth"
         else:
-            R, t, stamp = self.drone
+            R, t, stamp = drone
             info["truth_age"] = round(self.now() - stamp, 4)
             Rb, tb = R @ self.mount_R, t + R @ self.mount_t
             Ra, ta = self.Rt.T @ Rb, self.Rt.T @ (tb - self.tt)  # arm base in the table frame
@@ -290,7 +360,8 @@ class ArmServo(Node):
         if pose is None:  # no usable pose: fade the last correction out
             return q_plan + self.dq * (self.w / self.w_dq if self.w_dq > 0 else 0.0), \
                 {**info, "why": info.get("why", "") + ", fading"}
-        q = compensate_joints(self.model, q_plan, *pose, self.off, self.w)
+        shift = self.vision_shift(self.model.tool_point(list(q_plan)), info) if self.vision else None
+        q = compensate_joints(self.model, q_plan, *pose, self.off, self.w, shift)
         if q is None or np.max(np.abs(q - q_plan)) > self.max_jump:
             self.failing, self.t_fail = True, self.now()
             return None, {**info, "why": "IK failed" if q is None else "jump", "held": True}
@@ -372,6 +443,8 @@ class ArmServo(Node):
         self.pub_cmd.publish(cmd)
         self.counts["sent"] += 1
         self.counts["compensated"] += "why" not in info
+        if "pose" in info:
+            self.counts[info["pose"]] += 1
         self.pub_state.publish(String(data=json.dumps({"t": round(t, 3), "comp": "why" not in info, **info})))
 
 
