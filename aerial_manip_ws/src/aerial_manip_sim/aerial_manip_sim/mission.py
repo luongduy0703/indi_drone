@@ -124,7 +124,7 @@ class Mission(Node):
 
             def on_contacts(kind):
                 return lambda m: self.contacts[kind].append((self.now(), sorted(
-                    {f"{c.collision1.name.split('::')[-1]}|{c.collision2.name.split('::')[-1]}" for c in m.contacts})))
+                    {f"{c.collision1.name.split('::')[-1]}|{c.collision2.name.split('::')[0]}" for c in m.contacts})))
             self.create_subscription(Contacts, "/x500_arm/gear_contacts", on_contacts("gear"), 50)
             self.create_subscription(Contacts, "/x500_arm/arm_contacts", on_contacts("arm"), 50)
         except ImportError:
