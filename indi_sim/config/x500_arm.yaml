@@ -59,3 +59,52 @@ landing_gear:
 flow_rangefinder:
   xyz: [0.0, -0.22, -0.03]      # base_link FLU
   mass: 0.015                   # kg, flow + lidar module and bracket (ARK Flow class)
+
+# P7-3 perception study (SIM ONLY variant: make_x500_arm.py --perception, sim.launch.py perception:=p73, model in
+# gz/models_p73; the default model has none of this). Assumptions to confirm with the real hardware:
+#   camera  Raspberry Pi Camera Module 3 Wide (Sony IMX708, public specs: 4608x2592, 1.4 um pixels, f 2.75 mm, HFOV
+#           ~102 deg / VFOV ~67 deg, rolling shutter, autofocus from ~5 cm); pinhole from f / pixel: fx = 1964 px at
+#           full resolution (HFOV 99.1 / VFOV 67.1 deg, lens distortion not modelled); rendered at `width` x `height`
+#           (2304x1296 is the 56 fps full-FOV binned mode; the 120 fps 1536x864 mode is a sensor crop, to confirm);
+#           looking straight down (tilt 0), `wide`: x = the image width along the body x (forward), y = along body y
+#   lidar   LDROBOT LD06 (datasheet v1.0, inno-maker): 360 deg, 4500 samples/s fixed, scan 5-13 Hz (10 typ.), range
+#           0.02-12 m, ranging accuracy 30 mm typ. / 45 mm max, resolution 15 mm, angular resolution ~1 deg;
+#           42 g, 38.6x38.6x33.3 mm. Modelled as a gz gpu_lidar (whole scan at once, no rotation skew), gaussian
+#           noise noise_std; scan plane = body x-z through `xyz` (scan angle 0 = forward, -90 deg = down)
+#   marker  ArUco DICT_4X4_50 (as the table markers of the arm project) on the top face of the gripper plate beside
+#           the wrist servo (Plate_1 frame z +, up when the gripper points down; free area 21 x 21 mm)
+perception_p73:
+  camera:
+    width: 1152                 # rendered (half of 2304x1296; detection conservative, mm/px reported for 2304)
+    height: 648
+    focal_px_full: 1964.0       # at 4608 px width (2.75 mm / 1.4 um)
+    full_width: 4608
+    rate: 10.0                  # Hz rendered (statistics; the real loop would run at >= 30 Hz)
+    near: 0.02
+    far: 10.0
+    mounts:                     # base_link FLU; z: under the body plate (x500 body_bottom_z -0.018)
+      - {name: cam_x000_wx, xyz: [0.00, 0.0, -0.020], wide: x}
+      - {name: cam_x005_wx, xyz: [0.05, 0.0, -0.020], wide: x}
+      - {name: cam_x010_wx, xyz: [0.10, 0.0, -0.020], wide: x}
+      - {name: cam_x015_wx, xyz: [0.15, 0.0, -0.020], wide: x}
+      - {name: cam_x000_wy, xyz: [0.00, 0.0, -0.020], wide: y}
+      - {name: cam_x005_wy, xyz: [0.05, 0.0, -0.020], wide: y}
+      - {name: cam_x010_wy, xyz: [0.10, 0.0, -0.020], wide: y}
+      - {name: cam_x015_wy, xyz: [0.15, 0.0, -0.020], wide: y}
+  lidar:
+    name: ld06
+    xyz: [0.10, 0.0, -0.040]    # centre of the optical window, in front of the arm base (PCB box to x 0.081)
+    samples: 450                # per revolution (4500 / 10 Hz)
+    rate: 10.0
+    min_range: 0.02
+    max_range: 12.0
+    noise_std: 0.015            # m (datasheet accuracy 30 mm typ. ~ 2 sigma), the sensor model
+    sim_noise_std: 0.0          # m, gz sensor noise in the study runs: the geometry check classifies every beam
+                                # against the truth, noise_std is added offline (analyze_p73.py)
+    mass: 0.042
+  gripper_marker:
+    id: 40
+    tile: 0.020                 # m incl. the white border (marker 0.016)
+    marker: 0.016
+    link: Plate_1
+    xyz: [0.0225, 0.0, 0.0025]  # Plate_1 frame, centre of the free area beside the wrist servo

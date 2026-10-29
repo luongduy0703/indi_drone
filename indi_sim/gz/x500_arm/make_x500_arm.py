@@ -4,6 +4,11 @@
     python3 gz/x500_arm/make_x500_arm.py [--config config/x500_arm.yaml] [--out gz/models/x500_arm]
                                          [--gear-ext 0.155 --out gz/models_lg/x500_arm]
 
+--perception (P7-3, SIM ONLY study variant, config perception_p73; use --out gz/models_p73/x500_arm): the downward
+cameras of the mount sweep (one camera sensor per mount / orientation, image topics /p73/<name>/image), an LD06-like
+2D lidar (gpu_lidar, scan plane body x-z, /p73/<lidar>/scan) and an ArUco marker on the top face of the gripper
+plate (texture in the model). Camera links weigh 1 g each (one real camera), the lidar its datasheet mass.
+
 --gear-ext (m, default config landing_gear.extension = 0; P7-1 decision 2026-10-28): longer landing gear variant. The
 arm at home hangs below the x500 skids, so a landing off the stand rests on the arm. The variant adds, on each side, a
 vertical post under the leg / skid joint (x 0, y +-0.132) and a skid ext lower (same footprint as the x500 skid, so
@@ -308,6 +313,7 @@ def main():
     ap.add_argument("--config", default=str(INDI_SIM / "config" / "x500_arm.yaml"))
     ap.add_argument("--out", default=str(OUT_DIR))
     ap.add_argument("--gear-ext", type=float, help="landing gear extension [m] (default: config landing_gear)")
+    ap.add_argument("--perception", action="store_true", help="P7-3 cameras, lidar, gripper marker (SIM ONLY)")
     args = ap.parse_args()
     cfg = yaml.safe_load(open(args.config))
     lg = dict(cfg.get("landing_gear") or {})
@@ -436,6 +442,9 @@ def main():
     if cfg.get("flow_rangefinder"):
         for e in flow_rangefinder_links(cfg["flow_rangefinder"]):
             model.append(e)
+    if args.perception:
+        for e in perception_elements(cfg["perception_p73"], fk, model, out):
+            model.append(e)
     gear = gear_extension_boxes(lg) if ext > 0 else []
     if gear:
         model.append(gear_extension_link(gear))
@@ -470,6 +479,122 @@ def main():
                                        + ET.tostring(rsp, encoding="unicode") + "\n")
     shutil.rmtree(tmp)
     report(cfg, fk, mount_t, R_m, m_br, br_c, Ib, body_bottom, added, out, gear)
+
+
+# ------------------------------------------------------------------------------------------- P7-3 perception
+def rpy_of(R):
+    """roll, pitch, yaw (sdf convention, R = Rz Ry Rx) of a rotation matrix (pitch +-90 deg: roll 0)"""
+    pitch = float(np.arcsin(-np.clip(R[2, 0], -1, 1)))
+    if abs(R[2, 0]) > 1 - 1e-9:
+        return [0.0, pitch, float(np.arctan2(-R[0, 1], R[1, 1]))]
+    return [float(np.arctan2(R[2, 1], R[2, 2])), pitch, float(np.arctan2(R[1, 0], R[0, 0]))]
+
+
+def aruco_texture(marker_id, tile, marker, path, px=400):
+    """DICT_4X4_50 marker, white border up to `tile` (as the arm project's generate_aruco_models.py)"""
+    import cv2
+    img = cv2.aruco.generateImageMarker(cv2.aruco.getPredefinedDictionary(cv2.aruco.DICT_4X4_50), marker_id, px)
+    b = int(round(px * (tile - marker) / marker / 2))
+    img = cv2.copyMakeBorder(img, b, b, b, b, cv2.BORDER_CONSTANT, value=255)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    cv2.imwrite(str(path), cv2.cvtColor(img, cv2.COLOR_GRAY2BGR))
+
+
+def textured_tile(name, size, texture_uri, pose):
+    v = ET.Element("visual", name=name)
+    ET.SubElement(v, "pose").text = fmt(pose)
+    ET.SubElement(ET.SubElement(ET.SubElement(v, "geometry"), "box"), "size").text = fmt(size)
+    mat = ET.SubElement(v, "material")
+    ET.SubElement(mat, "diffuse").text = "1 1 1 1"
+    ET.SubElement(mat, "specular").text = "0 0 0 1"
+    metal = ET.SubElement(ET.SubElement(mat, "pbr"), "metal")
+    ET.SubElement(metal, "albedo_map").text = texture_uri
+    ET.SubElement(metal, "roughness").text = "1.0"
+    ET.SubElement(metal, "metalness").text = "0.0"
+    return v
+
+
+def sensor_link(name, xyz, R, mass, sensor):
+    link = ET.Element("link", name=f"{name}_link")
+    ET.SubElement(link, "pose", relative_to="base_link").text = fmt(list(xyz) + rpy_of(R))
+    inertial = ET.SubElement(link, "inertial")
+    ET.SubElement(inertial, "mass").text = f"{mass:.6g}"
+    it = ET.SubElement(inertial, "inertia")
+    for k in ("ixx", "iyy", "izz"):
+        ET.SubElement(it, k).text = "1e-06"
+    link.append(sensor)
+    j = ET.Element("joint", name=f"{name}_joint", type="fixed")
+    ET.SubElement(j, "parent").text = "base_link"
+    ET.SubElement(j, "child").text = link.get("name")
+    return [link, j]
+
+
+def perception_elements(pcfg, fk, model, out):
+    """P7-3 (module doc): camera and lidar links (base_link FLU), gripper marker visual on the SDF link that holds the
+    marker's URDF link after the fixed joint lumping"""
+    els = []
+    c = pcfg["camera"]
+    hfov = 2 * np.arctan(c["full_width"] / 2 / c["focal_px_full"])
+    for m in c["mounts"]:
+        # gz camera: optical axis = sensor x, image width (left) = sensor y, image up = sensor z
+        xs = np.array([0.0, 0.0, -1.0])
+        ys = np.array([1.0, 0.0, 0.0]) if m["wide"] == "x" else np.array([0.0, 1.0, 0.0])
+        R = np.column_stack([xs, ys, np.cross(xs, ys)])
+        sen = ET.Element("sensor", name=m["name"], type="camera")
+        ET.SubElement(sen, "always_on").text = "1"
+        ET.SubElement(sen, "update_rate").text = f"{c['rate']:g}"
+        ET.SubElement(sen, "topic").text = f"/p73/{m['name']}/image"
+        cam = ET.SubElement(sen, "camera")
+        ET.SubElement(cam, "horizontal_fov").text = f"{hfov:.6f}"
+        im = ET.SubElement(cam, "image")
+        ET.SubElement(im, "width").text = str(c["width"])
+        ET.SubElement(im, "height").text = str(c["height"])
+        ET.SubElement(im, "format").text = "R8G8B8"
+        clip = ET.SubElement(cam, "clip")
+        ET.SubElement(clip, "near").text = f"{c['near']:g}"
+        ET.SubElement(clip, "far").text = f"{c['far']:g}"
+        els += sensor_link(m["name"], m["xyz"], R, 0.001, sen)
+    lc = pcfg["lidar"]
+    n = int(lc["samples"])
+    sen = ET.Element("sensor", name=lc["name"], type="gpu_lidar")
+    ET.SubElement(sen, "always_on").text = "1"
+    ET.SubElement(sen, "update_rate").text = f"{lc['rate']:g}"
+    ET.SubElement(sen, "topic").text = f"/p73/{lc['name']}/scan"
+    lid = ET.SubElement(sen, "lidar")
+    scan = ET.SubElement(lid, "scan")
+    h = ET.SubElement(scan, "horizontal")
+    for k, v in (("samples", n), ("resolution", 1), ("min_angle", -np.pi), ("max_angle", np.pi - 2 * np.pi / n)):
+        ET.SubElement(h, k).text = f"{v:.6f}" if isinstance(v, float) else str(v)
+    v = ET.SubElement(scan, "vertical")
+    for k, val in (("samples", 1), ("resolution", 1), ("min_angle", 0), ("max_angle", 0)):
+        ET.SubElement(v, k).text = str(val)
+    rng = ET.SubElement(lid, "range")
+    ET.SubElement(rng, "min").text = f"{lc['min_range']:g}"
+    ET.SubElement(rng, "max").text = f"{lc['max_range']:g}"
+    ET.SubElement(rng, "resolution").text = "0.001"
+    noise = ET.SubElement(lid, "noise")
+    ET.SubElement(noise, "type").text = "gaussian"
+    ET.SubElement(noise, "mean").text = "0"
+    ET.SubElement(noise, "stddev").text = f"{lc.get('sim_noise_std', lc['noise_std']):g}"
+    # scan plane = body x-z: sensor x forward, sensor y up (roll +90 deg), scan angle -90 deg = down
+    els += sensor_link(lc["name"], lc["xyz"], rot_axis([1, 0, 0], np.pi / 2), float(lc["mass"]), sen)
+    # gripper marker on the SDF link holding gm["link"] (fixed joints lumped: walk up the fixed joints)
+    gm = pcfg["gripper_marker"]
+    parent = {j.find("child").get("link"): j for js in fk.children.values() for j in js}
+    host = gm["link"]
+    while host in parent and parent[host].get("type") == "fixed":
+        host = parent[host].find("parent").get("link")
+    T = fk.frames({})
+    (Rh, th), (Rl, tl) = T[host], T[gm["link"]]
+    p = Rh.T @ (tl + Rl @ np.array(gm["xyz"], float) - th)
+    Rr = Rh.T @ Rl
+    tex = out / "materials" / "textures" / f"aruco_{gm['id']}.png"
+    aruco_texture(int(gm["id"]), float(gm["tile"]), float(gm["marker"]), tex)
+    link = next(l for l in model.findall("link") if l.get("name") == host)
+    link.append(textured_tile("gripper_marker", [gm["tile"], gm["tile"], 0.0005],
+                              f"model://x500_arm/materials/textures/{tex.name}",
+                              list(p + Rr @ np.array([0, 0, 0.00025])) + rpy_of(Rr)))
+    return els
 
 
 # ------------------------------------------------------------------------------------- landing gear extension
