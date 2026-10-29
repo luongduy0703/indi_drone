@@ -22,6 +22,7 @@ from rclpy.qos import HistoryPolicy, QoSProfile, ReliabilityPolicy
 from sensor_msgs.msg import Image, LaserScan
 
 CFG = Path(__file__).resolve().parent / "config" / "x500_arm.yaml"
+MODEL_SDF = Path(__file__).resolve().parent / "gz" / "models_p73" / "x500_arm" / "model.sdf"
 HSV_LO, HSV_HI = (5, 150, 80), (16, 255, 255)  # orange ball (rendered hue 14 on OpenCV 0-180, S 162; the stand wedges: H 18 S 120)
 
 
@@ -32,6 +33,12 @@ class Probe(Node):
         self.out = Path(out)
         self.cams = [m["name"] for m in pc["camera"]["mounts"]]
         self.lidar = pc["lidar"]["name"]
+        self.markers = [m["id"] for m in pc.get("gripper_markers", [])]
+        # texture URI of the gripper markers in the model of this run (the first p73 runs had model://x500_arm, which
+        # resolves to gz/models without the textures: plain white tiles, no detection possible)
+        sdf = MODEL_SDF.read_text() if MODEL_SDF.exists() else ""
+        i = sdf.find("aruco_4")
+        self.marker_uri = sdf[sdf.rfind(">", 0, i) + 1:i].rsplit("/", 1)[0] if i >= 0 else None
         self.det = cv2.aruco.ArucoDetector(cv2.aruco.getPredefinedDictionary(cv2.aruco.DICT_4X4_50),
                                            cv2.aruco.DetectorParameters())
         self.images, self.scans = [], []
@@ -77,7 +84,8 @@ class Probe(Node):
         np.savez_compressed(tmp, images=np.array(json.dumps(self.images)),
                             scan_t=np.array([s[0] for s in self.scans]),
                             scans=np.array([s[1] for s in self.scans]) if self.scans else np.zeros((0, 0)),
-                            meta=np.array(json.dumps({"cams": self.cams, "lidar": self.lidar,
+                            meta=np.array(json.dumps({"cams": self.cams, "lidar": self.lidar, "gripper_markers": self.markers,
+                                                      "gripper_marker_uri": self.marker_uri,
                                                       "scan": self.scan_meta})))
         tmp.replace(self.out.with_name(self.out.name + ".npz"))
 
