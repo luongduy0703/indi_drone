@@ -100,7 +100,8 @@ def run(js_path):
     states = [(e["t"], e.get("state", "")) for e in js["events"] if e["event"] == "task_state"]
     t_ret = next((t for t, s in states if s.startswith("RETURNING")), None)
     put_back = any(s.startswith("COOLDOWN: object put back") for _, s in states)
-    out = {"run": bag.name, "put_back": put_back, "landed_on_stand": js.get("landed_on_stand")}
+    out = {"run": bag.name, "put_back": put_back, "landed_on_stand": js.get("landed_on_stand"),
+           "seed": (js.get("meta") or {}).get("seed")}  # run_mission.sh metadata (from 2026-10-29 round 5)
     if t_ret is None:
         return {**out, "pick": False, "why": "no RETURNING"}
     qa = np.array([q.get("Revolute_Joint_Active", 0.0) for q in qj])

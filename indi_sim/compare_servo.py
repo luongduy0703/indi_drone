@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """P7-3 round 4 (2026-10-29): paired comparison of visual servoing campaigns analysed by analyze_servo.py.
 
-Every campaign runs the fake_mocap seeds SEED0 .. SEED0 + 4 in order (run_p71_campaign.sh servo), so the runs pair up
-by their order in time (the seed is not logged): run k of every stage had the same EV noise.
+Runs pair up by their fake_mocap seed (mission.json meta, run_mission.sh from round 5); stages without it (rounds 3-4)
+ran the seeds SEED0 .. SEED0 + 4 in order, so they pair by their order in time (SEED0 = 1411 there).
 
 usage: python3 compare_servo.py --out results/p73r4_compare r3=results/p73v_servo.json s1=results/p73s1_servo.json ...
 """
@@ -69,6 +69,8 @@ def main():
     for s in a.stages:
         label, path = s.split("=", 1)
         runs = sorted(json.loads(Path(path).read_text()), key=lambda r: r["run"])
+        if all(r.get("seed") is not None for r in runs):
+            runs.sort(key=lambda r: r["seed"])
         stages.append((label, runs))
     M = [(label, metrics(runs)) for label, runs in stages]
     L = ["# P7-3 visual servoing, paired stages (same seeds in the same order)", "",
@@ -76,7 +78,7 @@ def main():
          "| quantity | " + " | ".join(label for label, _ in M) + " |", "|---|" + "---|" * len(M)]
     for name, key in ROWS:
         L.append(f"| {name} | " + " | ".join(m[key] for _, m in M) + " |")
-    L += ["", "## Per seed (run order): close-start error / closing max [mm], J2/J3 p2p [deg], pick", "",
+    L += ["", "## Per seed: close-start error / closing max [mm], J2/J3 p2p [deg], pick", "",
           "| run | " + " | ".join(label for label, _ in M) + " |", "|---|" + "---|" * len(M)]
     n = max(len(runs) for _, runs in stages)
     for k in range(n):
