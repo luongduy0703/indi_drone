@@ -24,6 +24,9 @@ Every scan (LD06, angles use_deg only: the upper half hits the body plate):
     = the base_link height measured by the LD06 alone (the camera z noise cancels, the tilt does not); round 4 step 3:
     the pose z (step 2) is the median of these LD06 heights over the scans of the last lidar_timeout s (the camera z
     without a fresh scan)
+  - round 5 step 4: hits inside the drone's boxes (landing gear, body: drone_obstacles, base_link) or the arm's URDF
+    collision boxes (FK of the measured joints, fingers included), each grown by lidar_box_margin, are dropped first;
+    the table height uses the hits within +-lidar_gate of the table plane (the expected table height band)
   - hits near the ball (horizontal < 5 cm from it, 1-8 cm above the table) -> circle of the known ball radius cut by
     the scan plane -> ball centre z (the record's z: median of the fits while the record is open)
 /vision/state (String JSON per image): markers, RMS, pose, LD06 dz, ball share, record, gripper marker, residual,
@@ -50,8 +53,9 @@ from std_msgs.msg import String
 from aerial_manip_sim.arm_model import rot_axis
 from aerial_manip_sim.arm_motion import ARM_MOUNT, BASE_LINK_Z, TASK_BASE_OFFSET
 from aerial_manip_sim.assarm_task.kinematics import ARM_JOINTS, ArmModel
-from aerial_manip_sim.vision_geom import (BallRecorder, ball_area_px, ball_from_scan, find_ball, marker_center_camera,
-                                          marker_corners, ray_plane, scan_points, solve_pose, table_offset)
+from aerial_manip_sim.vision_geom import (BallRecorder, ball_area_px, ball_from_scan, find_ball, in_boxes,
+                                          marker_center_camera, marker_corners, ray_plane, rpy_R, scan_points,
+                                          solve_pose, table_offset, urdf_boxes)
 
 SENSOR_QOS = QoSProfile(reliability=ReliabilityPolicy.BEST_EFFORT, history=HistoryPolicy.KEEP_LAST, depth=1)
 # the 2.7 MB images go over UDP in fragments (larger than the FastDDS shared memory segment): best effort lost whole
@@ -114,6 +118,8 @@ class OnboardVision(Node):
         p("lidar_gate", 0.06)                   # m, |table hit z| for the height check
         p("lidar_timeout", 0.35)                # s, LD06 height correction age
         p("max_residual", 0.03)                 # m, gripper marker residual larger = rejected
+        p("drone_obstacles", "")                # config/x500_obstacles.yaml (drone boxes, base_link); "" = none
+        p("lidar_box_margin", 0.02)             # m, drone / arm boxes grown by this for the LD06 hits (~ its noise)
         p("snap_dir", "")                       # "" = no snapshots
         p("snap_period", 5.0)                   # s (sim)
         g = lambda n: self.get_parameter(n).value  # noqa: E731
@@ -148,6 +154,13 @@ class OnboardVision(Node):
         self.pub_share, self.good_share, self.min_circ = g("pub_share"), g("good_share"), g("min_circularity")
         self.gate, self.lidar_timeout, self.max_res = g("lidar_gate"), g("lidar_timeout"), g("max_residual")
         self.rec = BallRecorder(g("record_window"))
+        self.box_margin = g("lidar_box_margin")
+        self.drone_boxes = []                   # (R, centre, half) in base_link
+        if g("drone_obstacles"):
+            for b in yaml.safe_load(open(g("drone_obstacles")))["boxes"].values():
+                self.drone_boxes.append((rpy_R(*b["rpy"]), np.array(b["xyz"], float), np.array(b["size"]) / 2))
+        self.arm_boxes = []                     # (link, R, centre, half) in the link (URDF collision boxes)
+        self.scan_stats = None                  # (kept angles, kept after the boxes, table hits) of the last scan
         self.snap_dir = Path(g("snap_dir")) if g("snap_dir") else None
         self.snap_period, self.t_snap = g("snap_period"), -1e9
         if self.snap_dir is not None:
@@ -182,6 +195,7 @@ class OnboardVision(Node):
     def on_description(self, m):
         if self.model is None:
             self.model = ArmModel(m.data)
+            self.arm_boxes = urdf_boxes(m.data)
 
     def on_task_state(self, m):
         state = m.data.split(":")[0]
@@ -204,9 +218,14 @@ class OnboardVision(Node):
         if not len(pts):
             return
         pt = o + pts @ R_tl.T
+        n_angles = len(pt)
+        boxes = self.body_boxes(R_tb, t_tb)
+        if boxes:
+            pt = pt[~in_boxes(pt, boxes, self.box_margin)]
         rec = self.rec.record()
         ball_xy = rec[1][:2] if rec is not None else self.ball_xy
         dz = table_offset(pt, self.ext_x, self.ext_y, self.gate, exclude=ball_xy)
+        self.scan_stats = (n_angles, len(pt), dz[1] if dz is not None else 0)
         if dz is not None:
             self.dz = (t, *dz)
             self.z_lidar.append((t, t_tb[2] - dz[0]))
@@ -221,6 +240,16 @@ class OnboardVision(Node):
                 self.counts["ball_fit"] += 1
                 while self.ball_z and t - self.ball_z[0][0] > 2.0:
                     self.ball_z.popleft()
+
+    def body_boxes(self, R_tb, t_tb):
+        """the drone's and the arm's boxes in the table frame (R, centre, half) for a base_link pose"""
+        out = [(R_tb @ R, t_tb + R_tb @ c, h) for R, c, h in self.drone_boxes]
+        if self.model is not None and self.arm_boxes and all(j in self.q for j in ARM_JOINTS):
+            R_ta, t_ta = R_tb @ self.R_ba, t_tb + R_tb @ self.t_ba
+            for link, R, c, h in self.arm_boxes:
+                T = self.model.link_transform(link, self.q)  # task frame (arm base at task_base_offset)
+                out.append((R_ta @ T[:3, :3] @ R, t_ta + R_ta @ (T[:3, :3] @ c + T[:3, 3] - self.off), h))
+        return out
 
     # ------------------------------------------------------------------ camera
     def on_image(self, m):
@@ -260,6 +289,8 @@ class OnboardVision(Node):
             st["dz"] = round(dz, 4)
             st["dz_n"] = len(zs)
         st["pose"] = True
+        if self.scan_stats is not None:
+            st["scan"] = list(self.scan_stats)
         st["base"] = [round(float(v), 4) for v in t_tb]
         # drone model origin in the world through the table placement (arm_servo's frame)
         R_w = self.R_wt @ R_tb

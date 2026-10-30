@@ -245,6 +245,7 @@ def setup(context):
                  parameters=[sim_time]),
             Node(package="aerial_manip_sim", executable="onboard_vision", output="screen",
                  parameters=[sim_time, {"table_pose": table_pose, "task_base_offset": task_offset,
+                                        "drone_obstacles": obstacles,
                                         "snap_dir": str(SIM / "logs" / f"{a('tag')}_{stamp}.servo_snaps")}])]
     if p73:  # SIM ONLY perception study: images / scans to ROS, the probe keeps detections and scans (P7-3)
         import yaml
