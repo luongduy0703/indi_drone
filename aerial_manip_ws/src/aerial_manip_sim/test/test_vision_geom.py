@@ -3,8 +3,9 @@ import math
 import cv2
 import numpy as np
 
-from aerial_manip_sim.vision_geom import (BALL_R, BallRecorder, ball_from_scan, fit_circle_known_r, marker_corners,
-                                          ray_plane, scan_points, solve_pose, table_offset)
+from aerial_manip_sim.vision_geom import (BALL_R, BallRecorder, ball_from_scan, fit_circle_known_r, in_boxes,
+                                          marker_corners, ray_plane, rpy_R, scan_points, solve_pose, table_offset,
+                                          urdf_boxes)
 
 K = np.array([[518.26, 0, 640.0], [0, 543.9, 360.0], [0, 0, 1]])
 
@@ -86,3 +87,15 @@ def test_ball_recorder_freeze():
     assert abs(b.record()[0] - 1.9) < 1e-9
     b.reset()
     assert b.record() is None
+
+
+def test_in_boxes_and_urdf_boxes():
+    urdf = """<robot name="r"><link name="world"/><link name="a"><collision><origin xyz="0.1 0 0" rpy="0 0 1.5707963"/>
+        <geometry><box size="0.2 0.04 0.02"/></geometry></collision></link></robot>"""
+    (link, R, c, h), = urdf_boxes(urdf)
+    assert link == "a" and np.allclose(c, [0.1, 0, 0]) and np.allclose(h, [0.1, 0.02, 0.01])
+    assert np.allclose(R, rpy_R(0, 0, 1.5707963))
+    # turned 90 deg about z: the long side along y
+    p = np.array([[0.1, 0.09, 0.0], [0.135, 0.0, 0.0], [0.1, 0.0, 0.025], [0.1, 0.0, 0.0]])
+    assert in_boxes(p, [(R, c, h)]).tolist() == [True, False, False, True]
+    assert in_boxes(p, [(R, c, h)], margin=0.02).tolist() == [True, True, True, True]

@@ -101,6 +101,39 @@ def scan_points(ranges, angle_min, angle_inc, rmin, rmax, use_deg):
     return np.stack([r[keep] * np.cos(a[keep]), r[keep] * np.sin(a[keep]), np.zeros(keep.sum())], -1), ad[keep]
 
 
+def urdf_boxes(urdf_xml):
+    """<collision><box> of every URDF link: [(link, R in the link, centre in the link, half size)]"""
+    import xml.etree.ElementTree as ET
+    out = []
+    for link in ET.fromstring(urdf_xml).findall("link"):
+        for c in link.findall("collision"):
+            box = c.find("geometry/box")
+            if box is None:
+                continue
+            o = c.find("origin")
+            xyz = [float(v) for v in (o.get("xyz", "0 0 0") if o is not None else "0 0 0").split()]
+            rpy = [float(v) for v in (o.get("rpy", "0 0 0") if o is not None else "0 0 0").split()]
+            out.append((link.get("name"), rpy_R(*rpy), np.array(xyz), np.array([float(v) for v in
+                                                                                 box.get("size").split()]) / 2))
+    return out
+
+
+def rpy_R(r, p, y):
+    cr, sr, cp, sp, cy, sy = math.cos(r), math.sin(r), math.cos(p), math.sin(p), math.cos(y), math.sin(y)
+    return np.array([[cy * cp, cy * sp * sr - sy * cr, cy * sp * cr + sy * sr],
+                     [sy * cp, sy * sp * sr + cy * cr, sy * sp * cr - cy * sr],
+                     [-sp, cp * sr, cp * cr]])
+
+
+def in_boxes(p, boxes, margin=0.0):
+    """mask of the points p (n x 3) inside any box (R, centre, half size; same frame as p) grown by margin"""
+    p = np.asarray(p, float)
+    m = np.zeros(len(p), bool)
+    for R, c, h in boxes:
+        m |= np.all(np.abs((p - c) @ R) <= h + margin, axis=1)
+    return m
+
+
 def table_offset(pts_table, extent_x, extent_y, gate, margin=0.03, exclude=None, exclude_r=0.05, min_pts=10):
     """height of the table top in the table frame seen by the scan (0 if the camera pose is right): median z of the
     hits over the table (inside the extents less margin, |z| < gate, away from `exclude` xy) -> (dz, n) or None"""
