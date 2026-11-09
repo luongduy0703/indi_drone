@@ -3,7 +3,7 @@ import cv2
 import numpy as np
 import pytest
 
-from assarm_perception.vision import (TableMarker, find_colour_blob, image_to_bgr, marker_corners_world,
+from aerial_manip_sim.webcam_perception.vision import (TableMarker, find_colour_blob, image_to_bgr, marker_corners_world,
                                       matrix_to_quaternion, pixel_to_plane, project_world_point,
                                       quaternion_to_matrix, solve_camera_pose)
 

@@ -3,18 +3,20 @@
     source ~/INDI_drone/indi_sim/env/harmonic.sh
     ros2 launch aerial_manip_sim sim.launch.py [mode:=script|pipeline|idle] [rate_mode:=0|1] [gui:=true]
         [scenario:=reach_slow] [pose_source:=estimate|groundtruth] [bag:=true] [tag:=b_test]
-        [task:=drone|original] [joint_speed:=0.8] [nav:=flow|gps|ev] [table_link_clearance:=0.05] [hover_up:=0.04]
+        [task:=drone] [joint_speed:=0.8] [nav:=flow|gps|ev] [table_link_clearance:=0.05] [hover_up:=0.04]
         [comp:=none|groundtruth|estimate|vision] [arm_actuator:=gz|servo] [servo_deadband_deg:=1.0]
         [one_sided:=false] [one_sided_offset_deg:=0.0,0.0]
         [perception:=p73|servo]
 
 mode script: world with the landing stand, arm_motion plays config/arm_scenarios.yaml on ~/run.
-mode pipeline: world indi_pick_place (stand + table setup of the arm project, make_pick_world.py), the arm
-  project's perception (perception.launch.py, unchanged) and task_manager (task.yaml unchanged; its two inputs
-  are remapped to arm_motion's relay and two thresholds overridden here, TASK_OVERRIDES), started once the model
-  is spawned. Needs the arm project overlay (harmonic.sh sources it).
-  task:=drone (default): aerial_manip_sim's copy of task_manager, planner kept clear of the landing gear / body
-  (config/x500_obstacles.yaml); task:=original: the arm project's task_manager (Part B round 2).
+mode pipeline: world indi_pick_place (stand + table setup of the arm project, make_pick_world.py, models in
+  indi_sim/gz), the fixed-webcam perception (webcam_perception, copy of the arm project's, config/perception_sim.yaml)
+  and task_manager (aerial_manip_sim's copy, config/task.yaml = the arm project's, unchanged; its two inputs are
+  remapped to arm_motion's relay and two thresholds overridden here, TASK_OVERRIDES), started once the model is
+  spawned. The old arm project is not needed any more (2026-11-09, CoVip integration).
+  task:=drone (only value): the task_manager copy, planner kept clear of the landing gear / body
+  (config/x500_obstacles.yaml). task:=original (the arm project's own task_manager, Part B round 2) was removed with
+  the dependency on the old project: reproduce it with the tag pre-covip-integration.
   joint_speed: task_manager's joint speed [rad/s] (task.yaml 0.8; Part B lever b: 0.4).
 hover_up: the drone works this much above the table frame's hover height (indi_pick_place.json, 1.3 m): the arm base
   is then hover_up higher in the task frame (task_base_offset of arm_motion / task_manager / arm_servo), mission flies
@@ -52,7 +54,6 @@ from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch_ros.actions import Node
 
 SIM = Path.home() / "INDI_drone" / "indi_sim"
-ARM_PROJECT = Path.home() / "realtime-object-detection-for-robotic-arm-applications" / "ros2_ws" / "src"
 BAG_TOPICS = ["/joint_states", "/arm/com", "/arm/com_offset", "/arm/home_error", "/arm/events", "/manip/state",
               "/manip/setpoint", "/manip/arm_unlocked", "/manip/stand", "/fmu/out/indi_status",
               "/fmu/out/vehicle_odometry", "/fmu/out/vehicle_local_position", "/fmu/out/vehicle_status",
@@ -92,6 +93,9 @@ def setup(context):
     if os.environ.get("INDI_ENV") != "harmonic":
         raise RuntimeError("source ~/INDI_drone/indi_sim/env/harmonic.sh first")
     pipeline = a("mode") == "pipeline"
+    if a("task") != "drone":
+        raise RuntimeError("task:=original (the old arm project's task_manager) was removed on 2026-11-09: "
+                           "git checkout pre-covip-integration to reproduce it")
     xs.stop()  # no other SITL / Gazebo / ROS side of indi_sim (same ROS domain)
     gear_ext = float(a("gear_ext"))
     p73 = a("perception") == "p73"  # P7-3 perception study (SIM ONLY): sensor model variant + floor markers world
@@ -115,7 +119,6 @@ def setup(context):
         info = json.loads(world.with_suffix(".json").read_text())
         world_name, table_pose = info["world"], info["table_pose"]
     e = xs.env()
-    e["GZ_SIM_RESOURCE_PATH"] += f":{ARM_PROJECT / 'assarm_description' / 'models'}"
     for f in sitl.ROOTFS.glob("parameters*.bson"):  # fresh parameters every run
         f.unlink()
     sitl.install_logger_topics()
@@ -189,33 +192,24 @@ def setup(context):
     if a("gui") == "true":
         actions.append(ExecuteProcess(cmd=["gz", "sim", "-g"], env=e, output="log"))
     if pipeline:
-        from ament_index_python.packages import PackageNotFoundError, get_package_share_directory
-        try:
-            task_share = Path(get_package_share_directory("assarm_task"))
-            perception_share = Path(get_package_share_directory("assarm_perception"))
-        except PackageNotFoundError as err:
-            raise RuntimeError("arm project packages not found: source its install/local_setup.bash "
-                               "(harmonic.sh does it)") from err
         # started once the model is spawned and ros2_control runs (/joint_states): starting them together with the
         # spawn raced gz_ros2_control's robot_description request (1/5 starts hung)
         wait_spawn = Node(package="aerial_manip_sim", executable="wait_topic", output="log",
                           arguments=["/joint_states", "sensor_msgs/msg/JointState"])
-        # the arm project's perception (fixed webcam) unless the onboard camera replaces it (perception:=servo)
+        # the fixed-webcam perception (copy of the arm project's, webcam_perception, SIM ONLY) unless the onboard
+        # camera replaces it (perception:=servo)
         pipeline_nodes = [] if servo else [
             Node(package="ros_gz_bridge", executable="parameter_bridge", output="screen",
                  arguments=["/camera/image@sensor_msgs/msg/Image[gz.msgs.Image",
                             "/camera/camera_info@sensor_msgs/msg/CameraInfo[gz.msgs.CameraInfo"],
-                 remappings=[("/camera/image", "/camera/image_raw")]),
-            IncludeLaunchDescription(PythonLaunchDescriptionSource(str(perception_share / "launch" /
-                                                                       "perception.launch.py")),
-                                     launch_arguments={"use_sim_time": "true"}.items())]
+                 remappings=[("/camera/image", "/camera/image_raw")])] + [
+            Node(package="aerial_manip_sim", executable=f"webcam_{n}", name=n, output="screen",
+                 parameters=[str(_share() / "config" / "perception_sim.yaml"), sim_time])
+            for n in ("table_localizer", "object_localizer")]
         pipeline_nodes += [
-            Node(package="assarm_task" if a("task") == "original" else "aerial_manip_sim",
-                 executable="task_manager" if a("task") == "original" else "drone_task_manager",
-                 name="task_manager", output="screen",
-                 parameters=[str(task_share / "config" / "task.yaml"), sim_time, TASK_OVERRIDES,
+            Node(package="aerial_manip_sim", executable="drone_task_manager", name="task_manager", output="screen",
+                 parameters=[str(_share() / "config" / "task.yaml"), sim_time, TASK_OVERRIDES,
                              {"joint_speed": float(a("joint_speed"))},
-                             {} if a("task") == "original" else
                              {"drone_obstacles": obstacles,
                               "joint_limits": str(_share() / "config" / "joint_limits.yaml"),
                               "table_link_clearance": float(a("table_link_clearance")),
@@ -289,7 +283,8 @@ def generate_launch_description():
         DeclareLaunchArgument("pose_source", default_value="estimate", description="estimate | groundtruth"),
         DeclareLaunchArgument("hover_height", default_value="1.3", description="m above the floor"),
         DeclareLaunchArgument("bag", default_value="true"),
-        DeclareLaunchArgument("task", default_value="drone", description="drone | original task_manager"),
+        DeclareLaunchArgument("task", default_value="drone",
+                              description="drone (original: removed, tag pre-covip-integration)"),
         DeclareLaunchArgument("joint_speed", default_value="0.8", description="task_manager joint speed [rad/s]"),
         DeclareLaunchArgument("tag", default_value="b_sim"),
         DeclareLaunchArgument("table_link_clearance", default_value="0.05",

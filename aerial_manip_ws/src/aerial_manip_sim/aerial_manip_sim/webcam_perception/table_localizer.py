@@ -12,7 +12,7 @@ from rclpy.qos import qos_profile_sensor_data
 from sensor_msgs.msg import CameraInfo, Image
 from tf2_ros import TransformBroadcaster
 
-from assarm_perception.vision import (PoseFilter, TableMarker, image_to_bgr, make_aruco_detector,
+from aerial_manip_sim.webcam_perception.vision import (PoseFilter, TableMarker, image_to_bgr, make_aruco_detector,
                                       solve_camera_pose)
 
 

@@ -7,7 +7,7 @@ package_name = "aerial_manip_sim"
 setup(
     name=package_name,
     version="0.1.0",
-    packages=[package_name, package_name + ".assarm_task"],
+    packages=[package_name, package_name + ".assarm_task", package_name + ".webcam_perception"],
     data_files=[
         ("share/ament_index/resource_index/packages", ["resource/" + package_name]),
         ("share/" + package_name, ["package.xml"]),
@@ -34,6 +34,8 @@ setup(
             "servo_model = aerial_manip_sim.servo_model:main",
             "fake_mocap = aerial_manip_sim.fake_mocap:main",
             "drone_task_manager = aerial_manip_sim.assarm_task.task_manager:main",
+            "webcam_table_localizer = aerial_manip_sim.webcam_perception.table_localizer:main",
+            "webcam_object_localizer = aerial_manip_sim.webcam_perception.object_localizer:main",
         ],
     },
 )

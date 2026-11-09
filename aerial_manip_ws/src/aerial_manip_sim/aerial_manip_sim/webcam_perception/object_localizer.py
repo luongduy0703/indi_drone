@@ -14,7 +14,7 @@ from rclpy.time import Time
 from sensor_msgs.msg import CameraInfo, Image
 from tf2_ros import Buffer, TransformException, TransformListener
 
-from assarm_perception.vision import (find_colour_blob, image_to_bgr, pixel_to_plane, project_world_point,
+from aerial_manip_sim.webcam_perception.vision import (find_colour_blob, image_to_bgr, pixel_to_plane, project_world_point,
                                       quaternion_to_matrix)
 
 
