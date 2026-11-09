@@ -20,14 +20,18 @@ it still fits the stand), carbon tube boxes (landing_gear.tube, landing_gear.lin
 directory (PX4_GZ_MODELS). The variant also writes x500_obstacles.yaml (aerial_manip_sim config + the new boxes, for
 the planner gear check) and reports the extra mass, inertia, the arm-to-skid margin and the static tip-over angles.
 
-The output (model, URDF, meshes copied from the arm project) is generated, not in git; PX4 spawns it with
+The arm comes from aerial_manip_ws/src/arm_description (copy of CoVip's assarm_description, the only arm URDF source
+since 2026-11-09; before: the old arm project's assarm_description, tag pre-covip-integration).
+The output (model, URDF, meshes copied from arm_description) is generated, not in git; PX4 spawns it with
 PX4_GZ_MODELS=indi_sim/gz/models (used by px4-rc.gzsim when Gazebo is already running).
 
 Steps:
   1. xacro of the original assarm.xacro + the drone ros2_control copy (assarm_x500.*.xacro), home pose as
      initial positions; base_link renamed to arm_base_link (the x500 has a base_link).
-  2. a box collision on every arm link without one (bounding box of its visual mesh), the finger boxes of the
-     original are kept. Masses and inertias are not touched.
+  2. collisions (sim policy, unchanged by the CoVip switch): the CoVip mesh collisions are dropped; the fingers get
+     the pad boxes of the pre-CoVip URDF (FINGER_BOXES, the ArmModel tool point is defined on them), the gripper
+     pivot arms none (inside the gripper envelope, no collide_bitmask bit left), every other link a box = bounding
+     box of its visual mesh. Masses and inertias are not touched.
   3. URDF -> SDF with `gz sdf -p` (fixed joints lumped, mimic tags dropped: gz_ros2_control drives the mimic
      joints like in the original Fortress setup). A contact sensor on every arm collision, all on one topic.
   4. model.sdf: x500_base (merge include, unchanged), mounting bracket, arm links posed relative to the
@@ -57,6 +61,11 @@ CONTACT_TOPIC = "/x500_arm/arm_contacts"  # read by contact_monitor.py
 GEAR_CONTACT_TOPIC = "/x500_arm/gear_contacts"  # landing gear extension (--gear-ext), P7-1 gear touch test
 OUT_DIR = INDI_SIM / "gz" / "models" / "x500_arm"  # generated, not in git (PX4_GZ_MODELS=indi_sim/gz/models)
 G = 9.80665
+# finger collision boxes of the pre-CoVip assarm.xacro (link frame; aerial_manip_sim assarm_task kinematics
+# _FINGER_PAD is the pad point on them): [xyz centre], [size]
+FINGER_BOXES = {"Gripper_Left_1": ([0.0035, 0.0032, -0.0288], [0.0210, 0.0180, 0.0715]),
+                "Gripper_Right_1": ([-0.0035, 0.0032, -0.0288], [0.0210, 0.0180, 0.0715])}
+NO_COLLISION = ("Pivot_Arm_Left_1", "Pivot_Arm_Right_1")  # gripper parallelogram links (CoVip URDF)
 GZ_TYPE = "gz_type_attr"  # stand-in for the gz:type attribute of custom sensors (flow_rangefinder_links)
 
 
@@ -96,7 +105,8 @@ def expand_xacro(cfg, desc_dir):
             f"q1:={home['Revolute_Joint_1']}", f"q2:={home['Revolute_Joint_2']}",
             f"q3:={home['Revolute_Joint_3']}", f"q4:={home['Revolute_Joint_4']}",
             f"q_gripper:={home['Revolute_Joint_Active']}"]
-    # assarm.xacro includes $(find assarm_description)/urdf/materials.xacro: the package must be found
+    # assarm.xacro includes $(find arm_description)/urdf/materials.xacro: the package must be found (colcon build of
+    # aerial_manip_ws, description_dir = aerial_manip_ws/src/arm_description)
     ws_install = desc_dir.parents[1] / "install"
     cmd = (f"source /opt/ros/humble/setup.bash && source {ws_install}/setup.bash && "
            f"xacro {HERE / 'assarm_x500.urdf.xacro'} " + " ".join(args))
@@ -114,11 +124,23 @@ def rename_link(root, old, new):
                 e.set("link", new)
 
 
+def set_collisions(root):
+    """sim collision policy (module doc step 2): drop the URDF collisions, finger pad boxes on the fingers"""
+    for l in root.findall("link"):
+        for c in l.findall("collision"):
+            l.remove(c)
+        if l.get("name") in FINGER_BOXES:
+            xyz, size = FINGER_BOXES[l.get("name")]
+            c = ET.SubElement(l, "collision")
+            ET.SubElement(c, "origin", xyz=fmt(xyz), rpy="0 0 0")
+            ET.SubElement(ET.SubElement(c, "geometry"), "box", size=fmt(size))
+
+
 def add_collisions(root, mesh_dir):
-    """box collision = bounding box of the visual mesh, for links without a collision"""
+    """box collision = bounding box of the visual mesh, for links without a collision (except NO_COLLISION)"""
     added = []
     for l in root.findall("link"):
-        if l.find("collision") is not None:
+        if l.find("collision") is not None or l.get("name") in NO_COLLISION:
             continue
         v = l.find("visual")
         if v is None:
@@ -253,6 +275,17 @@ def set_collide_bitmask(collision, mask):
     ET.SubElement(con, "collide_bitmask").text = f"{mask:#06x}"
 
 
+def prepare_arm_link(l):
+    """gz sdf -p poses child links relative to their joint frame: only the root link (model frame) is moved"""
+    p = l.find("pose")
+    if p is None:
+        p = ET.Element("pose")
+        p.text = "0 0 0 0 0 0"
+        l.insert(0, p)
+    if p.get("relative_to", "__model__") == "__model__":
+        p.attrib = {"relative_to": "arm_mount"}
+
+
 def box_inertia(m, size):
     x, y, z = size
     return np.diag([m * (y * y + z * z), m * (x * x + z * z), m * (x * x + y * y)]) / 12
@@ -342,6 +375,7 @@ def main():
     for lim in root.iter("limit"):  # arm joint speed (config arm.joint_velocity_limit, P7-0)
         if lim.get("velocity") is not None:
             lim.set("velocity", f"{float(cfg['arm']['joint_velocity_limit']):g}")
+    set_collisions(root)
     added = add_collisions(root, desc_dir / "meshes")
     fk = ArmFK(root, desc_dir / "meshes", base)
 
@@ -421,19 +455,16 @@ def main():
     ET.SubElement(j, "child").text = "arm_mount_bracket"
     # arm links / joints
     shared = []  # arm links on bit 0 (with the bracket)
-    for bit, l in enumerate(arm_sdf.findall("link"), start=1):
+    for l in arm_sdf.findall("link"):  # links without a collision (NO_COLLISION) need no bit
+        if l.find("collision") is None:
+            prepare_arm_link(l)
+            model.append(l)
+    for bit, l in enumerate((l for l in arm_sdf.findall("link") if l.find("collision") is not None), start=1):
         if bit > 7:
             shared.append(l.get("name"))
         for c in l.findall("collision"):
             set_collide_bitmask(c, 1 << bit if bit <= 7 else 0x1)
-        # gz sdf -p poses child links relative to their joint frame: only the root link (model frame) is moved
-        p = l.find("pose")
-        if p is None:
-            p = ET.Element("pose")
-            p.text = "0 0 0 0 0 0"
-            l.insert(0, p)
-        if p.get("relative_to", "__model__") == "__model__":
-            p.attrib = {"relative_to": "arm_mount"}
+        prepare_arm_link(l)
         model.append(l)
     pairs = {(j.find("parent").text, j.find("child").text) for j in arm_sdf.findall("joint")}
     if len(shared) > 2 or (len(shared) == 2 and tuple(shared) not in pairs):

@@ -80,8 +80,9 @@ def generate_if_needed(gear_ext=0.0, perception=""):
         subprocess.run([sys.executable, str(GENERATOR), "--gear-ext", str(gear_ext), "--out", str(MODEL_DIR_LG)],
                        check=True, stdout=subprocess.DEVNULL)
         return
+    desc = sitl.SIM_DIR.parent / "aerial_manip_ws" / "src" / "arm_description"  # config arm.description_dir
     sources = [GENERATOR, sitl.SIM_DIR / "config" / "x500_arm.yaml", *GENERATOR.parent.glob("*.xacro"),
-               GENERATOR.parent / "controllers.yaml"]
+               GENERATOR.parent / "controllers.yaml", *(desc / "urdf").glob("*.xacro")]
     sdf = MODEL_DIR / "model.sdf"
     if not sdf.exists() or sdf.stat().st_mtime < max(f.stat().st_mtime for f in sources):
         subprocess.run([sys.executable, str(GENERATOR)], check=True, stdout=subprocess.DEVNULL)

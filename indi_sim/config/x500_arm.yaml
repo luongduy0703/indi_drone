@@ -3,8 +3,9 @@
 # Units: m, kg, rad unless noted. x500 base_link frame: FLU, origin at the base_link CoM.
 
 arm:
-  # original arm project, read only
-  description_dir: ~/realtime-object-detection-for-robotic-arm-applications/ros2_ws/src/assarm_description
+  # arm_description (copy of CoVip's assarm_description, 2026-11-09; before: the old arm project, tag
+  # pre-covip-integration); colcon build of aerial_manip_ws needed (xacro finds the package)
+  description_dir: ~/INDI_drone/aerial_manip_ws/src/arm_description
   # renamed in the copy: the x500 already has a link called base_link
   base_link_name: arm_base_link
   # joint velocity limit [rad/s] of the gz joints (original servo_velocity 5.0, used in Phase 6): Phase 7 P7-0 raises it so

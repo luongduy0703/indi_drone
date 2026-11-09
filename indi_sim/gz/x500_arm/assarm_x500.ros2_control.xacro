@@ -1,7 +1,8 @@
 <?xml version="1.0"?>
-<!-- Copy of assarm_description/urdf/assarm.ros2_control.xacro (hardware gazebo) for the x500_arm:
-     same joints, interfaces and mimic relations; initial positions from the caller (drone home pose);
-     the gz_ros2_control plugin is declared in the x500_arm model.sdf instead of a <gazebo> tag. -->
+<!-- Copy of the old arm project's assarm_description/urdf/assarm.ros2_control.xacro (hardware gazebo) for the
+     x500_arm: same joints, interfaces and mimic relations; initial positions from the caller (drone home pose);
+     the gz_ros2_control plugin is declared in the x500_arm model.sdf instead of a <gazebo> tag.
+     2026-11-09 (arm_description from CoVip): + the gripper pivot arms of the CoVip URDF as mimic joints. -->
 <robot xmlns:xacro="http://www.ros.org/wiki/xacro">
 
   <xacro:macro name="servo_joint" params="name lower upper initial">
@@ -40,6 +41,8 @@
       <xacro:mimic_joint name="Revolute_Joint_Passive" multiplier="-1" initial="${-initial_positions['Revolute_Joint_Active']}"/>
       <xacro:mimic_joint name="Revolute_Joint_5" multiplier="1" initial="${initial_positions['Revolute_Joint_Active']}"/>
       <xacro:mimic_joint name="Revolute_Joint_8" multiplier="-1" initial="${-initial_positions['Revolute_Joint_Active']}"/>
+      <xacro:mimic_joint name="Revolute_Joint_Pivot_Left" multiplier="-1" initial="${-initial_positions['Revolute_Joint_Active']}"/>
+      <xacro:mimic_joint name="Revolute_Joint_Pivot_Right" multiplier="1" initial="${initial_positions['Revolute_Joint_Active']}"/>
     </ros2_control>
   </xacro:macro>
 </robot>

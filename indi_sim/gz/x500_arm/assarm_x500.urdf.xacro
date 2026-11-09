@@ -1,6 +1,6 @@
 <?xml version="1.0"?>
-<!-- assarm on the x500 (copy for indi_sim, the original package is not modified):
-     the geometry comes unchanged from the original assarm.xacro; no world link (the arm is mounted on the
+<!-- assarm on the x500 (indi_sim): the geometry comes unchanged from arm_description's assarm.xacro (CoVip copy,
+     description_dir in config/x500_arm.yaml); no world link (the arm is mounted on the
      drone in the x500_arm SDF), ros2_control for gz_ros2_control with the drone home pose as initial
      positions. make_x500_arm.py renames base_link to arm_base_link afterwards. -->
 <robot name="assarm" xmlns:xacro="http://www.ros.org/wiki/xacro">
