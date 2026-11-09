@@ -4,7 +4,8 @@
 The arm project works in a table frame ("world": table surface z = 0, arm base 0.17 m under its origin, see
 assarm.urdf.xacro world_to_base). Here that frame is fixed in the world where it is when the drone hovers at
 config `hover` with the stand heading: table, ArUco markers, ball and webcam keep their original poses in it, so
-perception_sim.yaml and task.yaml of the arm project are used unchanged.
+perception_sim.yaml and task.yaml of the arm project are used unchanged. Source world, marker and ball models:
+copies in indi_sim (gz/table_demo/assarm_demo.sdf, gz/models/aruco_marker_0..3, gz/models/lowpoly_ball; 2026-11-09).
     python3 gz/x500_arm/make_pick_world.py       # needs make_x500_arm.py and make_stand.py outputs
 Writes gz/worlds/indi_pick_place.sdf and gz/worlds/indi_pick_place.json (table frame pose, hover pose).
     python3 gz/x500_arm/make_pick_world.py --floor-markers   # P7-3 (SIM ONLY): + floor ArUco grid (config
@@ -105,7 +106,7 @@ def main():
     stand = yaml.safe_load(open(make_stand.CFG))["stand"]
     yaw = stand["pose"][2]
     T = table_frame(cfg["hover"], yaw)
-    src = ET.parse(Path(cfg["arm_project_world"]).expanduser()).getroot().find("world")
+    src = ET.parse(gen.INDI_SIM / cfg["table_demo_world"]).getroot().find("world")
     root = ET.parse(make_stand.WORLD_OUT).getroot()
     world = root.find("world")
     world.set("name", WORLD_NAME)
