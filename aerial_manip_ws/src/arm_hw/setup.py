@@ -19,5 +19,5 @@ setup(
     description="assarm hardware (CoVip copy): firmware, calibration, UART bridge",
     license="TODO",
     tests_require=["pytest"],
-    entry_points={"console_scripts": []},
+    entry_points={"console_scripts": ["uart_bridge = arm_hw.uart_bridge:main"]},
 )
