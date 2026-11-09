@@ -50,3 +50,46 @@ def test_trajectory_linear_and_holds():
     assert np.allclose(tr.sample(10.5), [0.5, 1.0])
     assert np.allclose(tr.sample(11.5), [1.0, 2.0])
     assert np.allclose(tr.sample(20.0), [1.0, 3.0]) and tr.end == 12.0
+
+
+# ---- 2026-11-09: per joint, firmware stage, load sag
+def test_per_joint_speed_and_band():
+    from aerial_manip_sim.servo_model import per_joint
+    assert np.allclose(per_joint(4, 6.98, [0, 3.0, 0, 5.0]), [6.98, 3.0, 6.98, 5.0])
+    b = ServoBank([0.0, 0.0], max_speed=[6.98, 3.0], deadband_deg=[0.0, 2.0])
+    t, q = run(b, lambda t: [0.3, 0.3], 0.3)
+    t1 = t[np.argmax(q[:, 0] >= 0.3 - 1e-9)]
+    t2 = t[np.argmax(q[:, 1] >= 0.3 - math.radians(1.0) - 1e-9)]
+    assert t1 < t2  # slower joint 2
+    t, q = run(ServoBank([0.0, 0.0], deadband_deg=[0.0, 2.0]), lambda t: [math.radians(0.8)] * 2, 0.2)
+    assert q[-1, 0] > 0 and q[-1, 1] == 0.0  # 0.8 deg inside joint 2's +-1 deg band
+
+
+def test_defaults_unchanged():
+    a, b = ServoBank([0.0, 0.2], 6.98, 1.0, 0.02), ServoBank([0.0, 0.2])
+    ta, qa = run(a, lambda t: [0.5 * math.sin(3 * t), 0.2 + 0.01 * t], 1.0)
+    tb, qb = run(b, lambda t: [0.5 * math.sin(3 * t), 0.2 + 0.01 * t], 1.0)
+    assert np.array_equal(qa, qb)
+
+
+def test_firmware_old_ramp_50dps_and_whole_degrees():
+    b = ServoBank([0.0], deadband_deg=0.0, firmware="covip_old")
+    t, q = run(b, lambda t: [math.radians(30.4)], 1.0)
+    reach = t[np.argmax(q[:, 0] >= math.radians(30.0) - 1e-9)]
+    assert abs(reach - (0.6 + 0.02)) < 0.03  # 30 deg at 50 deg/s + delay
+    assert abs(math.degrees(q[-1, 0]) - 30.0) < 1e-9  # rounded to 1 deg: 30, not 30.4
+
+
+def test_firmware_new_150dps_and_us_steps():
+    b = ServoBank([0.0], deadband_deg=0.0, firmware="covip_new")
+    t, q = run(b, lambda t: [math.radians(30.4)], 0.6)
+    reach = t[np.argmax(q[:, 0] >= math.radians(30.3))]
+    assert abs(reach - (0.2 + 0.02)) < 0.03
+    assert abs(math.degrees(q[-1, 0]) - 30.4) < 180 / 2030 / 2 + 1e-9  # J1: one us = 0.089 deg
+
+
+def test_sag_offsets_the_settled_shaft():
+    b = ServoBank([0.0] * 4, deadband_deg=1.0, sag_deg=[0.0, 0.6, 1.8, 1.4])
+    t, q = run(b, lambda t: [0.2] * 4, 0.5)
+    off = np.degrees(q[-1] - 0.2)
+    assert abs(off[0]) <= 0.5 and abs(off[2] - 1.8) <= 0.5 and abs(off[3] - 1.4) <= 0.5

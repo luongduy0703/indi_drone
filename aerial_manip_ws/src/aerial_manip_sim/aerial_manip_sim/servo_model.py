@@ -24,6 +24,18 @@ Default numbers (MG996R, TowerPro datasheet): 0.17 s/60 deg at 4.8 V, 0.14 s/60 
 = 6.98 rad/s; dead band width 5 us, i.e. 0.45-0.9 deg for 2000-1000 us over 180 deg, plus gear backlash -> 1 deg
 (decision of 2026-10-27); 50 Hz PWM -> 20 ms. Replace them with the bench measurements of the real servos.
 The gripper keeps its JTC (gripper_controller).
+
+Per joint (2026-11-09, CoVip integration; real arm: J1 TD8120MG, J2 RDS3120MG, J3 / J4 MG995): max_speed_joint /
+deadband_deg_joint override the scalars for each joint (0 = use the scalar; defaults all 0, i.e. unchanged until the
+bench measurements, arm_hw/README.md). Options (launch servo_firmware / servo_sag, defaults off):
+  firmware: the ESP32 stage between the PWM command and the servo, run once per PWM period (arm_hw firmware):
+    covip_old  CoVip firmware as flashed: ramp 1 deg / 20 ms (50 deg/s), output rounded to 1 servo degree
+               (write((int)round(deg)))
+    covip_new  arm_hw firmware: ramp 150 deg/s, output in whole microseconds over the calibrated pulse range
+               (FW_PULSE_US, arm_hw/covip_config.py: 0.089-0.094 deg per us)
+  sag_deg: steady offset of the loaded shaft from the command (feedback - command), per joint; covip = J2 +0.6,
+    J3 +1.8, J4 +1.4 deg (CoVip baseline_benchmark.csv, holding the object, std <= 0.4 deg). Posture independent
+    (an assumption: the real sag follows the gravity torque; the bench measurement sag vs load replaces it).
 """
 
 import copy
@@ -66,28 +78,79 @@ class Trajectory:
         return np.array([np.interp(s, self.times, self.q[:, i]) for i in range(self.q.shape[1])])
 
 
-class ServoBank:
-    """servos without feedback (pure python, unit tested): PWM sampled command, delay, dead band, speed limit"""
+# ESP32 firmware variants (module doc): ramp [deg/s], output quantisation
+FIRMWARES = {"none": None, "covip_old": (50.0, "deg"), "covip_new": (150.0, "us")}
+FW_PULSE_US = [(490, 2520), (510, 2440), (500, 2500), (500, 2500)]  # J1-J4 pulse at 0 / 180 servo deg (covip_config)
+SAG_DEG = {"none": [0.0, 0.0, 0.0, 0.0], "covip": [0.0, 0.6, 1.8, 1.4]}
 
-    def __init__(self, q0, max_speed=6.98, deadband_deg=1.0, cmd_delay=0.02):
+
+class Firmware:
+    """ESP32 stage at the PWM rate: ramp towards the command, then the output quantisation. Servo degrees are
+    deg(q) + 90 (CoVip convention), so rounding to whole servo degrees is rounding deg(q)."""
+
+    def __init__(self, q0, kind):
+        self.vmax = math.radians(FIRMWARES[kind][0])
+        self.quant = FIRMWARES[kind][1]
+        self.actual = np.array(q0, float)
+        self.t = None
+
+    def output(self):
+        d = np.degrees(self.actual) + 90.0
+        if self.quant == "deg":
+            d = np.round(d)
+        else:
+            lo = np.array([p[0] for p in FW_PULSE_US][:len(d)], float)
+            hi = np.array([p[1] for p in FW_PULSE_US][:len(d)], float)
+            d = (np.round(lo + d * (hi - lo) / 180.0) - lo) * 180.0 / (hi - lo)
+        return np.radians(d - 90.0)
+
+    def update(self, t, cmd):
+        dt = 0.02 if self.t is None else min(max(t - self.t, 0.0), 0.05)
+        self.t = t
+        e = np.asarray(cmd, float) - self.actual
+        self.actual = self.actual + np.clip(e, -self.vmax * dt, self.vmax * dt)
+        return self.output()
+
+
+def per_joint(n, scalar, values):
+    """per-joint array: values[i] where > 0, else the scalar"""
+    v = np.full(n, float(scalar))
+    for i, x in enumerate(list(values if values is not None else [])[:n]):
+        if x > 0:
+            v[i] = float(x)
+    return v
+
+
+class ServoBank:
+    """servos without feedback (pure python, unit tested): PWM sampled command, [firmware stage,] delay, dead band,
+    speed limit, [load sag]; max_speed / deadband_deg scalar or per joint"""
+
+    def __init__(self, q0, max_speed=6.98, deadband_deg=1.0, cmd_delay=0.02, firmware="none", sag_deg=None):
         self.q = np.array(q0, float)           # servo shafts
         self.dq = np.zeros_like(self.q)
-        self.max_speed, self.half_band = max_speed, math.radians(deadband_deg) / 2
+        n = len(self.q)
+        self.max_speed = per_joint(n, 0.0, np.broadcast_to(max_speed, (n,)))
+        self.half_band = np.radians(per_joint(n, 0.0, np.broadcast_to(deadband_deg, (n,)))) / 2
         self.cmd_delay = cmd_delay
+        self.fw = Firmware(self.q, firmware) if FIRMWARES[firmware] else None
+        self.sag = np.radians(np.array(sag_deg if sag_deg is not None else np.zeros(n), float)[:n])
         self.pwm = deque()                     # (time the pulse acts, command)
-        self.cmd = self.q.copy()               # command the servos act on
+        self.cmd = self.q.copy()               # command the servos act on (after the firmware stage)
         self.t = None
 
     def pulse(self, t, cmd):
         """PWM pulse with cmd at t (call at the PWM rate), acts after cmd_delay"""
-        self.pwm.append((t + self.cmd_delay, np.array(cmd, float)))
+        cmd = np.array(cmd, float)
+        if self.fw is not None:
+            cmd = self.fw.update(t, cmd)
+        self.pwm.append((t + self.cmd_delay, cmd))
 
     def step(self, t):
         dt = 0.0 if self.t is None else max(0.0, t - self.t)
         self.t = t
         while self.pwm and self.pwm[0][0] <= t:
             self.cmd = self.pwm.popleft()[1]
-        e = self.cmd - self.q
+        e = self.cmd + self.sag - self.q  # loaded servo settles at cmd + sag
         # drives at max_speed while the error is outside the dead band, stops as soon as it is inside
         step = np.where(np.abs(e) > self.half_band, np.clip(e, -self.max_speed * dt, self.max_speed * dt), 0.0)
         self.q = self.q + step
@@ -108,9 +171,16 @@ class ServoModel(Node):
         p("gz_rate", 100.0)        # Hz, controller_manager update_rate (controllers.yaml)
         p("track_gain", 10.0)      # 1/s, correction of the gz joint towards q_servo (not part of the servo)
         p("lead", 0.015)           # s, model run ahead for the command path to gz (<= cmd_delay)
+        p("max_speed_joint", [0.0, 0.0, 0.0, 0.0])      # rad/s per joint, 0 = max_speed (module doc)
+        p("deadband_deg_joint", [0.0, 0.0, 0.0, 0.0])   # deg per joint, 0 = deadband_deg
+        p("firmware", "none")      # none | covip_old | covip_new (module doc)
+        p("sag", "none")           # none | covip (module doc)
         g = lambda n: self.get_parameter(n).value  # noqa: E731
         self.cfg = {n: g(n) for n in ("max_speed", "deadband_deg", "cmd_delay", "pwm_rate", "rate", "gz_gain",
-                                      "gz_rate", "track_gain", "lead")}
+                                      "gz_rate", "track_gain", "lead", "max_speed_joint", "deadband_deg_joint",
+                                      "firmware", "sag")}
+        if self.cfg["firmware"] not in FIRMWARES or self.cfg["sag"] not in SAG_DEG:
+            raise ValueError(f"firmware {self.cfg['firmware']} / sag {self.cfg['sag']}")
         self.hist = deque(maxlen=200)  # (t, q_servo)
         self.meas = None               # (stamp, q)
         self.lock = threading.Lock()
@@ -125,7 +195,7 @@ class ServoModel(Node):
         ActionServer(self, FollowJointTrajectory, "/arm_controller/follow_joint_trajectory", self.execute,
                      goal_callback=self.on_goal, cancel_callback=lambda _: CancelResponse.ACCEPT, callback_group=cb)
         self.create_timer(1.0 / self.cfg["rate"], self.tick, callback_group=cb)
-        self.get_logger().info(f"MG996R servo model {self.cfg}")
+        self.get_logger().info(f"servo model {self.cfg}")
 
     def now(self):
         return self.get_clock().now().nanoseconds * 1e-9
@@ -187,7 +257,9 @@ class ServoModel(Node):
                 if self.q_meas is None:
                     return
                 c = self.cfg
-                self.bank = ServoBank(self.q_meas, c["max_speed"], c["deadband_deg"], c["cmd_delay"])
+                self.bank = ServoBank(self.q_meas, per_joint(4, c["max_speed"], c["max_speed_joint"]),
+                                      per_joint(4, c["deadband_deg"], c["deadband_deg_joint"]), c["cmd_delay"],
+                                      c["firmware"], SAG_DEG[c["sag"]])
             if self.t_pwm is None or t >= self.t_pwm:
                 self.bank.pulse(t, self.command())
                 self.t_pwm = (self.t_pwm or t) + 1.0 / self.cfg["pwm_rate"]

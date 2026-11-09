@@ -5,6 +5,7 @@
         [scenario:=reach_slow] [pose_source:=estimate|groundtruth] [bag:=true] [tag:=b_test]
         [task:=drone] [joint_speed:=0.8] [nav:=flow|gps|ev] [table_link_clearance:=0.05] [hover_up:=0.04]
         [comp:=none|groundtruth|estimate|vision] [arm_actuator:=gz|servo] [servo_deadband_deg:=1.0]
+        [servo_firmware:=none|covip_old|covip_new] [servo_sag:=none|covip]
         [one_sided:=false] [one_sided_offset_deg:=0.0,0.0]
         [perception:=p73|servo]
 
@@ -31,7 +32,8 @@ perception: p73 (the P7-3 camera mount study, SIM ONLY) | servo (P7-3 round 3, S
   project's perception, the fixed webcam is not used).
 arm_actuator: gz (default, the JTC arm_controller on gz_ros2_control, Phase 6) | servo (Phase 7 P7-0: servo_model,
   MG996R model with speed limit, PWM command delay and dead band servo_deadband_deg; it serves the arm_controller
-  action and topic itself).
+  action and topic itself). servo_firmware / servo_sag (2026-11-09, defaults off): the ESP32 firmware stage (CoVip
+  as flashed: 50 deg/s ramp + 1 deg rounding; arm_hw: 150 deg/s + whole us) and the measured load sag, servo_model.
 nav: flow (default, airframe 4022: optical flow + distance sensor, no GNSS, as the real drone indoors), gps
   (4023, the GNSS configuration of Part B rounds 1-3) or ev (4024, external vision from fake_mocap: the Gazebo pose
   with noise mocap_noise, a slow bias and a delay, Phase 7 P7-1, SIM ONLY).
@@ -188,7 +190,8 @@ def setup(context):
                                                    "seed": int(a("mocap_seed"))}]))
     if a("arm_actuator") == "servo":
         actions.append(Node(package="aerial_manip_sim", executable="servo_model", output="screen",
-                            parameters=[sim_time, {"deadband_deg": float(a("servo_deadband_deg"))}]))
+                            parameters=[sim_time, {"deadband_deg": float(a("servo_deadband_deg")),
+                                                   "firmware": a("servo_firmware"), "sag": a("servo_sag")}]))
     if a("gui") == "true":
         actions.append(ExecuteProcess(cmd=["gz", "sim", "-g"], env=e, output="log"))
     if pipeline:
@@ -330,6 +333,9 @@ def generate_launch_description():
                               description="nav:=ev: fake_mocap slow bias, standard deviation per axis [m]"),
         DeclareLaunchArgument("arm_actuator", default_value="gz",
                               description="gz (JTC on gz_ros2_control) | servo (servo_model, MG996R model, P7-0)"),
+        DeclareLaunchArgument("servo_firmware", default_value="none",
+                              description="arm_actuator:=servo: none | covip_old | covip_new (servo_model)"),
+        DeclareLaunchArgument("servo_sag", default_value="none", description="none | covip (servo_model)"),
         DeclareLaunchArgument("servo_deadband_deg", default_value="1.0",
                               description="arm_actuator:=servo: dead band width [deg]"),
         DeclareLaunchArgument("one_sided", default_value="false",
