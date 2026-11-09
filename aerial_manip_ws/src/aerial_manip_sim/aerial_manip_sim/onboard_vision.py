@@ -13,7 +13,8 @@ Every image (camera config perception_servo of indi_sim/config/x500_arm.yaml, Op
      The record (median of the good samples of the last record_window s) is frozen at the first image without a good
      sample while task_manager is RETURNING (the gripper starts hiding the ball) and released when RETURNING ends:
      the ball position recorded before the gripper hides it, in the table marker frame (not the image, not the EKF).
-     /vision/ball_record (PointStamped, table frame, stamp = last good sample; z from the LD06 ball fits).
+     /vision/ball_record (PointStamped, table frame, stamp = last good sample; z = LD06 table height + ball radius,
+     round 6 (c): the ball rests on the table, and the LD06 ball fits sat 5-8 mm high).
   4. gripper markers (A main, B backup; Plate_1 frame, config) in the same image: measured (IPPE of the small
      marker, camera -> table with the pose of 1.) minus predicted (arm FK of the measured joints with the arm base of
      2.) = /vision/grasp_residual (Vector3Stamped, table frame): what the base pose + FK chain gets wrong at the
@@ -28,7 +29,8 @@ Every scan (LD06, angles use_deg only: the upper half hits the body plate):
     collision boxes (FK of the measured joints, fingers included), each grown by lidar_box_margin, are dropped first;
     the table height uses the hits within +-lidar_gate of the table plane (the expected table height band)
   - hits near the ball (horizontal < 5 cm from it, 1-8 cm above the table) -> circle of the known ball radius cut by
-    the scan plane -> ball centre z (the record's z: median of the fits while the record is open)
+    the scan plane -> ball centre z, a confirmation only (count and median z in /vision/state "rec"); the record's
+    z is the median table height of the scans in the pose frame (median - this scan's LD06 base height) + radius
 /vision/state (String JSON per image): markers, RMS, pose, LD06 dz, ball share, record, gripper marker, residual,
 processing time. snap_dir: a JPEG every snap_period s and every marker detection with its corners (detections.jsonl).
 SIM ONLY in this form (gz image topics); the same steps run on the companion with the real camera / LD06 drivers.
@@ -53,7 +55,7 @@ from std_msgs.msg import String
 from aerial_manip_sim.arm_model import rot_axis
 from aerial_manip_sim.arm_motion import ARM_MOUNT, BASE_LINK_Z, TASK_BASE_OFFSET
 from aerial_manip_sim.assarm_task.kinematics import ARM_JOINTS, ArmModel
-from aerial_manip_sim.vision_geom import (BallRecorder, ball_area_px, ball_from_scan, find_ball, in_boxes,
+from aerial_manip_sim.vision_geom import (BALL_R, BallRecorder, ball_area_px, ball_from_scan, find_ball, in_boxes,
                                           marker_center_camera, marker_corners, ray_plane, rpy_R, scan_points,
                                           solve_pose, table_offset, urdf_boxes)
 
@@ -165,7 +167,8 @@ class OnboardVision(Node):
         self.snap_period, self.t_snap = g("snap_period"), -1e9
         if self.snap_dir is not None:
             self.snap_dir.mkdir(parents=True, exist_ok=True)
-        self.ball_z = deque()                   # (t, z) LD06 ball fits while the record is open
+        self.ball_z = deque()                   # (t, z) LD06 ball fits while the record is open (confirmation only)
+        self.table_h = deque()                  # (t, table height in the LD06-anchored pose frame) of the scans
         self.raw = None                         # (t, R_tc, t_tc) latest camera pose (no LD06 correction)
         self.dz = None                          # (t, dz, n) LD06 table height error of the camera pose
         self.z_lidar = deque()                  # (t, base_link z by the LD06) of the scans within lidar_timeout
@@ -202,6 +205,7 @@ class OnboardVision(Node):
         if state != "RETURNING" and self.task_state == "RETURNING":
             self.rec.reset()
             self.ball_z.clear()
+            self.table_h.clear()
         self.task_state = state
 
     # ------------------------------------------------------------------ LD06
@@ -231,6 +235,12 @@ class OnboardVision(Node):
             self.z_lidar.append((t, t_tb[2] - dz[0]))
             while self.z_lidar and t - self.z_lidar[0][0] > self.lidar_timeout:
                 self.z_lidar.popleft()
+            # the pose z is the median LD06 base height (on_image), so the table sits at median - this scan's base z;
+            # kept as the ball record (frozen once the gripper hides the ball)
+            if self.rec.frozen is None:
+                self.table_h.append((t, float(np.median([z for _, z in self.z_lidar])) - self.z_lidar[-1][1]))
+                while self.table_h and t - self.table_h[0][0] > 2.0:
+                    self.table_h.popleft()
             self.counts["lidar_z"] += 1
         if ball_xy is not None and self.rec.frozen is None:
             fit = ball_from_scan(pt - [0, 0, self.dz[1] if self.dz is not None and t - self.dz[0] < 0.2 else 0.0],
@@ -331,15 +341,19 @@ class OnboardVision(Node):
             self.rec.freeze()
         rec = self.rec.record()
         if rec is not None and self.task_state == "RETURNING":
-            zs = [z for _, z in self.ball_z]
-            z = float(np.median(zs)) if len(zs) >= 3 else self.obj_h
+            # ball resting on the table: centre = LD06 table height + radius (P7-3 round 6 (c)); the LD06 fits on the
+            # ball sat 5-8 mm high (fit geometry, round 5), they only confirm the ball (count, z) in /vision/state
+            hs = [h for _, h in self.table_h]
+            z = float(np.median(hs)) + BALL_R if len(hs) >= 3 else self.obj_h
+            zs = [zf for _, zf in self.ball_z]
             out = PointStamped()
             out.header.frame_id = "world"
             out.header.stamp.sec, out.header.stamp.nanosec = int(rec[0]), int(round((rec[0] % 1) * 1e9)) % 1000000000
             out.point.x, out.point.y, out.point.z = float(rec[1][0]), float(rec[1][1]), z
             self.pub_rec.publish(out)
             st["rec"] = [round(rec[0], 3), round(float(rec[1][0]), 4), round(float(rec[1][1]), 4), round(z, 4),
-                         len(zs), self.rec.frozen is not None]
+                         len(zs), self.rec.frozen is not None, len(hs),
+                         round(float(np.median(zs)), 4) if zs else None]
 
     def gripper(self, m, corners, ids, R_tc, t_tc, R_tb, t_tb, st):
         if ids is None or self.model is None or not all(j in self.q for j in ARM_JOINTS):
