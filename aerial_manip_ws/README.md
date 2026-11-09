@@ -6,6 +6,12 @@ Workspace on top of `~/INDI_drone/gz_harmonic_ws` (ros_gz / gz_ros2_control for 
 |---|---|
 | `aerial_manip_sim` | `offboard_bridge`, `arm_motion`, `stand_publisher`, `mission` (test flights), `launch/sim.launch.py` |
 | `px4_msgs` | message definitions of the PX4 branch `feature/indi-rate-control` (with `IndiStatus.msg`), see below |
+| `arm_description` | assarm URDF + meshes, copy of CoVip's (the only arm URDF of the sim), see its README |
+| `arm_hw` | ESP32 firmware + calibration sketches (CoVip copy, firmware modified, not flashed), `uart_bridge`, bench scripts |
+| `arm_perception` | CoVip detector, `objects3d`, camera calibration (weights outside git) |
+
+Since 2026-11-09 (CoVip integration) nothing is read from the old arm project
+(`~/realtime-object-detection-for-robotic-arm-applications`); the state before is tag `pre-covip-integration`.
 
 ## Build and run
 
@@ -15,9 +21,9 @@ cd ~/INDI_drone/aerial_manip_ws && colcon build --symlink-install
 source ~/INDI_drone/indi_sim/env/harmonic.sh
 ros2 launch aerial_manip_sim sim.launch.py mode:=script rate_mode:=1        # PX4 + Gazebo GUI + agent + nodes
 ros2 run aerial_manip_sim mission script --scenario reach_slow               # second shell: takeoff, scenario, land
-ros2 launch aerial_manip_sim sim.launch.py mode:=pipeline                   # pick-and-place world + arm project
+ros2 launch aerial_manip_sim sim.launch.py mode:=pipeline                   # pick-and-place world, webcam perception copy
 ros2 run aerial_manip_sim mission pick
-# task:=original runs the arm project's task_manager instead of the copy with the landing gear check
+# task:=original (the arm project's own task_manager) was removed on 2026-11-09: git checkout pre-covip-integration
 # tests in the sim: mission dropout (offboard loss), mission homing_fail (mode:=script), mission refuse --indi
 ```
 
@@ -26,8 +32,8 @@ Topics: `/manip/setpoint` (px4_msgs/TrajectorySetpoint, local NED: the planner i
 `/offboard_bridge/{takeoff,land,land_here,hold,disarm,set_indi}`, `/arm_motion/{run,stop}`.
 `/x500_arm/arm_contacts` (ros_gz_interfaces/Contacts): contact sensors of every arm collision, in the bag.
 
-`aerial_manip_sim/assarm_task/`: copy of the arm project's task_manager / planner / kinematics (the original stays
-untouched); the planner keeps every move 10 mm away from the drone boxes of `config/x500_obstacles.yaml`
+`aerial_manip_sim/assarm_task/`: copy of the arm project's task_manager / planner / kinematics (config/task.yaml is
+its task.yaml; `webcam_perception/` + config/perception_sim.yaml its fixed-webcam perception, SIM ONLY); the planner keeps every move 10 mm away from the drone boxes of `config/x500_obstacles.yaml`
 (measure the real frame and replace them before flying).
 
 Landing: the stand sequence waits for the arm at home; if it is not home within 10 s (`landing.arm_home_timeout`)
