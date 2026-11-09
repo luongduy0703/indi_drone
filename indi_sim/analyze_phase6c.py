@@ -172,7 +172,7 @@ def servo_stats(bag, active):
 
 
 def pick_run(ulg):
-    from assarm_task.kinematics import ARM_JOINTS, GRIPPER_JOINT, ArmModel
+    from aerial_manip_sim.assarm_task.kinematics import ARM_JOINTS, GRIPPER_JOINT, ArmModel
     from aerial_manip_sim.arm_motion import TASK_BASE_OFFSET
     js = mission(ulg)
     ev = js["events"]

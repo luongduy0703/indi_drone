@@ -120,7 +120,7 @@ def attempts(states):
 
 
 def run_metrics(ulg, gear):
-    from assarm_task.kinematics import ARM_JOINTS, GRIPPER_JOINT, ArmModel
+    from aerial_manip_sim.assarm_task.kinematics import ARM_JOINTS, GRIPPER_JOINT, ArmModel
     js = mission(ulg)
     ev = js["events"]
     tag = Path(ulg).stem.rsplit("_", 2)[0]

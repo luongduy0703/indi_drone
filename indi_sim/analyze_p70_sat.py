@@ -79,7 +79,7 @@ def arm_inertia(model, urdf, q):
 
 
 def run(ulg):
-    from assarm_task.kinematics import ArmModel
+    from aerial_manip_sim.assarm_task.kinematics import ArmModel
     from sensor_msgs.msg import JointState
     from std_msgs.msg import String
     js_ev = mission(ulg)["events"]
@@ -288,7 +288,7 @@ def plot(ulg, t_at, png):
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
     from sensor_msgs.msg import JointState
-    from assarm_task.kinematics import ArmModel
+    from aerial_manip_sim.assarm_task.kinematics import ArmModel
     from analyze_phase6b_pick import Truth
     bag = bag_for(ulg)
     st = lambda m: m.header.stamp.sec + m.header.stamp.nanosec * 1e-9  # noqa: E731

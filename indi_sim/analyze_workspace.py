@@ -36,7 +36,7 @@ import matplotlib.pyplot as plt  # noqa: E402
 
 HERE = Path(__file__).parent
 URDF = HERE / "gz" / "models" / "x500_arm" / "arm_x500.urdf"
-TASK_YAML = Path.home() / "realtime-object-detection-for-robotic-arm-applications/ros2_ws/src/assarm_task/config/task.yaml"
+TASK_YAML = HERE.resolve().parent / "aerial_manip_ws/src/aerial_manip_sim/config/task.yaml"  # the arm project's, copied
 OBST = [Path.home() / "INDI_drone/aerial_manip_ws/src/aerial_manip_sim/config/x500_obstacles.yaml"]  # main: --obstacles
 OFFSET = [0.0, 0.0, -0.17]  # arm_motion TASK_BASE_OFFSET
 CLASSES = ["out of reach / table", "hits the drone (or a link near the table)", "usable"]
