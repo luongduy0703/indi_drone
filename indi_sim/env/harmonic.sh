@@ -12,10 +12,8 @@ export GZ_VERSION=harmonic
 source /opt/ros/humble/setup.bash
 source "$HOME/INDI_drone/gz_harmonic_ws/install/setup.bash"
 [ -f "$HOME/INDI_drone/aerial_manip_ws/install/setup.bash" ] && source "$HOME/INDI_drone/aerial_manip_ws/install/setup.bash"
-# arm project packages (perception, task_manager) for aerial_manip_sim mode "pipeline": local_setup only, so its
-# underlay (built against the apt / Fortress ros_gz) is not sourced over the Harmonic overlay
-ARM_WS="$HOME/realtime-object-detection-for-robotic-arm-applications/ros2_ws/install/local_setup.bash"
-[ -f "$ARM_WS" ] && source "$ARM_WS"
+# (2026-11-09) the old arm project's overlay is no longer sourced: arm_description (CoVip copy), the webcam perception
+# and task_manager copies are in aerial_manip_ws
 
 # ROS 2 / DDS: same domain as the arm project (~/.bashrc) and as PX4 (UXRCE_DDS_DOM_ID in the
 # x500_arm airframe); the uXRCE-DDS agent puts the PX4 topics on the domain PX4 requests.
