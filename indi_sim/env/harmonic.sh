@@ -1,8 +1,8 @@
 # Source (do not execute): environment for PX4 SITL (Gazebo Harmonic) + ROS 2 Humble + x500_arm.
 #   source ~/INDI_drone/indi_sim/env/harmonic.sh
 # ros_gz / gz_ros2_control for Harmonic come from the source overlay ~/INDI_drone/gz_harmonic_ws
-# (build_overlay.sh); the apt packages (ros-humble-ros-gz, ros-humble-gz-ros2-control) are Fortress builds
-# and stay installed for the original arm demo (fortress.sh). Do not source both scripts in one shell.
+# (build_overlay.sh); the apt packages (ros-humble-ros-gz, ros-humble-gz-ros2-control) are Fortress builds (the old
+# arm project's demo; its fortress.sh was removed on 2026-11-09, tag pre-covip-integration). Do not mix them.
 if [ -n "$INDI_ENV" ] && [ "$INDI_ENV" != harmonic ]; then
     echo "harmonic.sh: this shell already has the $INDI_ENV environment, open a new terminal" >&2
     return 1
