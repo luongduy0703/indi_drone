@@ -5,6 +5,7 @@
         [scenario:=reach_slow] [pose_source:=estimate|groundtruth] [bag:=true] [tag:=b_test]
         [task:=drone|original] [joint_speed:=0.8] [nav:=flow|gps|ev] [table_link_clearance:=0.05] [hover_up:=0.04]
         [comp:=none|groundtruth|estimate|vision] [arm_actuator:=gz|servo] [servo_deadband_deg:=1.0]
+        [one_sided:=false] [one_sided_offset_deg:=0.0,0.0]
         [perception:=p73|servo]
 
 mode script: world with the landing stand, arm_motion plays config/arm_scenarios.yaml on ~/run.
@@ -231,7 +232,10 @@ def setup(context):
                                            "pose_source": a("comp"), "origin_enu": spawn_enu,
                                            "table_pose": table_pose, "task_base_offset": task_offset,
                                            "joint_limits": str(_share() / "config" / "joint_limits.yaml"),
-                                           "drone_obstacles": obstacles}]))
+                                           "drone_obstacles": obstacles,
+                                           "one_sided": a("one_sided").lower() == "true",
+                                           "one_sided_offset_deg": [float(v) for v in
+                                                                    a("one_sided_offset_deg").split(",")]}]))
         actions += [wait_spawn, RegisterEventHandler(OnProcessExit(target_action=wait_spawn,
                                                                    on_exit=pipeline_nodes))]
     stamp = time.strftime('%Y%m%d_%H%M%S')
@@ -333,5 +337,10 @@ def generate_launch_description():
                               description="gz (JTC on gz_ros2_control) | servo (servo_model, MG996R model, P7-0)"),
         DeclareLaunchArgument("servo_deadband_deg", default_value="1.0",
                               description="arm_actuator:=servo: dead band width [deg]"),
+        DeclareLaunchArgument("one_sided", default_value="false",
+                              description="comp:=vision: J2 / J3 reach the grasp commands from one side (arm_servo, "
+                                          "P7-3 round 6 (a))"),
+        DeclareLaunchArgument("one_sided_offset_deg", default_value="0.0,0.0",
+                              description="one_sided: J2,J3 offset along the approach direction [deg]"),
         OpaqueFunction(function=setup),
     ])

@@ -8,7 +8,7 @@ from trajectory_msgs.msg import JointTrajectory, JointTrajectoryPoint
 from builtin_interfaces.msg import Duration
 
 from aerial_manip_sim.arm_model import ArmModel as FK, rot_axis
-from aerial_manip_sim.arm_servo import Plan, PoseFusion, compensate_joints, weight_for_height
+from aerial_manip_sim.arm_servo import OneSidedApproach, Plan, PoseFusion, compensate_joints, weight_for_height
 from aerial_manip_sim.assarm_task.kinematics import ARM_JOINTS, ArmModel
 
 URDF = Path.home() / "INDI_drone/indi_sim/gz/models/x500_arm/arm_x500.urdf"
@@ -132,3 +132,51 @@ def test_pose_fusion_vision_plus_odometry_change():
         g.add_odometry(0.01 * k, np.eye(3), np.array([0.1 * 0.01 * k, 0, 1.0]) + bias)
     R, p, t = g.pose()
     assert abs(g.t_meas - 0.53) < 1e-12 and np.allclose(p, [0.055, 0, 1.0], atol=1e-9)
+
+
+def run_one_sided(ramps, offset, d=-1.0, shaped=True, dt=0.02):
+    """joint 1 through the MG996R model (1 deg dead band) following slow ramps of the target, (duration, end) each:
+    the compensation moves the command a little every sample, below the dead band. -> shaft - target at each ramp
+    end [deg] (after a 0.3 s rest)"""
+    from aerial_manip_sim.servo_model import ServoBank
+    bank = ServoBank([0.0, 0.3, 0.0, 0.0], deadband_deg=1.0)
+    os_ = OneSidedApproach([1], np.radians(2.0), [offset], np.radians(0.2))
+    os_.start([d])
+    t, target, sent, ends = 0.0, 0.3, np.array([0.0, 0.3, 0.0, 0.0]), []
+    for dur, end in ramps:
+        n = int(round(dur / dt))
+        for k in range(n + int(0.3 / dt)):
+            target_k = target + (end - target) * min(1.0, (k + 1) / n)
+            q_des = np.array([0.0, target_k, 0.0, 0.0])
+            sent = os_.step(t, q_des, sent) if shaped else q_des
+            bank.pulse(t, sent)
+            for s_ in range(4):
+                bank.step(t + s_ * dt / 4)
+            t += dt
+        target = end
+        ends.append(bank.q[1] - target)
+    return np.degrees(ends)
+
+
+RAMPS = [(1.0, 0.31), (1.0, 0.29), (1.0, 0.30), (1.0, 0.32), (1.0, 0.295)]  # 0.6-1.1 deg/s, both ways
+
+
+def test_one_sided_approach_gives_the_dead_band_lag_one_sign_and_the_offset_removes_it():
+    e = run_one_sided(RAMPS, 0.0, shaped=False)
+    assert e.min() < -0.1 and e.max() > 0.1          # unshaped: the lag follows the ramp direction
+    e = run_one_sided(RAMPS, 0.0, d=-1.0)
+    # always approached decreasing: above the target, except a command going back by less than eps (0.2 deg)
+    assert np.all(e >= -0.2 - 1e-6) and np.all(e <= 0.5 + 1e-6) and np.mean(e) > 0.05
+    e2 = run_one_sided(RAMPS, np.radians(np.mean(e)), d=-1.0)
+    assert abs(np.mean(e2)) < abs(np.mean(e)) / 2
+    e = run_one_sided(RAMPS, 0.0, d=1.0)
+    assert np.all(e <= 0.2 + 1e-6) and np.all(e >= -0.5 - 1e-6) and np.mean(e) < -0.05
+
+
+def test_one_sided_overshoot_goes_against_d_and_hold_applies_the_offset_only():
+    os_ = OneSidedApproach([1, 2], 0.03, [0.01, 0.02], 0.0)
+    os_.start([-1.0, 1.0])
+    q = os_.step(0.0, np.array([0.0, 0.5, -0.4, 0.0]), np.zeros(4))
+    assert np.allclose(q, [0.0, 0.5 - 0.01 + 0.03, -0.4 + 0.02 - 0.03, 0.0])
+    q = os_.step(0.0, np.array([0.0, 0.5, -0.4, 0.0]), np.zeros(4), hold=True)
+    assert np.allclose(q, [0.0, 0.49, -0.38, 0.0])

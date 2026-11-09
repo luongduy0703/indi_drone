@@ -45,7 +45,8 @@ pose_source vision (P7-3 round 3, 2026-10-29): onboard_vision's /vision/drone_po
 markers, LD06 height), anchored to the table, no Gazebo / EKF pose; while it is stale the PX4 estimate (EV) is used
 (counted: "pose" in /servo/state). With it, near the grasp (the planned tool point within grasp_radius of the planned
 object xy, task_manager's "object at (x, y)") the target moves to the ball recorded before the gripper hid it
-(/vision/ball_record - planned object, xy, and its LD06 z - object_height), and everywhere near the table the gripper
+(/vision/ball_record - planned object, xy, and its z - object_height; round 6 (c): that z is the LD06 table height +
+the ball radius), and everywhere near the table the gripper
 marker residual (/vision/grasp_residual: measured - predicted gripper marker, xy, low-passed) is subtracted: the
 gripper-to-ball error then depends on the image (gripper and table markers together), not on the drone drift.
 
@@ -61,6 +62,11 @@ P7-3 round 4 step 3: during the finger closing (the measured gripper joint past 
 task_manager's next arm goal: the lift) the z of the arm base in the table frame is held at its value of the close
 start and only x / y are servoed (the compensation of z noise moved J2 / J3 by up to 0.5 rad there in round 3);
 outside it z follows the fused pose, anchored slowly (fusion_tau) by the LD06 table height in the vision pose.
+
+P7-3 round 6 (a), one_sided (pose_source vision): near the grasp (record shift on, RETURNING, until the lift) J2 and J3
+reach every command from the same side (OneSidedApproach: overshoot against d then back along d), so the dead band of
+the servos leaves a repeatable offset instead of +-half a band; one_sided_offset_deg removes it. d is chosen at the
+start so that the overshoot raises the tool point; while the fingers close only the offset is applied (no overshoot).
 
 /servo/state (String JSON, every sample): t, truth age, compute time, compensated or why not, base offset, weight,
 held (IK failed), limited (rad, largest limiter cut), clearance_mm and obstacle (projected)
@@ -203,6 +209,55 @@ def blend_weight(w, target, failing, since_fail, step, hold):
     return min(goal, w + step) if w < goal else max(goal, w - step)
 
 
+class OneSidedApproach:
+    """P7-3 round 6 (a): the servos (no feedback) stop as soon as the command is within half their dead band, so the
+    shaft ends half a band short of the command on the side it came from: +-half a band, random with the direction of
+    the last move. Near the grasp the shaped joints always reach their command moving the same way (d, +-1 per joint):
+    when the command has to go back (against d, by more than eps from the farthest command along d), or when the
+    shaping starts, the command first goes overshoot past the target against d, stays there until the limited
+    command reached it plus settle s (stream lead, PWM delay, servo travel), then comes back along d. The shaft then
+    stops a repeatable distance short of the command, removed by the fixed offset (along d, measured). hold(): the
+    offset only, no overshoot (the fingers closing)."""
+
+    def __init__(self, joints, overshoot, offset, eps, settle=0.1):
+        self.j = list(joints)
+        self.overshoot, self.eps, self.settle = overshoot, eps, settle
+        self.offset = np.asarray(offset, float)
+        self.d = None
+        self.mode, self.ref, self.t_reached = [], [], []
+
+    def start(self, d):
+        self.d = np.asarray(d, float)
+        self.mode, self.ref, self.t_reached = ["back"] * len(self.j), [None] * len(self.j), [None] * len(self.j)
+
+    def stop(self):
+        self.d = None
+
+    def step(self, t, q_des, q_sent, hold=False):
+        """shaped joints for the desired q_des (all joints); q_sent: the last command after the limiter"""
+        q = np.array(q_des, float)
+        for k, j in enumerate(self.j):
+            d = self.d[k]
+            goal = q_des[j] + d * self.offset[k]
+            back = goal - d * self.overshoot
+            if hold:
+                q[j] = goal
+                continue
+            if self.mode[k] == "track" and self.ref[k] is not None and (goal - self.ref[k]) * d < -self.eps:
+                self.mode[k], self.t_reached[k] = "back", None
+            if self.mode[k] == "back":
+                if self.t_reached[k] is None and abs(q_sent[j] - back) < 1e-3:
+                    self.t_reached[k] = t
+                if self.t_reached[k] is None or t - self.t_reached[k] < self.settle:
+                    q[j] = back
+                    continue
+                self.mode[k], self.ref[k] = "track", goal
+            if (goal - self.ref[k]) * d > 0:  # the farthest command along d
+                self.ref[k] = goal
+            q[j] = goal
+        return q
+
+
 class Plan:
     """a FollowJointTrajectory goal from t0 (sim s), linear between start and the points"""
 
@@ -250,6 +305,11 @@ class ArmServo(Node):
         p("close_start", 0.05)                  # rad, gripper joint: the fingers started closing (step 3)
         p("joint_limits", "")                   # config/joint_limits.yaml ("" = no limiter)
         p("drone_obstacles", "")                # config/x500_obstacles.yaml ("" = no clearance check)
+        # round 6 (a), pose_source vision: one-sided approach of J2 / J3 near the grasp (OneSidedApproach)
+        p("one_sided", False)
+        p("one_sided_overshoot_deg", 2.0)       # past the target against d (> the 1 deg dead band)
+        p("one_sided_offset_deg", [0.0, 0.0])   # J2, J3 along d: where the shaft stops short of the command
+        p("one_sided_eps_deg", 0.2)             # a command going back less than this is passed as is
         g = lambda n: self.get_parameter(n).value  # noqa: E731
         self.dt = 1.0 / g("rate")
         tp = g("table_pose")
@@ -291,6 +351,9 @@ class ArmServo(Node):
         self.close_start = g("close_start")
         self.close_plan, self.close_done = None, False  # step 3: plan id while the fingers close, closing over
         self.z_hold = None                      # arm base z (table) held during the closing
+        self.one_sided = OneSidedApproach(
+            [1, 2], math.radians(g("one_sided_overshoot_deg")), np.radians(g("one_sided_offset_deg")),
+            math.radians(g("one_sided_eps_deg"))) if self.vision and g("one_sided") else None
 
         sub = self.create_subscription
         inputs = MutuallyExclusiveCallbackGroup()
@@ -499,6 +562,29 @@ class ArmServo(Node):
         info["dq"] = [round(float(v), 4) for v in self.dq]
         return q, info
 
+    def shape_one_sided(self, t, q, info):
+        """round 6 (a): near the grasp (record shift on) until the lift; d chosen at the start so that the overshoot
+        (against d) raises the tool point: d = -sign(dz / dq) there"""
+        os_ = self.one_sided
+        if q is None:  # IK hold: the last (shaped) command stays
+            return q
+        if not (info.get("record_shift") and self.task_state == "RETURNING" and not self.close_done):
+            os_.stop()
+            return q
+        if os_.d is None:
+            p0 = self.model.tool_point(list(q))
+            d = []
+            for j in os_.j:
+                dq = np.zeros(4)
+                dq[j] = 1e-4
+                d.append(-1.0 if self.model.tool_point(list(q + dq))[2] > p0[2] else 1.0)
+            os_.start(d)
+        closing = self.closing()
+        q = os_.step(t, q, self.q_out, hold=closing)
+        info["one_sided"] = ["hold" if closing else m for m in os_.mode]
+        info["one_sided_d"] = [int(v) for v in os_.d]
+        return q
+
     def clear_of_drone(self, q_prev, q, info):
         """q, or the point closest to it on the step from q_prev that keeps the drone clearance"""
         if self.obstacles is None:
@@ -551,6 +637,8 @@ class ArmServo(Node):
             if self.limiter is not None:
                 self.limiter.reset(q0)
         q, info = self.compensate(q_plan)
+        if self.one_sided is not None:
+            q = self.shape_one_sided(t, q, info)
         q_des = self.q_out if q is None else q
         if self.limiter is not None:
             q = self.limiter.step(q_des, self.dt)
