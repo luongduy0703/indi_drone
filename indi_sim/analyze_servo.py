@@ -9,6 +9,8 @@ Per run (sim time):
                 4, 2026-10-29: off the table it can only be in the gripper; ">= 3 cm for 2 s" would measure the task
                 trajectory, which lifts 4-6 cm and starts lowering to the home point ~2 s later), and its final place
                 within 3 cm of the home point (0, -0.12)
+  slip          tool point - ball (z) at the closing end and at the highest ball, and the tool's own lift: a ball
+                lifted less than the tool slid down in the fingers (round 6)
   closing       over the finger closing (close start .. + CLOSE_WIN): true tool point - ball (mean, max) and the
                 peak-to-peak of the measured J2 / J3 angles (the plan is still there: what moves is the compensation)
   error         true tool point (closed-pad centre, assarm kinematics of /task/robot_description, true drone pose) -
@@ -20,6 +22,9 @@ Per run (sim time):
                 frozen or not; record - true ball (xy); the LD06 ball z fits behind its z
   drift         true base_link displacement from the record time to the close start (xy, z), and the EV estimate's
                 error growth is not needed: the record is in the table marker frame
+  servo         J1-J4 shaft - the command the servo acts on at the close start (/servo_model/state: position -
+                effort), the dead band error, and the tool point it moves (FK, table frame); arm_servo's arm base - the
+                true one at the close start (its pose error); the one-sided approach direction of arm_servo (round 6 (a))
   vision pose   base_link from /vision/drone_pose - truth (xy, z) over the approach + closing; gripper marker residual
 
 usage: source ~/INDI_drone/aerial_manip_ws/install/setup.bash
@@ -147,6 +152,13 @@ def run(js_path):
     out["closing"]["q23_p2p_deg"] = float(np.degrees(np.max(np.ptp(q23, axis=0)))) if len(q23) else None
     tr = np.arange(-1.0, CLOSE_WIN, 0.02)
     out["trace"] = [[float(t), float(np.hypot(*(tool_true(t_close + t) - ball_c)[:2]))] for t in tr]
+    # slip (round 6, low priority): tool point - ball, z, at the closing end and at the highest ball; the tool's lift
+    if wb.any():
+        t_top = float(up[int(np.argmax(zb))])
+        rel = lambda t: float((tool_true(t) - Rt.T @ (pb[at(tb, t)] - tt))[2])  # noqa: E731
+        t1 = t_close + CLOSE_WIN
+        out["slip"] = {"t_top": t_top, "rel_z_close_m": rel(t1), "rel_z_top_m": rel(t_top),
+                       "tool_lift_m": float(tool_true(t_top)[2] - tool_true(t1)[2])}
     # measured [%] over approach + closing
     w = [s for s in vs if t_ret <= s["t"] < t_end]
     dur = t_end - t_ret
@@ -198,6 +210,27 @@ def run(js_path):
     out["shift_at_close"] = next((s["shift"] for s in reversed([s for s in ss if s["t"] <= t_close]) if "shift" in s),
                                  None)
     out["n_shift_samples"] = len(shifts)
+    # round 6 (a): J2 / J3 shaft - the command the servo acts on (servo_model, dead band) at the close start [deg];
+    # arm_servo's one-sided approach direction there
+    S = read_bag(bag, "/servo_model/state", JointState)
+    if S:
+        ts = np.array([stamp(m) for _, m in S])
+        m = S[at(ts, t_close)][1]
+        out["servo_err_deg"] = [float(np.degrees(m.position[k] - m.effort[k])) for k in range(4)]
+        # tool point moved by the dead band (FK of the shafts - FK of the commands), table frame
+        i = at(td, t_close)
+        _, Rb = base_table(pd[i], Rd[i])
+        dp = model.tool_point(list(m.position[:4])) - model.tool_point(list(m.effort[:4]))
+        out["servo_tool_err"] = [float(v) for v in (Rb @ R_m) @ dp]
+    # arm_servo's arm base (its pose: odometry + vision offset; z held while closing) - the true one, table frame, at
+    # the close start: the tool error of the command from the pose is minus this
+    sb = next((s for s in reversed([s for s in ss if s["t"] <= t_close]) if "base_offset" in s), None)
+    if sb is not None:
+        i = at(td, sb["t"])
+        bl, Rb = base_table(pd[i], Rd[i])
+        out["servo_base_err"] = [float(v) for v in np.array(sb["base_offset"]) - (bl + Rb @ t_m - off)]
+    out["one_sided_d"] = next((s["one_sided_d"] for s in reversed([s for s in ss if s["t"] <= t_close])
+                               if "one_sided_d" in s), None)
     return out
 
 
