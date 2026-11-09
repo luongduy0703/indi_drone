@@ -12,23 +12,13 @@
 <xacro:property name="joint_velocity" value="3.0"/>   <!-- rad/s -->
 <xacro:property name="joint_damping"  value="0.1"/>
 <xacro:property name="joint_friction" value="0.01"/>
-<!-- Robot gan DUOI UAV, gripper huong XUONG: huong hien tai cua CAD la dung, giu base_roll=0.
-     Khi test rieng (khong co UAV): base co dinh vao world, base cach san 0.557 m, gripper cach san ~0.15 m.
-     Tang base_z de nang ca canh tay len (khong dat am: gripper se chim duoi san).
-     Khi ghep vao UAV: thay world_to_base_joint bang khop fixed tu link UAV toi base_link, xem README. -->
-<xacro:property name="base_z"    value="0.0"/>
-<xacro:property name="base_roll" value="0.0"/>
+<!-- arm_description (INDI project): the fixed world joint (world_to_base_joint, base_z / base_roll) and the
+     includes of assarm_ros2_control.xacro / assarm.gazebo (standalone CoVip Gazebo) are removed. The root link is
+     base_link; the drone model (indi_sim gz/x500_arm/make_x500_arm.py) mounts it under the x500 and adds its own
+     ros2_control; aerial_manip_sim adds a world root where it needs one (ArmModel.with_world_root). -->
 
-<xacro:include filename="$(find assarm_description)/urdf/materials.xacro"/>
-<xacro:include filename="$(find assarm_description)/urdf/assarm_ros2_control.xacro"/>
-<xacro:include filename="$(find assarm_description)/urdf/assarm.gazebo"/>
+<xacro:include filename="$(find arm_description)/urdf/materials.xacro"/>
 
-<link name="world"/>
-<joint name="world_to_base_joint" type="fixed">
-  <parent link="world"/>
-  <child link="base_link"/>
-  <origin xyz="0 0 ${base_z}" rpy="${base_roll} 0 0"/>
-</joint>
 
 <link name="base_link">
   <inertial>
@@ -39,14 +29,14 @@
   <visual>
     <origin xyz="0 0 0" rpy="0 0 0"/>
     <geometry>
-      <mesh filename="package://assarm_description/meshes/base_link.stl" scale="0.001 0.001 0.001"/>
+      <mesh filename="package://arm_description/meshes/base_link.stl" scale="0.001 0.001 0.001"/>
     </geometry>
     <material name="silver"/>
   </visual>
   <collision>
     <origin xyz="0 0 0" rpy="0 0 0"/>
     <geometry>
-      <mesh filename="package://assarm_description/meshes/base_link.stl" scale="0.001 0.001 0.001"/>
+      <mesh filename="package://arm_description/meshes/base_link.stl" scale="0.001 0.001 0.001"/>
     </geometry>
   </collision>
 </link>
@@ -60,14 +50,14 @@
   <visual>
     <origin xyz="-0.003894 -0.02389 -0.56" rpy="0 0 0"/>
     <geometry>
-      <mesh filename="package://assarm_description/meshes/Servo1_1.stl" scale="0.001 0.001 0.001"/>
+      <mesh filename="package://arm_description/meshes/Servo1_1.stl" scale="0.001 0.001 0.001"/>
     </geometry>
     <material name="silver"/>
   </visual>
   <collision>
     <origin xyz="-0.003894 -0.02389 -0.56" rpy="0 0 0"/>
     <geometry>
-      <mesh filename="package://assarm_description/meshes/Servo1_1.stl" scale="0.001 0.001 0.001"/>
+      <mesh filename="package://arm_description/meshes/Servo1_1.stl" scale="0.001 0.001 0.001"/>
     </geometry>
   </collision>
 </link>
@@ -81,14 +71,14 @@
   <visual>
     <origin xyz="0.000006 0.010797 -0.580797" rpy="0 0 0"/>
     <geometry>
-      <mesh filename="package://assarm_description/meshes/Servo1_Pinion_Gear_1.stl" scale="0.001 0.001 0.001"/>
+      <mesh filename="package://arm_description/meshes/Servo1_Pinion_Gear_1.stl" scale="0.001 0.001 0.001"/>
     </geometry>
     <material name="silver"/>
   </visual>
   <collision>
     <origin xyz="0.000006 0.010797 -0.580797" rpy="0 0 0"/>
     <geometry>
-      <mesh filename="package://assarm_description/meshes/Servo1_Pinion_Gear_1.stl" scale="0.001 0.001 0.001"/>
+      <mesh filename="package://arm_description/meshes/Servo1_Pinion_Gear_1.stl" scale="0.001 0.001 0.001"/>
     </geometry>
   </collision>
 </link>
@@ -102,14 +92,14 @@
   <visual>
     <origin xyz="0.000006 0.010797 -0.54355" rpy="0 0 0"/>
     <geometry>
-      <mesh filename="package://assarm_description/meshes/Servo2_1.stl" scale="0.001 0.001 0.001"/>
+      <mesh filename="package://arm_description/meshes/Servo2_1.stl" scale="0.001 0.001 0.001"/>
     </geometry>
     <material name="silver"/>
   </visual>
   <collision>
     <origin xyz="0.000006 0.010797 -0.54355" rpy="0 0 0"/>
     <geometry>
-      <mesh filename="package://assarm_description/meshes/Servo2_1.stl" scale="0.001 0.001 0.001"/>
+      <mesh filename="package://arm_description/meshes/Servo2_1.stl" scale="0.001 0.001 0.001"/>
     </geometry>
   </collision>
 </link>
@@ -123,14 +113,14 @@
   <visual>
     <origin xyz="0.026206 0.010797 -0.50653" rpy="0 0 0"/>
     <geometry>
-      <mesh filename="package://assarm_description/meshes/Servo2_BracketU_1.stl" scale="0.001 0.001 0.001"/>
+      <mesh filename="package://arm_description/meshes/Servo2_BracketU_1.stl" scale="0.001 0.001 0.001"/>
     </geometry>
     <material name="silver"/>
   </visual>
   <collision>
     <origin xyz="0.026206 0.010797 -0.50653" rpy="0 0 0"/>
     <geometry>
-      <mesh filename="package://assarm_description/meshes/Servo2_BracketU_1.stl" scale="0.001 0.001 0.001"/>
+      <mesh filename="package://arm_description/meshes/Servo2_BracketU_1.stl" scale="0.001 0.001 0.001"/>
     </geometry>
   </collision>
 </link>
@@ -144,14 +134,14 @@
   <visual>
     <origin xyz="-0.022094 0.018222 -0.533975" rpy="0 0 0"/>
     <geometry>
-      <mesh filename="package://assarm_description/meshes/PCB_Box_1.stl" scale="0.001 0.001 0.001"/>
+      <mesh filename="package://arm_description/meshes/PCB_Box_1.stl" scale="0.001 0.001 0.001"/>
     </geometry>
     <material name="silver"/>
   </visual>
   <collision>
     <origin xyz="-0.022094 0.018222 -0.533975" rpy="0 0 0"/>
     <geometry>
-      <mesh filename="package://assarm_description/meshes/PCB_Box_1.stl" scale="0.001 0.001 0.001"/>
+      <mesh filename="package://arm_description/meshes/PCB_Box_1.stl" scale="0.001 0.001 0.001"/>
     </geometry>
   </collision>
 </link>
@@ -165,14 +155,14 @@
   <visual>
     <origin xyz="0.028839 0.026298 -0.529325" rpy="0 0 0"/>
     <geometry>
-      <mesh filename="package://assarm_description/meshes/PCB_1.stl" scale="0.001 0.001 0.001"/>
+      <mesh filename="package://arm_description/meshes/PCB_1.stl" scale="0.001 0.001 0.001"/>
     </geometry>
     <material name="silver"/>
   </visual>
   <collision>
     <origin xyz="0.028839 0.026298 -0.529325" rpy="0 0 0"/>
     <geometry>
-      <mesh filename="package://assarm_description/meshes/PCB_1.stl" scale="0.001 0.001 0.001"/>
+      <mesh filename="package://arm_description/meshes/PCB_1.stl" scale="0.001 0.001 0.001"/>
     </geometry>
   </collision>
 </link>
@@ -186,14 +176,14 @@
   <visual>
     <origin xyz="0.000406 0.010797 -0.47953" rpy="0 0 0"/>
     <geometry>
-      <mesh filename="package://assarm_description/meshes/Link1_1.stl" scale="0.001 0.001 0.001"/>
+      <mesh filename="package://arm_description/meshes/Link1_1.stl" scale="0.001 0.001 0.001"/>
     </geometry>
     <material name="silver"/>
   </visual>
   <collision>
     <origin xyz="0.000406 0.010797 -0.47953" rpy="0 0 0"/>
     <geometry>
-      <mesh filename="package://assarm_description/meshes/Link1_1.stl" scale="0.001 0.001 0.001"/>
+      <mesh filename="package://arm_description/meshes/Link1_1.stl" scale="0.001 0.001 0.001"/>
     </geometry>
   </collision>
 </link>
@@ -207,14 +197,14 @@
   <visual>
     <origin xyz="0.005406 -0.01419 -0.37953" rpy="0 0 0"/>
     <geometry>
-      <mesh filename="package://assarm_description/meshes/Servo3_BracketM_1.stl" scale="0.001 0.001 0.001"/>
+      <mesh filename="package://arm_description/meshes/Servo3_BracketM_1.stl" scale="0.001 0.001 0.001"/>
     </geometry>
     <material name="silver"/>
   </visual>
   <collision>
     <origin xyz="0.005406 -0.01419 -0.37953" rpy="0 0 0"/>
     <geometry>
-      <mesh filename="package://assarm_description/meshes/Servo3_BracketM_1.stl" scale="0.001 0.001 0.001"/>
+      <mesh filename="package://arm_description/meshes/Servo3_BracketM_1.stl" scale="0.001 0.001 0.001"/>
     </geometry>
   </collision>
 </link>
@@ -228,14 +218,14 @@
   <visual>
     <origin xyz="0.013406 -0.01344 -0.36966" rpy="0 0 0"/>
     <geometry>
-      <mesh filename="package://assarm_description/meshes/Servo3_1.stl" scale="0.001 0.001 0.001"/>
+      <mesh filename="package://arm_description/meshes/Servo3_1.stl" scale="0.001 0.001 0.001"/>
     </geometry>
     <material name="silver"/>
   </visual>
   <collision>
     <origin xyz="0.013406 -0.01344 -0.36966" rpy="0 0 0"/>
     <geometry>
-      <mesh filename="package://assarm_description/meshes/Servo3_1.stl" scale="0.001 0.001 0.001"/>
+      <mesh filename="package://arm_description/meshes/Servo3_1.stl" scale="0.001 0.001 0.001"/>
     </geometry>
   </collision>
 </link>
@@ -249,14 +239,14 @@
   <visual>
     <origin xyz="0.028906 0.02071 -0.36466" rpy="0 0 0"/>
     <geometry>
-      <mesh filename="package://assarm_description/meshes/Servo3_Pinion_Gear_1.stl" scale="0.001 0.001 0.001"/>
+      <mesh filename="package://arm_description/meshes/Servo3_Pinion_Gear_1.stl" scale="0.001 0.001 0.001"/>
     </geometry>
     <material name="silver"/>
   </visual>
   <collision>
     <origin xyz="0.028906 0.02071 -0.36466" rpy="0 0 0"/>
     <geometry>
-      <mesh filename="package://assarm_description/meshes/Servo3_Pinion_Gear_1.stl" scale="0.001 0.001 0.001"/>
+      <mesh filename="package://arm_description/meshes/Servo3_Pinion_Gear_1.stl" scale="0.001 0.001 0.001"/>
     </geometry>
   </collision>
 </link>
@@ -270,14 +260,14 @@
   <visual>
     <origin xyz="0.030906 0.02071 -0.36466" rpy="0 0 0"/>
     <geometry>
-      <mesh filename="package://assarm_description/meshes/Servo3_BracketU_1.stl" scale="0.001 0.001 0.001"/>
+      <mesh filename="package://arm_description/meshes/Servo3_BracketU_1.stl" scale="0.001 0.001 0.001"/>
     </geometry>
     <material name="silver"/>
   </visual>
   <collision>
     <origin xyz="0.030906 0.02071 -0.36466" rpy="0 0 0"/>
     <geometry>
-      <mesh filename="package://assarm_description/meshes/Servo3_BracketU_1.stl" scale="0.001 0.001 0.001"/>
+      <mesh filename="package://arm_description/meshes/Servo3_BracketU_1.stl" scale="0.001 0.001 0.001"/>
     </geometry>
   </collision>
 </link>
@@ -291,14 +281,14 @@
   <visual>
     <origin xyz="0.004906 0.02071 -0.31466" rpy="0 0 0"/>
     <geometry>
-      <mesh filename="package://assarm_description/meshes/Link2_1.stl" scale="0.001 0.001 0.001"/>
+      <mesh filename="package://arm_description/meshes/Link2_1.stl" scale="0.001 0.001 0.001"/>
     </geometry>
     <material name="silver"/>
   </visual>
   <collision>
     <origin xyz="0.004906 0.02071 -0.31466" rpy="0 0 0"/>
     <geometry>
-      <mesh filename="package://assarm_description/meshes/Link2_1.stl" scale="0.001 0.001 0.001"/>
+      <mesh filename="package://arm_description/meshes/Link2_1.stl" scale="0.001 0.001 0.001"/>
     </geometry>
   </collision>
 </link>
@@ -312,14 +302,14 @@
   <visual>
     <origin xyz="0.009906 -0.00344 -0.21466" rpy="0 0 0"/>
     <geometry>
-      <mesh filename="package://assarm_description/meshes/Servo4_1.stl" scale="0.001 0.001 0.001"/>
+      <mesh filename="package://arm_description/meshes/Servo4_1.stl" scale="0.001 0.001 0.001"/>
     </geometry>
     <material name="silver"/>
   </visual>
   <collision>
     <origin xyz="0.009906 -0.00344 -0.21466" rpy="0 0 0"/>
     <geometry>
-      <mesh filename="package://assarm_description/meshes/Servo4_1.stl" scale="0.001 0.001 0.001"/>
+      <mesh filename="package://arm_description/meshes/Servo4_1.stl" scale="0.001 0.001 0.001"/>
     </geometry>
   </collision>
 </link>
@@ -333,14 +323,14 @@
   <visual>
     <origin xyz="0.004906 0.03071 -0.19916" rpy="0 0 0"/>
     <geometry>
-      <mesh filename="package://assarm_description/meshes/Servo4_Pinion_Gear_1.stl" scale="0.001 0.001 0.001"/>
+      <mesh filename="package://arm_description/meshes/Servo4_Pinion_Gear_1.stl" scale="0.001 0.001 0.001"/>
     </geometry>
     <material name="silver"/>
   </visual>
   <collision>
     <origin xyz="0.004906 0.03071 -0.19916" rpy="0 0 0"/>
     <geometry>
-      <mesh filename="package://assarm_description/meshes/Servo4_Pinion_Gear_1.stl" scale="0.001 0.001 0.001"/>
+      <mesh filename="package://arm_description/meshes/Servo4_Pinion_Gear_1.stl" scale="0.001 0.001 0.001"/>
     </geometry>
   </collision>
 </link>
@@ -354,14 +344,14 @@
   <visual>
     <origin xyz="0.004906 0.03071 -0.19716" rpy="0 0 0"/>
     <geometry>
-      <mesh filename="package://assarm_description/meshes/Plate_1.stl" scale="0.001 0.001 0.001"/>
+      <mesh filename="package://arm_description/meshes/Plate_1.stl" scale="0.001 0.001 0.001"/>
     </geometry>
     <material name="silver"/>
   </visual>
   <collision>
     <origin xyz="0.004906 0.03071 -0.19716" rpy="0 0 0"/>
     <geometry>
-      <mesh filename="package://assarm_description/meshes/Plate_1.stl" scale="0.001 0.001 0.001"/>
+      <mesh filename="package://arm_description/meshes/Plate_1.stl" scale="0.001 0.001 0.001"/>
     </geometry>
   </collision>
 </link>
@@ -375,14 +365,14 @@
   <visual>
     <origin xyz="0.025812 -0.005 0.025" rpy="0 0 0"/>
     <geometry>
-      <mesh filename="package://assarm_description/meshes/Servo5_1.stl" scale="0.001 0.001 0.001"/>
+      <mesh filename="package://arm_description/meshes/Servo5_1.stl" scale="0.001 0.001 0.001"/>
     </geometry>
     <material name="silver"/>
   </visual>
   <collision>
     <origin xyz="0.025812 -0.005 0.025" rpy="0 0 0"/>
     <geometry>
-      <mesh filename="package://assarm_description/meshes/Servo5_1.stl" scale="0.001 0.001 0.001"/>
+      <mesh filename="package://arm_description/meshes/Servo5_1.stl" scale="0.001 0.001 0.001"/>
     </geometry>
   </collision>
 </link>
@@ -396,14 +386,14 @@
   <visual>
     <origin xyz="-0.009094 0.090015 -0.17516" rpy="0 0 0"/>
     <geometry>
-      <mesh filename="package://assarm_description/meshes/Servo5_Pinion_Gear_1.stl" scale="0.001 0.001 0.001"/>
+      <mesh filename="package://arm_description/meshes/Servo5_Pinion_Gear_1.stl" scale="0.001 0.001 0.001"/>
     </geometry>
     <material name="silver"/>
   </visual>
   <collision>
     <origin xyz="-0.009094 0.090015 -0.17516" rpy="0 0 0"/>
     <geometry>
-      <mesh filename="package://assarm_description/meshes/Servo5_Pinion_Gear_1.stl" scale="0.001 0.001 0.001"/>
+      <mesh filename="package://arm_description/meshes/Servo5_Pinion_Gear_1.stl" scale="0.001 0.001 0.001"/>
     </geometry>
   </collision>
 </link>
@@ -417,14 +407,14 @@
   <visual>
     <origin xyz="-0.009094 0.02021 -0.17516" rpy="0 0 0"/>
     <geometry>
-      <mesh filename="package://assarm_description/meshes/Servo_Gear_1.stl" scale="0.001 0.001 0.001"/>
+      <mesh filename="package://arm_description/meshes/Servo_Gear_1.stl" scale="0.001 0.001 0.001"/>
     </geometry>
     <material name="silver"/>
   </visual>
   <collision>
     <origin xyz="-0.009094 0.02021 -0.17516" rpy="0 0 0"/>
     <geometry>
-      <mesh filename="package://assarm_description/meshes/Servo_Gear_1.stl" scale="0.001 0.001 0.001"/>
+      <mesh filename="package://arm_description/meshes/Servo_Gear_1.stl" scale="0.001 0.001 0.001"/>
     </geometry>
   </collision>
 </link>
@@ -438,14 +428,14 @@
   <visual>
     <origin xyz="0.018906 0.02021 -0.17516" rpy="0 0 0"/>
     <geometry>
-      <mesh filename="package://assarm_description/meshes/Idol_Gear_1.stl" scale="0.001 0.001 0.001"/>
+      <mesh filename="package://arm_description/meshes/Idol_Gear_1.stl" scale="0.001 0.001 0.001"/>
     </geometry>
     <material name="silver"/>
   </visual>
   <collision>
     <origin xyz="0.018906 0.02021 -0.17516" rpy="0 0 0"/>
     <geometry>
-      <mesh filename="package://assarm_description/meshes/Idol_Gear_1.stl" scale="0.001 0.001 0.001"/>
+      <mesh filename="package://arm_description/meshes/Idol_Gear_1.stl" scale="0.001 0.001 0.001"/>
     </geometry>
   </collision>
 </link>
@@ -459,14 +449,14 @@
   <visual>
     <origin xyz="0.058906 0.02021 -0.17516" rpy="0 0 0"/>
     <geometry>
-      <mesh filename="package://assarm_description/meshes/Gripper_Left_1.stl" scale="0.001 0.001 0.001"/>
+      <mesh filename="package://arm_description/meshes/Gripper_Left_1.stl" scale="0.001 0.001 0.001"/>
     </geometry>
     <material name="silver"/>
   </visual>
   <collision>
     <origin xyz="0.058906 0.02021 -0.17516" rpy="0 0 0"/>
     <geometry>
-      <mesh filename="package://assarm_description/meshes/Gripper_Left_1.stl" scale="0.001 0.001 0.001"/>
+      <mesh filename="package://arm_description/meshes/Gripper_Left_1.stl" scale="0.001 0.001 0.001"/>
     </geometry>
   </collision>
 </link>
@@ -480,14 +470,14 @@
   <visual>
     <origin xyz="-0.049094 0.02021 -0.175159" rpy="0 0 0"/>
     <geometry>
-      <mesh filename="package://assarm_description/meshes/Gripper_Right_1.stl" scale="0.001 0.001 0.001"/>
+      <mesh filename="package://arm_description/meshes/Gripper_Right_1.stl" scale="0.001 0.001 0.001"/>
     </geometry>
     <material name="silver"/>
   </visual>
   <collision>
     <origin xyz="-0.049094 0.02021 -0.175159" rpy="0 0 0"/>
     <geometry>
-      <mesh filename="package://assarm_description/meshes/Gripper_Right_1.stl" scale="0.001 0.001 0.001"/>
+      <mesh filename="package://arm_description/meshes/Gripper_Right_1.stl" scale="0.001 0.001 0.001"/>
     </geometry>
   </collision>
 </link>
@@ -501,14 +491,14 @@
   <visual>
     <origin xyz="0.012947 0.020210 -0.155084" rpy="0 0 0"/>
     <geometry>
-      <mesh filename="package://assarm_description/meshes/Pivot_Arm_Left_1.stl" scale="0.001 0.001 0.001"/>
+      <mesh filename="package://arm_description/meshes/Pivot_Arm_Left_1.stl" scale="0.001 0.001 0.001"/>
     </geometry>
     <material name="silver"/>
   </visual>
   <collision>
     <origin xyz="0.012947 0.020210 -0.155084" rpy="0 0 0"/>
     <geometry>
-      <mesh filename="package://assarm_description/meshes/Pivot_Arm_Left_1.stl" scale="0.001 0.001 0.001"/>
+      <mesh filename="package://arm_description/meshes/Pivot_Arm_Left_1.stl" scale="0.001 0.001 0.001"/>
     </geometry>
   </collision>
 </link>
@@ -522,14 +512,14 @@
   <visual>
     <origin xyz="-0.003135 0.020210 -0.155084" rpy="0 0 0"/>
     <geometry>
-      <mesh filename="package://assarm_description/meshes/Pivot_Arm_Right_1.stl" scale="0.001 0.001 0.001"/>
+      <mesh filename="package://arm_description/meshes/Pivot_Arm_Right_1.stl" scale="0.001 0.001 0.001"/>
     </geometry>
     <material name="silver"/>
   </visual>
   <collision>
     <origin xyz="-0.003135 0.020210 -0.155084" rpy="0 0 0"/>
     <geometry>
-      <mesh filename="package://assarm_description/meshes/Pivot_Arm_Right_1.stl" scale="0.001 0.001 0.001"/>
+      <mesh filename="package://arm_description/meshes/Pivot_Arm_Right_1.stl" scale="0.001 0.001 0.001"/>
     </geometry>
   </collision>
 </link>
