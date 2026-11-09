@@ -1,0 +1,126 @@
+<?xml version="1.0"?>
+<!--
+  Digital-twin workspace (Gazebo Fortress). World z = 0 is the table surface.
+  The arm (spawned from the URDF) hangs from the frame beam with its mounting plate at z = 0.4025.
+  J1 axis is at (0, -0.0108); a 5 cm ball is reachable within ~0.21 m of it.
+-->
+<sdf version="1.8">
+  <world name="assarm_demo">
+    <physics name="1ms" type="ignored">
+      <max_step_size>0.001</max_step_size>
+      <real_time_factor>1.0</real_time_factor>
+    </physics>
+
+    <plugin filename="ignition-gazebo-physics-system" name="ignition::gazebo::systems::Physics"/>
+    <plugin filename="ignition-gazebo-user-commands-system" name="ignition::gazebo::systems::UserCommands"/>
+    <plugin filename="ignition-gazebo-scene-broadcaster-system" name="ignition::gazebo::systems::SceneBroadcaster"/>
+    <plugin filename="ignition-gazebo-sensors-system" name="ignition::gazebo::systems::Sensors">
+      <render_engine>ogre2</render_engine>
+    </plugin>
+
+    <scene>
+      <ambient>0.6 0.6 0.6 1</ambient>
+      <background>0.8 0.8 0.85 1</background>
+      <shadows>false</shadows>
+    </scene>
+
+    <light type="directional" name="sun">
+      <cast_shadows>false</cast_shadows>
+      <pose>0 0 3 0 0 0</pose>
+      <diffuse>0.9 0.9 0.9 1</diffuse>
+      <specular>0.1 0.1 0.1 1</specular>
+      <direction>-0.3 0.2 -1</direction>
+    </light>
+
+    <!-- Table surface -->
+    <model name="table">
+      <static>true</static>
+      <link name="link">
+        <collision name="collision">
+          <geometry><plane><normal>0 0 1</normal><size>2 2</size></plane></geometry>
+          <surface><friction><ode><mu>1.0</mu><mu2>1.0</mu2></ode></friction></surface>
+        </collision>
+        <visual name="visual">
+          <geometry><plane><normal>0 0 1</normal><size>2 2</size></plane></geometry>
+          <material>
+            <ambient>0.55 0.45 0.35 1</ambient>
+            <diffuse>0.55 0.45 0.35 1</diffuse>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <!-- Aluminium frame the arm hangs from (visual only) -->
+    <model name="frame">
+      <static>true</static>
+      <link name="link">
+        <visual name="beam">
+          <pose>0 0 0.4125 0 0 0</pose>
+          <geometry><box><size>0.74 0.04 0.02</size></box></geometry>
+          <material><ambient>0.7 0.7 0.75 1</ambient><diffuse>0.7 0.7 0.75 1</diffuse></material>
+        </visual>
+        <visual name="post_left">
+          <pose>-0.36 0 0.21125 0 0 0</pose>
+          <geometry><box><size>0.02 0.04 0.4225</size></box></geometry>
+          <material><ambient>0.7 0.7 0.75 1</ambient><diffuse>0.7 0.7 0.75 1</diffuse></material>
+        </visual>
+        <visual name="post_right">
+          <pose>0.36 0 0.21125 0 0 0</pose>
+          <geometry><box><size>0.02 0.04 0.4225</size></box></geometry>
+          <material><ambient>0.7 0.7 0.75 1</ambient><diffuse>0.7 0.7 0.75 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+
+    <!-- ArUco markers (DICT_4X4_50, 50 mm) on both sides of the workspace, clear of the hanging arm -->
+    <include><uri>model://aruco_marker_0</uri><name>aruco_0</name><pose>-0.20 -0.02 0 0 0 0</pose></include>
+    <include><uri>model://aruco_marker_1</uri><name>aruco_1</name><pose> 0.20 -0.02 0 0 0 0</pose></include>
+    <include><uri>model://aruco_marker_2</uri><name>aruco_2</name><pose> 0.20 -0.24 0 0 0 0</pose></include>
+    <include><uri>model://aruco_marker_3</uri><name>aruco_3</name><pose>-0.20 -0.24 0 0 0 0</pose></include>
+
+    <!-- The object, starting on the home point -->
+    <model name="ball">
+      <pose>0 -0.12 0.0234 0 0 0</pose>
+      <link name="link">
+        <inertial>
+          <mass>0.03</mass>
+          <inertia><ixx>7.5e-6</ixx><iyy>7.5e-6</iyy><izz>7.5e-6</izz><ixy>0</ixy><ixz>0</ixz><iyz>0</iyz></inertia>
+        </inertial>
+        <!-- Low-poly collision (80 flat facets, scripts/generate_ball_collision.py): DART has no rolling
+             friction, so a perfect sphere nudged by the gripper rolls forever. Facets make it stop after a
+             short roll in any orientation, like a real ball on a table. The visual stays round. -->
+        <collision name="collision">
+          <geometry><mesh><uri>model://lowpoly_ball/meshes/ball_collision.stl</uri></mesh></geometry>
+          <surface><friction><ode><mu>1.0</mu><mu2>1.0</mu2></ode></friction></surface>
+        </collision>
+        <visual name="visual">
+          <geometry><sphere><radius>0.025</radius></sphere></geometry>
+          <material><ambient>0.9 0.35 0.1 1</ambient><diffuse>0.9 0.35 0.1 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+
+    <!-- Fixed webcam on the frame, looking down at the workspace centre (0, -0.10, 0) -->
+    <model name="webcam">
+      <static>true</static>
+      <pose>0 -0.55 0.55 0 0.8851 1.5708</pose>
+      <link name="link">
+        <visual name="body">
+          <geometry><box><size>0.03 0.08 0.03</size></box></geometry>
+          <material><ambient>0.1 0.1 0.1 1</ambient><diffuse>0.1 0.1 0.1 1</diffuse></material>
+        </visual>
+        <sensor name="camera" type="camera">
+          <always_on>true</always_on>
+          <update_rate>15</update_rate>
+          <topic>camera/image</topic>
+          <camera>
+            <horizontal_fov>1.0472</horizontal_fov>
+            <image><width>640</width><height>480</height><format>R8G8B8</format></image>
+            <clip><near>0.05</near><far>5.0</far></clip>
+            <noise><type>gaussian</type><mean>0</mean><stddev>0.005</stddev></noise>
+          </camera>
+        </sensor>
+      </link>
+    </model>
+  </world>
+</sdf>
