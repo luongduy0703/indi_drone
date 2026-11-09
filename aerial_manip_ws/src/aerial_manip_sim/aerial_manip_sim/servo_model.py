@@ -34,8 +34,11 @@ bench measurements, arm_hw/README.md). Options (launch servo_firmware / servo_sa
     covip_new  arm_hw firmware: ramp 150 deg/s, output in whole microseconds over the calibrated pulse range
                (FW_PULSE_US, arm_hw/covip_config.py: 0.089-0.094 deg per us)
   sag_deg: steady offset of the loaded shaft from the command (feedback - command), per joint; covip = J2 +0.6,
-    J3 +1.8, J4 +1.4 deg (CoVip baseline_benchmark.csv, holding the object, std <= 0.4 deg). Posture independent
-    (an assumption: the real sag follows the gravity torque; the bench measurement sag vs load replaces it).
+    J3 +1.8, J4 +1.4 deg (CoVip baseline_benchmark.csv, holding the object, std <= 0.4 deg). Applied while the gripper
+    holds (Revolute_Joint_Active in /joint_states >= SAG_GRIP_RAD), 0 with the gripper open; posture independent
+    (assumptions: the real sag follows the gravity torque and the load; the bench measurement sag vs load replaces
+    it). A first version applied it always: the arm then never came within the landing gate's home tolerance
+    (J3 0.031 rad, offboard_bridge "arm not home"), logs/aborted/fw_const_sag.
 """
 
 import copy
@@ -82,6 +85,7 @@ class Trajectory:
 FIRMWARES = {"none": None, "covip_old": (50.0, "deg"), "covip_new": (150.0, "us")}
 FW_PULSE_US = [(490, 2520), (510, 2440), (500, 2500), (500, 2500)]  # J1-J4 pulse at 0 / 180 servo deg (covip_config)
 SAG_DEG = {"none": [0.0, 0.0, 0.0, 0.0], "covip": [0.0, 0.6, 1.8, 1.4]}
+SAG_GRIP_RAD = 0.5  # gripper joint at or above: holding (ball 50 mm: ~0.9 rad closed, open 0)
 
 
 class Firmware:
@@ -134,6 +138,7 @@ class ServoBank:
         self.cmd_delay = cmd_delay
         self.fw = Firmware(self.q, firmware) if FIRMWARES[firmware] else None
         self.sag = np.radians(np.array(sag_deg if sag_deg is not None else np.zeros(n), float)[:n])
+        self.load = 1.0                        # sag factor (the node sets 0 / 1 from the gripper)
         self.pwm = deque()                     # (time the pulse acts, command)
         self.cmd = self.q.copy()               # command the servos act on (after the firmware stage)
         self.t = None
@@ -150,7 +155,7 @@ class ServoBank:
         self.t = t
         while self.pwm and self.pwm[0][0] <= t:
             self.cmd = self.pwm.popleft()[1]
-        e = self.cmd + self.sag - self.q  # loaded servo settles at cmd + sag
+        e = self.cmd + self.load * self.sag - self.q  # loaded servo settles at cmd + sag
         # drives at max_speed while the error is outside the dead band, stops as soon as it is inside
         step = np.where(np.abs(e) > self.half_band, np.clip(e, -self.max_speed * dt, self.max_speed * dt), 0.0)
         self.q = self.q + step
@@ -204,6 +209,8 @@ class ServoModel(Node):
         q = dict(zip(m.name, m.position))
         if all(j in q for j in ARM_JOINTS):
             self.q_meas = np.array([q[j] for j in ARM_JOINTS])
+            if self.bank is not None and "Revolute_Joint_Active" in q:
+                self.bank.load = 1.0 if q["Revolute_Joint_Active"] >= SAG_GRIP_RAD else 0.0
             self.meas = (m.header.stamp.sec + m.header.stamp.nanosec * 1e-9, self.q_meas)
 
     def command(self):

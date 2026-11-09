@@ -93,3 +93,10 @@ def test_sag_offsets_the_settled_shaft():
     t, q = run(b, lambda t: [0.2] * 4, 0.5)
     off = np.degrees(q[-1] - 0.2)
     assert abs(off[0]) <= 0.5 and abs(off[2] - 1.8) <= 0.5 and abs(off[3] - 1.4) <= 0.5
+
+
+def test_sag_only_with_load():
+    b = ServoBank([0.0] * 4, deadband_deg=0.0, sag_deg=[0.0, 0.6, 1.8, 1.4])
+    b.load = 0.0
+    t, q = run(b, lambda t: [0.2] * 4, 0.3)
+    assert np.allclose(q[-1], 0.2)
