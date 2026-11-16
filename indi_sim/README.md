@@ -80,6 +80,9 @@ python3 analyze_flight.py logs/pid_hover_*.ulg logs/indi_hover_*.ulg   # PNG + m
 python3 measure_delay.py logs/indi_doublet_*.ulg                       # trễ actuator -> gia tốc góc (gz x500)
 python3 identify_actuator.py logs/<log>.ulg [--window T0 T1]           # mọi khung, param từ log: ACT_DLY, TAU_M/MD, hiệu suất
 python3 identify_actuator.py logs/<log>.ulg --inject-delay-ms 8        # kiểm tra script: phải ra trễ gốc + 8 ms
+python3 identify_actuator.py logs/<log>.ulg --fix-delay-ms 6           # trễ đo riêng trên bàn: chỉ fit TAU_M/MD
+python3 scenarios.py chirp --mode 0       # kích thích cho identify_actuator: quét rate log 1->15 Hz, roll rồi pitch
+python3 scenarios.py autotune --mode 0    # kích thích của PX4 mc_autotune (MC_AT_APPLY 0), script tự lấy các pha
 ```
 
 - `results/<log>_overview.png`: attitude và rate (setpoint vs thực), 4 motor, độ cao.

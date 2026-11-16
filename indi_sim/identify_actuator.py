@@ -1,10 +1,19 @@
 #!/usr/bin/env python3
-"""Actuator identification from a flight ULog (PID doublets, real drone or SITL): transport delay, motor time
+"""Actuator identification from a flight ULog (PID, real drone or SITL): transport delay, motor time
 constants (up / down) and control effectiveness, for the INDI motor model (MC_INDI_ACT_DLY, MC_INDI_TAU_M/MD).
 
-    python3 identify_actuator.py logs/flight.ulg                    # whole flight in the air
-    python3 identify_actuator.py logs/flight.ulg --window 30 75     # only the doublets [s since log start]
+    python3 identify_actuator.py logs/flight.ulg                    # whole flight in the air (or autotune phases)
+    python3 identify_actuator.py logs/flight.ulg --window 30 75     # only the excitation [s since log start]
+    python3 identify_actuator.py logs/flight.ulg --fix-delay-ms 6   # delay measured on the bench: fit tau only
     python3 identify_actuator.py logs/flight.ulg --gyro sensor_gyro --no-voltage
+
+Excitation (best first):
+- chirp: rate log sine sweeps, roll then pitch (scenarios.py chirp; on the real drone the same from the companion,
+  or a sweep in the RC rate setpoint). Wide band: delay and time constant separate well.
+- PX4 system identification: mc_autotune_attitude_control (MC_AT_EN 1, MC_AT_APPLY 0 to keep the gains). With
+  --excitation auto (default) the roll / pitch / yaw excitation phases of autotune_attitude_control_status are
+  used if they are in the log (log that topic), also the only way to excite yaw.
+- doublets (attitude +-5..10 deg): narrow band, delay and tau_up trade off (+-2 ms).
 
 Same method as measure_delay.py (gz x500 only), but everything comes from the log, so it works for any frame:
 - geometry CA_ROTOR*, motor model MC_INDI_KF/KM/WMIN/WMAX/IR/V_NOM, THR_MDL_FAC, inertia MC_INDI_JXX/JYY/JZZ,
@@ -46,7 +55,7 @@ AXES = ("roll", "pitch", "yaw")
 PARAM_DEFAULTS = {
     "MC_INDI_KF": 8.54858e-06, "MC_INDI_KM": 0.016, "MC_INDI_WMIN": 150.0, "MC_INDI_WMAX": 1000.0,
     "MC_INDI_IR": 0.0, "MC_INDI_JXX": 0.02389, "MC_INDI_JYY": 0.02389, "MC_INDI_JZZ": 0.044,
-    "MC_INDI_V_NOM": 16.0, "MC_INDI_TAU_M": 0.016, "MC_INDI_TAU_MD": 0.032, "MC_INDI_ACT_DLY": 0.0,
+    "MC_INDI_V_NOM": 0.0, "MC_INDI_TAU_M": 0.016, "MC_INDI_TAU_MD": 0.032, "MC_INDI_ACT_DLY": 0.0,
     "THR_MDL_FAC": 0.0, "IMU_GYRO_CUTOFF": 0.0, "IMU_GYRO_NF0_FRQ": 0.0, "IMU_GYRO_NF0_BW": 20.0,
     "IMU_GYRO_NF1_FRQ": 0.0, "IMU_GYRO_NF1_BW": 20.0, "CA_ROTOR_COUNT": 0,
 }
@@ -169,6 +178,30 @@ def load(args):
     return ulog, p, gyro_name, t_g, rate, t_m, u, bat, land
 
 
+AUTOTUNE_PHASES = {3: "roll", 6: "pitch", 9: "yaw"}  # autotune_attitude_control_status STATE_ROLL / PITCH / YAW
+
+
+def autotune_windows(ulog):
+    """[(t0, t1, name)] of the mc_autotune excitation phases, empty if not logged"""
+    st = topic(ulog, "autotune_attitude_control_status")
+    if st is None:
+        return []
+    t = st["timestamp"].astype(np.int64)
+    state = st["state"].astype(int)
+    out = []
+    i = 0
+    while i < len(state):
+        j = i
+        while j + 1 < len(state) and state[j + 1] == state[i]:
+            j += 1
+        if state[i] in AUTOTUNE_PHASES:
+            t_end = t[j + 1] if j + 1 < len(t) else t[j]
+            if t_end - t[i] > 1_000_000:
+                out.append((int(t[i]), int(t_end), AUTOTUNE_PHASES[state[i]]))
+        i = j + 1
+    return out
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("log")
@@ -176,6 +209,11 @@ def main():
                         help="time window [s since log start], default: in the air minus 2 s at each end")
     parser.add_argument("--gyro", choices=("auto", "sensor_gyro", "vehicle_angular_velocity"), default="auto")
     parser.add_argument("--no-voltage", action="store_true", help="no battery voltage scale in the motor model")
+    parser.add_argument("--excitation", choices=("auto", "air", "autotune"), default="auto",
+                        help="samples used: autotune = the mc_autotune roll / pitch / yaw phases, air = in the air minus "
+                        "2 s at each end, auto = autotune phases if logged else air (--window overrides)")
+    parser.add_argument("--fix-delay-ms", type=float,
+                        help="transport delay measured separately (bench): fit only tau_up / tau_down at this delay")
     parser.add_argument("--max-delay-ms", type=float, default=20.0)
     parser.add_argument("--param", action="append", default=[], help="override a parameter, NAME=VALUE")
     parser.add_argument("--inject-delay-ms", type=float, default=0.0,
@@ -194,8 +232,22 @@ def main():
               "log at full rate (SDLOG_PROFILE high rate)")
 
     t_start = ulog.start_timestamp
+    windows = []
+    excitation = "window" if args.window else args.excitation
+    if not args.window and args.excitation in ("auto", "autotune"):
+        windows = autotune_windows(ulog)
+        if windows:
+            excitation = "autotune"
+        elif args.excitation == "autotune":
+            sys.exit("no mc_autotune excitation phase in the log (autotune_attitude_control_status)")
+        else:
+            excitation = "air"
     if args.window:
         t0, t1 = (int(t_start + x * 1e6) for x in args.window)
+    elif windows:
+        t0, t1 = windows[0][0], windows[-1][1]
+        for w0, w1, name in windows:
+            print(f"autotune {name} excitation {(w0 - t_start) * 1e-6:.1f} .. {(w1 - t_start) * 1e-6:.1f} s")
     else:
         if land is None:
             sys.exit("vehicle_land_detected not logged, give --window")
@@ -220,7 +272,9 @@ def main():
     # battery voltage scale
     vscale = np.ones(len(grid))
     voltage_info = "not used"
-    if bat is not None and not args.no_voltage:
+    if not p["MC_INDI_V_NOM"] > 0:
+        voltage_info = "MC_INDI_V_NOM not set, not used"
+    elif bat is not None and not args.no_voltage:
         v = bat["voltage_v"]
         ok = bat["connected"].astype(bool) & np.isfinite(v) & (v > 0.5 * p["MC_INDI_V_NOM"]) \
             & (v < 1.5 * p["MC_INDI_V_NOM"])
@@ -237,6 +291,12 @@ def main():
     acc = np.diff(rate[:, sel], axis=1) / (np.diff(tg) * 1e-6)
     # index of each gyro sample on the fine grid
     idx = np.searchsorted(grid, tg)
+    # samples used by the fit: all of [t0, t1], or the excitation phases only
+    use = np.ones(len(tg) - 1, bool)
+    if windows:
+        use[:] = False
+        for w0, w1, _ in windows:
+            use |= (tg[:-1] >= w0) & (tg[1:] <= w1)
     mirror = GyroMirror(p, fs) if gyro_name == "vehicle_angular_velocity" else None
     if mirror is not None and mirror.active:
         print("gyro filters mirrored on the model (vehicle_angular_velocity): "
@@ -268,13 +328,14 @@ def main():
         return mean / model.J[:, None]
 
     def score(pred, axes=(0, 1)):
-        r = [fit(pred[a], acc[a]) for a in axes]
+        r = [fit(pred[a][use], acc[a][use]) for a in axes]
         return float(np.mean([x[0] for x in r])), [x[1] for x in r]
 
     # excitation check
     exc = predict(0.0, p["MC_INDI_TAU_M"], p["MC_INDI_TAU_MD"])
+    exc = exc[:, use]
     print("model acceleration std [rad/s^2]: " + ", ".join(f"{AXES[a]} {exc[a].std():.1f}" for a in range(3))
-          + "  (std over the whole window, including hover)")
+          + f"  (std over the {use.sum() / fs:.0f} s used, including hover)")
     if max(exc[0].std(), exc[1].std()) < 0.3:
         print("WARNING: little roll / pitch excitation, fly doublets (attitude +-5..10 deg) or rate steps")
 
@@ -288,10 +349,17 @@ def main():
             grid_res[i, j] = score(predict(d, tu, ratio * tu))[0]
     i_best, j_best = np.unravel_index(np.argmin(grid_res), grid_res.shape)
 
-    # refine the delay (H = 0.5 ms) around the best, then tau_down separately
-    d_fine = np.arange(max(delays[i_best] - 1e-3, 0), delays[i_best] + 1.0001e-3, H)
-    res_fine = [score(predict(d, taus[j_best], ratio * taus[j_best]))[0] for d in d_fine]
-    d_best = float(d_fine[int(np.argmin(res_fine))])
+    if args.fix_delay_ms is not None:
+        # delay from the bench: only the time constants (the grid above stays for the plot)
+        d_best = args.fix_delay_ms * 1e-3
+        j_best = int(np.argmin([score(predict(d_best, tu, ratio * tu))[0] for tu in taus]))
+        print(f"delay fixed at {args.fix_delay_ms:.2f} ms (--fix-delay-ms), the free fit gives "
+              f"{delays[i_best] * 1e3:.0f} ms (1 ms grid)")
+    else:
+        # refine the delay (H = 0.5 ms) around the best, then tau_down separately
+        d_fine = np.arange(max(delays[i_best] - 1e-3, 0), delays[i_best] + 1.0001e-3, H)
+        res_fine = [score(predict(d, taus[j_best], ratio * taus[j_best]))[0] for d in d_fine]
+        d_best = float(d_fine[int(np.argmin(res_fine))])
     tau_up_fine = np.arange(max(taus[j_best] - 0.004, 0.003), taus[j_best] + 0.0041, 0.002)
     taus_down = np.arange(0.006, 0.1205, 0.006)
     ud = np.array([[score(predict(d_best, tu, td))[0] for td in taus_down] for tu in tau_up_fine])
@@ -302,14 +370,23 @@ def main():
     res_rp, scale_rp = score(best)
     res_y, scale_y = score(best, axes=(2,))
     res_param, _ = score(predict(p["MC_INDI_ACT_DLY"] * 1e-3, p["MC_INDI_TAU_M"], p["MC_INDI_TAU_MD"]))
+    # delay resolution: delays whose residual (best tau_up of each delay) is within 10 % of the minimum. Doublets
+    # give a flat valley (delay and tau_up trade off), a chirp a narrow one
+    curve = grid_res.min(axis=1)
+    within = delays[curve <= 1.1 * curve.min()]
+    delay_interval = (float(within.min()), float(within.max()))
     res_novolt = score(predict(d_best, tau_up, tau_down, voltage=False))[0] if voltage_info.startswith("V/V") else None
 
     result = {
         "log": Path(args.log).stem,
         "gyro_topic": gyro_name, "gyro_rate_hz": fs, "loop_rate_hz": loop_hz,
         "window_s": [(t0 - t_start) * 1e-6, (t1 - t_start) * 1e-6],
+        "excitation": excitation,
+        "excitation_windows_s": [[(w0 - t_start) * 1e-6, (w1 - t_start) * 1e-6, n] for w0, w1, n in windows],
+        "delay_fixed": args.fix_delay_ms is not None,
         "transport_delay_ms": d_best * 1e3,
         "transport_delay_loop_cycles": d_best * loop_hz,
+        "delay_interval_10pct_ms": [delay_interval[0] * 1e3, delay_interval[1] * 1e3],
         "tau_up_s": tau_up, "tau_down_s": tau_down,
         "residual_ratio_roll_pitch": res_rp,
         "residual_ratio_at_params": res_param,
@@ -340,6 +417,10 @@ def main():
     warn = [a for a in ("roll", "pitch") if a not in low and not 0.8 <= eff[a] <= 1.25]
     print("control effectiveness roll / pitch: " + ("OK (within -20 / +25 %)" if not warn else
           f"CHECK {', '.join(warn)}: KF, geometry (CA_ROTOR*) or J differ from the airframe"))
+    width = (delay_interval[1] - delay_interval[0]) * 1e3
+    print(f"delay resolution: residual within 10 % of the minimum for {delay_interval[0] * 1e3:.0f} .. "
+          f"{delay_interval[1] * 1e3:.0f} ms" + ("" if width <= 3 else
+          "  -> delay poorly defined: excite wider band (chirp) or measure it on the bench (--fix-delay-ms)"))
     if res_rp > 0.5:
         print("WARNING: residual ratio > 0.5, the fit explains less than half of the acceleration variance "
               "(little excitation, vibration, or a model error): do not use the numbers")
@@ -360,7 +441,7 @@ def main():
     axs[1].set_xlabel("transport delay [ms]")
     axs[1].set_title(f"best d = {d_best * 1e3:.2f} ms, tau {tau_up * 1e3:.0f} / {tau_down * 1e3:.0f} ms")
     tt = (tg[:-1] - t_start) * 1e-6
-    k_peak = int(np.argmax(np.abs(best[0])))
+    k_peak = int(np.argmax(np.abs(best[0]) * use))
     seg = slice(max(k_peak - int(1.5 * fs), 0), min(k_peak + int(1.5 * fs), len(tt)))
     axs[2].plot(tt[seg], acc[0][seg], lw=0.7, label="measured")
     axs[2].plot(tt[seg], best[0][seg] * scale_rp[0], lw=0.9, label="model x effectiveness ratio")

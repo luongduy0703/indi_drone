@@ -15,3 +15,5 @@ vehicle_visual_odometry 0 0
 estimator_aid_src_ev_pos 20 0
 estimator_aid_src_ev_hgt 20 0
 estimator_aid_src_ev_yaw 20 0
+battery_status 0 0
+autotune_attitude_control_status 0 0
