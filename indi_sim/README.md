@@ -50,6 +50,29 @@ ULog được copy vào `logs/p4_r<lần>_<kịch bản>_<ngày>_<giờ>.ulg` (`
 `pid_doublet`, `indi_doublet`, `pid_yaw_doublet`, `indi_yaw_doublet`). `config/logger_topics.txt` bật log full rate (250 Hz) cho
 `indi_status`, `actuator_motors`, `sensor_gyro`, attitude/rate và setpoint.
 
+## Sao lưu `logs/`
+
+ULog (`logs/**/*.ulg`), rosbag (`logs/bags/`, `*.db3`) và ảnh probe **bị gitignore**: git chỉ giữ các file nhỏ
+(`*.arm.json`, `*.npz`, `*.out`, ...) và `results/`. Mất `logs/` là mất dữ liệu gốc của mọi bảng trong `results/`
+(đã xảy ra trước 2026-11-16: toàn bộ ULog Phase 4–7 mất, không khôi phục được; chỉ còn file được git track).
+Sao lưu ra ngoài máy sau mỗi đợt bay (vài trăm MB / đợt):
+
+```bash
+# ổ ngoài (đường dẫn ví dụ): copy thêm, không xoá gì ở đích
+rsync -a --info=progress2 ~/INDI_drone/indi_sim/logs/ /media/$USER/<ổ>/indi_sim_logs/
+# kho của lab qua ssh (máy / thư mục do lab cấp)
+rsync -a --info=progress2 ~/INDI_drone/indi_sim/logs/ <user>@<máy-lab>:<thư-mục>/indi_sim_logs/
+# kiểm tra: không còn file nào khác (in ra danh sách file thiếu / khác ở đích)
+rsync -a --dry-run --checksum --itemize-changes ~/INDI_drone/indi_sim/logs/ /media/$USER/<ổ>/indi_sim_logs/
+# khôi phục
+rsync -a /media/$USER/<ổ>/indi_sim_logs/ ~/INDI_drone/indi_sim/logs/
+```
+
+- Không dùng `--delete` khi sao lưu: file xoá nhầm ở máy sẽ bị xoá luôn ở bản sao.
+- Ghi tên đợt bay và commit indi_sim / PX4 tương ứng vào `results/` (đã có trong các báo cáo), để log tìm lại được.
+- `PX4-Autopilot/build/px4_sitl_default/rootfs/log/` cũng có bản gốc của ULog SITL, nhưng bị xoá khi build lại
+  sạch: không phải bản sao lưu.
+
 ## Phân tích
 
 ```bash
