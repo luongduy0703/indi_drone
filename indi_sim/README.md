@@ -54,7 +54,9 @@ ULog được copy vào `logs/p4_r<lần>_<kịch bản>_<ngày>_<giờ>.ulg` (`
 
 ```bash
 python3 analyze_flight.py logs/pid_hover_*.ulg logs/indi_hover_*.ulg   # PNG + metrics.json + bảng so sánh
-python3 measure_delay.py logs/indi_doublet_*.ulg                       # trễ actuator -> gia tốc góc
+python3 measure_delay.py logs/indi_doublet_*.ulg                       # trễ actuator -> gia tốc góc (gz x500)
+python3 identify_actuator.py logs/<log>.ulg [--window T0 T1]           # mọi khung, param từ log: ACT_DLY, TAU_M/MD, hiệu suất
+python3 identify_actuator.py logs/<log>.ulg --inject-delay-ms 8        # kiểm tra script: phải ra trễ gốc + 8 ms
 ```
 
 - `results/<log>_overview.png`: attitude và rate (setpoint vs thực), 4 motor, độ cao.
