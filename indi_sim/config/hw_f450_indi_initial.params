@@ -5,7 +5,7 @@
 #
 # Vehicle-Id	Component-Id	Name	Value	Type (9 float, 6 int32)
 #
-# --- rotor geometry: 0.20 m from the CoG (+-2 cm), quad X -> x = y = 0.141 m. KM signs unchanged (FC, flies).
+# --- rotor geometry: 0.20 m from the CoG along the diagonal (+-2 cm, confirmed), quad X -> x = y = 0.141 m. KM signs unchanged (as in QGC, confirmed by the user).
 #     PID is unaffected: the normalized allocation of a symmetric X does not depend on the arm length.
 1	1	CA_ROTOR0_PX	0.141	9
 1	1	CA_ROTOR0_PY	0.141	9
@@ -29,8 +29,8 @@
 1	1	MC_INDI_TAU_M	0.04	9
 1	1	MC_INDI_TAU_MD	0.06	9
 1	1	MC_INDI_ACT_DLY	0.0	9
-#     rotor + bell inertia: 1045 two-blade prop ~10 g (to confirm), ~0.7 x rod 1/12 m L^2
-1	1	MC_INDI_IR	4e-05	9
+#     rotor + bell inertia: 1045 two-blade prop 15 g (measured), 0.7 x rod 1/12 m L^2 = 5.6e-5, + bell ~0.3e-5
+1	1	MC_INDI_IR	6e-05	9
 #
 # --- inertia, ROUGH component estimate (+-40 %), arm at home: replace with the bifilar pendulum
 1	1	MC_INDI_JXX	0.018	9
