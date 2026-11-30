@@ -1,0 +1,2 @@
+# model weights stay outside git (no git-lfs on this machine): see ../README.md "Weights" for source and sha256
+*.onnx

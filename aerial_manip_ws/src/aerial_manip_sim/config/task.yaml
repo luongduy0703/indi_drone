@@ -1,0 +1,17 @@
+# Pick-and-return behaviour. home_xy and object_height must match the perception config.
+task_manager:
+  ros__parameters:
+    home_xy: [0.0, -0.12]          # m, world frame (table surface z = 0)
+    object_height: 0.025           # m, object centre above the table (50 mm ball)
+    displaced_threshold: 0.03      # m: act once the object is this far from home
+    settle_time: 1.5               # s the object must lie still before the arm moves
+    settle_tolerance: 0.004        # m of wobble allowed while settling
+    stale_timeout: 0.5             # s without a detection = object not visible
+    cooldown: 2.0                  # s after a move before perception is trusted again
+    max_attempts: 3                # failed returns in a row before waiting for a human
+    rest: [0.0, 0.0, -1.2, 0.0]    # forearm tucked behind the base, out of the camera's view
+    gripper_open: 0.0
+    gripper_closed: 1.0            # ~43 mm between the pads: squeezes the 50 mm ball
+    gripper_release: 0.5           # part-way open when putting down (opening swings the pads up and out)
+    approach_height: 0.05          # m above the object before descending (lowered automatically near the base)
+    joint_speed: 0.8               # rad/s for the fastest joint of each move

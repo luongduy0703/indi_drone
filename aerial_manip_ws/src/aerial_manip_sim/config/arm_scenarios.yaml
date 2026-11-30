@@ -1,0 +1,57 @@
+# Fixed arm scenarios for arm_motion (mode "script"), see aerial_manip_sim/scenarios.py for the segment types.
+# Poses: "home" is added by arm_motion from indi_sim/config/x500_arm.yaml (arm.home, the rest pose on the stand,
+# one source); extended = J2 +90 deg (arm horizontal, forward). Phase 6 C(a): reach_slow / reach_fast /
+# sine_j2_05 / sine_j2_10.
+poses:
+  extended: {Revolute_Joint_1: 0.0, Revolute_Joint_2: 1.570796, Revolute_Joint_3: 0.0, Revolute_Joint_4: 0.0}
+  neutral: {Revolute_Joint_1: 0.0, Revolute_Joint_2: 0.0, Revolute_Joint_3: 0.0, Revolute_Joint_4: 0.0}
+
+scenarios:
+  reach_slow:                     # C(a): reach in 2 s, hold 5 s, back
+    - {type: hold, time: 2.0}
+    - {type: move, pose: extended, time: 2.0}
+    - {type: hold, time: 5.0}
+    - {type: move, pose: home, time: 2.0}
+    - {type: hold, time: 3.0}
+  reach_fast:                     # C(a): reach in 0.5 s
+    - {type: hold, time: 2.0}
+    - {type: move, pose: extended, time: 0.5}
+    - {type: hold, time: 5.0}
+    - {type: move, pose: home, time: 0.5}
+    - {type: hold, time: 3.0}
+  sine_j2_05:                     # C(a): shoulder sine 0.5 Hz around the neutral pose
+    - {type: move, pose: neutral, time: 2.0}
+    - {type: hold, time: 2.0}
+    - {type: sine, joint: Revolute_Joint_2, amplitude: 0.5, freq: 0.5, cycles: 5}
+    - {type: hold, time: 2.0}
+    - {type: move, pose: home, time: 2.0}
+  sine_j2_10:
+    - {type: move, pose: neutral, time: 2.0}
+    - {type: hold, time: 2.0}
+    - {type: sine, joint: Revolute_Joint_2, amplitude: 0.5, freq: 1.0, cycles: 10}
+    - {type: hold, time: 2.0}
+    - {type: move, pose: home, time: 2.0}
+  step_j2:
+    - {type: hold, time: 2.0}
+    - {type: step, joint: Revolute_Joint_2, delta: 0.5}
+    - {type: hold, time: 4.0}
+    - {type: step, joint: Revolute_Joint_2, delta: -0.5}
+    - {type: hold, time: 4.0}
+  ramp_j1:
+    - {type: hold, time: 2.0}
+    - {type: move, joints: {Revolute_Joint_1: 1.0}, time: 4.0}
+    - {type: hold, time: 2.0}
+    - {type: move, joints: {Revolute_Joint_1: 0.0}, time: 4.0}
+    - {type: hold, time: 2.0}
+  reach_grasp_retract:
+    - {type: grip, value: 0.0, time: 0.5}
+    - {type: move, pose: extended, time: 2.0}
+    - {type: grip, value: 1.0, time: 1.0}
+    - {type: hold, time: 1.0}
+    - {type: move, pose: home, time: 2.0}
+    - {type: grip, value: 0.0, time: 1.0}
+    - {type: hold, time: 2.0}
+  reach_hold:                     # P7-1 gear touch test (mission gear_touch --arm extended): out and held, ~/stop ends it
+    - {type: move, pose: extended, time: 2.0}
+    - {type: hold, time: 90.0}
+    - {type: move, pose: home, time: 2.0}

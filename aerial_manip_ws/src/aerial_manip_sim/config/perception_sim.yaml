@@ -1,0 +1,27 @@
+# Perception settings for the Gazebo digital twin (assarm_demo.sdf).
+# For the real table: copy this file, measure where you stuck each printed marker, and set
+# marker_yaw_deg to the world angle of the printed marker's right-hand edge.
+table_localizer:
+  ros__parameters:
+    dictionary: DICT_4X4_50
+    marker_size: 0.05                 # m, black square side
+    marker_ids: [0, 1, 2, 3]
+    marker_x: [-0.20, 0.20, 0.20, -0.20]
+    marker_y: [-0.02, -0.02, -0.24, -0.24]
+    marker_yaw_deg: [-90.0, -90.0, -90.0, -90.0]   # measured in Gazebo: marker right edge points to world -y
+    min_markers: 2
+    max_reprojection_px: 2.0
+    smoothing: 0.2
+    rate_hz: 5.0
+
+object_localizer:
+  ros__parameters:
+    hsv_lower: [0, 150, 80]           # OpenCV HSV (H 0-179): orange ball
+    hsv_upper: [20, 255, 255]
+    min_area_px: 30.0
+    min_circularity: 0.4
+    object_height: 0.025              # ball centre above the table (radius of the 50 mm ball)
+    workspace_x: [-0.30, 0.30]
+    workspace_y: [-0.35, 0.10]
+    home_xy: [0.0, -0.12]
+    debug_rate_hz: 5.0
