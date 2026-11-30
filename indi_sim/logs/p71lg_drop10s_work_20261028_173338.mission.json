@@ -1,0 +1,267 @@
+{
+ "what": "pick",
+ "rate_mode": 1,
+ "ball_final_table_xy": [
+  6.500440684488378e-08,
+  -0.19891499999998932
+ ],
+ "ev_loss_landed": true,
+ "landed_on_stand": false,
+ "events": [
+  {
+   "t": 0.052,
+   "event": "home",
+   "reason": "lock"
+  },
+  {
+   "t": 5.056,
+   "event": "home",
+   "reason": "retry"
+  },
+  {
+   "t": 12.408,
+   "event": "nav_state",
+   "nav_state": 4,
+   "failsafe": false
+  },
+  {
+   "t": 12.452,
+   "event": "bridge_state",
+   "state": "IDLE"
+  },
+  {
+   "t": 12.576,
+   "event": "service",
+   "name": "/offboard_bridge/set_indi",
+   "ok": true
+  },
+  {
+   "t": 12.576,
+   "event": "rate_mode",
+   "value": 1
+  },
+  {
+   "t": 13.184,
+   "event": "range_on_stand",
+   "range": 0.10730400681495667
+  },
+  {
+   "t": 13.192,
+   "event": "service",
+   "name": "/offboard_bridge/takeoff",
+   "ok": true
+  },
+  {
+   "t": 13.2,
+   "event": "bridge_state",
+   "state": "TAKEOFF / TAKEOFF"
+  },
+  {
+   "t": 13.78,
+   "event": "nav_state",
+   "nav_state": 14,
+   "failsafe": false
+  },
+  {
+   "t": 14.3,
+   "event": "work_position",
+   "at_work": true,
+   "err": 0.0123
+  },
+  {
+   "t": 18.26,
+   "event": "work_position",
+   "at_work": false,
+   "err": 0.0317
+  },
+  {
+   "t": 18.852,
+   "event": "bridge_state",
+   "state": "TAKEOFF / AIRBORNE"
+  },
+  {
+   "t": 18.9,
+   "event": "unlocked"
+  },
+  {
+   "t": 18.96,
+   "event": "task_description_sent"
+  },
+  {
+   "t": 19.404,
+   "event": "task_state",
+   "state": "MOVING_TO_REST"
+  },
+  {
+   "t": 21.9,
+   "event": "work_position",
+   "at_work": true,
+   "err": 0.0064
+  },
+  {
+   "t": 22.6,
+   "event": "bridge_state",
+   "state": "FOLLOW / AIRBORNE"
+  },
+  {
+   "t": 22.6,
+   "event": "airborne"
+  },
+  {
+   "t": 23.52,
+   "event": "task_state",
+   "state": "COOLDOWN: at rest"
+  },
+  {
+   "t": 25.6,
+   "event": "task_state",
+   "state": "IDLE"
+  },
+  {
+   "t": 28.088,
+   "event": "hover_settled"
+  },
+  {
+   "t": 28.156,
+   "event": "service",
+   "name": "/arm_motion/get_parameters",
+   "ok": true
+  },
+  {
+   "t": 28.156,
+   "event": "task_base_offset",
+   "value": [
+    0.0,
+    0.0,
+    -0.13
+   ]
+  },
+  {
+   "t": 28.3,
+   "event": "work_position",
+   "at_work": false,
+   "err": 0.0359
+  },
+  {
+   "t": 28.8,
+   "event": "task_state",
+   "state": "IDLE: object not visible"
+  },
+  {
+   "t": 34.7,
+   "event": "work_position",
+   "at_work": true,
+   "err": 0.0162
+  },
+  {
+   "t": 34.8,
+   "event": "task_state",
+   "state": "IDLE"
+  },
+  {
+   "t": 36.028,
+   "event": "over_table"
+  },
+  {
+   "t": 36.028,
+   "event": "ball_moved",
+   "table_xy": [
+    0.0,
+    -0.19
+   ],
+   "ok": true
+  },
+  {
+   "t": 36.5,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.000, -0.191), waiting for it to stop"
+  },
+  {
+   "t": 37.8,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.000, -0.191)"
+  },
+  {
+   "t": 38.084,
+   "event": "task_state",
+   "state": "RETURNING: object at (-0.000, -0.191), attempt 1"
+  },
+  {
+   "t": 38.476,
+   "event": "service",
+   "name": "/fake_mocap/set_parameters",
+   "ok": true
+  },
+  {
+   "t": 38.476,
+   "event": "ev_drop",
+   "seconds": 10.0
+  },
+  {
+   "t": 38.8,
+   "event": "bridge_state",
+   "state": "EV_LOSS / HOLD_POS"
+  },
+  {
+   "t": 38.8,
+   "event": "ev_loss",
+   "state": "EV_LOSS / HOLD_POS"
+  },
+  {
+   "t": 38.8,
+   "event": "locked"
+  },
+  {
+   "t": 38.852,
+   "event": "home",
+   "reason": "lock"
+  },
+  {
+   "t": 39.3,
+   "event": "bridge_state",
+   "state": "EV_LOSS / HOLD_ALT"
+  },
+  {
+   "t": 40.88,
+   "event": "task_state",
+   "state": "COOLDOWN: motion failed"
+  },
+  {
+   "t": 41.8,
+   "event": "bridge_state",
+   "state": "EV_LOSS / DESCEND"
+  },
+  {
+   "t": 42.9,
+   "event": "task_state",
+   "state": "IDLE"
+  },
+  {
+   "t": 43.0,
+   "event": "task_state",
+   "state": "IDLE: object not visible"
+  },
+  {
+   "t": 43.0,
+   "event": "bridge_state",
+   "state": "EV_LANDED"
+  },
+  {
+   "t": 43.0,
+   "event": "ev_loss_landed",
+   "state": "EV_LANDED"
+  },
+  {
+   "t": 43.5,
+   "event": "work_position",
+   "at_work": false,
+   "err": 0.0315
+  },
+  {
+   "t": 44.22,
+   "event": "nav_state",
+   "nav_state": 12,
+   "failsafe": true
+  }
+ ]
+}

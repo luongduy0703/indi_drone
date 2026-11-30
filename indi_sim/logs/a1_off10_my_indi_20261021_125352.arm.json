@@ -1,0 +1,121 @@
+{
+ "arm": [
+  {
+   "t_sim": 26.896,
+   "event": "move",
+   "pose": "extended",
+   "duration": 3.0
+  },
+  {
+   "t_sim": 29.94,
+   "event": "at",
+   "pose": "extended",
+   "err": 0.0063
+  },
+  {
+   "t_sim": 31.972,
+   "event": "move",
+   "pose": "home",
+   "duration": 3.0
+  },
+  {
+   "t_sim": 35.012,
+   "event": "at",
+   "pose": "home",
+   "err": 0.0063
+  },
+  {
+   "t_sim": 37.044,
+   "event": "move",
+   "pose": "home",
+   "duration": 2.0
+  }
+ ],
+ "sequence": [
+  {
+   "t": 13.54,
+   "from": "GROUND",
+   "to": "TAKEOFF"
+  },
+  {
+   "t": 20.192,
+   "from": "TAKEOFF",
+   "to": "AIRBORNE",
+   "height": 0.318
+  },
+  {
+   "t": 37.044,
+   "from": "AIRBORNE",
+   "to": "ARM_HOMING"
+  },
+  {
+   "t": 37.044,
+   "from": "ARM_HOMING",
+   "to": "ALIGN",
+   "arm_err": 0.0,
+   "height": 1.159
+  },
+  {
+   "t": 39.292,
+   "from": "ALIGN",
+   "to": "DESCEND",
+   "err": 0.0183,
+   "height": 1.147
+  },
+  {
+   "t": 45.08,
+   "from": "DESCEND",
+   "to": "COMMIT",
+   "err": 0.0233,
+   "height": 0.347
+  },
+  {
+   "t": 50.54,
+   "from": "COMMIT",
+   "to": "LANDED"
+  }
+ ],
+ "land_offset_stand": [
+  0.0,
+  -0.1
+ ],
+ "stand_setpoint_ne": [
+  -0.1,
+  0.0
+ ],
+ "landing_heading_deg": 95.93,
+ "contacts": [
+  {
+   "arm": "x500_arm_0::Gripper_Left_1::Gripper_Left_1_collision",
+   "other": "arm_stand::stand::right_wall_support_collision",
+   "first": 44.308,
+   "last": 52.604,
+   "messages": 2042,
+   "max_depth": 0.0008
+  },
+  {
+   "arm": "x500_arm_0::Idol_Gear_1::Idol_Gear_1_box_collision",
+   "other": "arm_stand::stand::right_wall_support_collision",
+   "first": 46.468,
+   "last": 46.536,
+   "messages": 18,
+   "max_depth": 0.0
+  },
+  {
+   "arm": "x500_arm_0::Servo3_Pinion_Gear_1::Servo3_Pinion_Gear_1_fixed_joint_lump__Servo3_BracketU_1_box_collision_1",
+   "other": "arm_stand::stand::right_side_wall_collision",
+   "first": 46.536,
+   "last": 52.604,
+   "messages": 1518,
+   "max_depth": 0.0004
+  },
+  {
+   "arm": "x500_arm_0::Servo1_Pinion_Gear_1::Servo1_Pinion_Gear_1_fixed_joint_lump__PCB_1_box_collision_3",
+   "other": "arm_stand::stand::right_wall_support_collision",
+   "first": 46.612,
+   "last": 52.604,
+   "messages": 1499,
+   "max_depth": 0.0006
+  }
+ ]
+}

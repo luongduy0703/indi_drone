@@ -1,0 +1,17 @@
+event,ctrl,n,att_err_max_deg_mean,att_err_max_deg_std,recovery_s_mean,recovery_s_std,recovery_missing,pos_dev_xy_m_mean,pos_dev_xy_m_std,delta_limited_mean,motor_sat_pct_mean
+manip_high_roll_step,pid,3,12.004,0.097,2.423,0.051,0,0.556,0.04,,0.0
+manip_high_roll_step,indi,3,3.766,0.062,0.549,0.03,0,0.09,0.026,0.0,0.0
+manip_high_roll_ramp,pid,3,11.722,0.12,2.408,0.071,0,0.602,0.023,,0.0
+manip_high_roll_ramp,indi,3,3.726,0.073,0.531,0.024,0,0.08,0.023,0.0,0.0
+manip_high_roll_sin0.5,pid,3,17.971,0.031,2.632,0.094,0,0.51,0.009,,0.0
+manip_high_roll_sin0.5,indi,3,3.452,0.039,0.597,0.092,0,0.114,0.026,0.0,0.0
+manip_high_roll_sin1,pid,3,14.085,0.144,1.62,0.018,0,0.187,0.029,,0.0
+manip_high_roll_sin1,indi,3,4.239,0.146,0.551,0.092,0,0.088,0.01,0.0,0.0
+manip_high_pitch_step,pid,3,12.049,0.08,2.395,0.03,0,0.558,0.038,,0.0
+manip_high_pitch_step,indi,3,3.72,0.04,0.517,0.045,0,0.104,0.037,0.0,0.0
+manip_high_pitch_ramp,pid,3,11.735,0.073,2.413,0.02,0,0.588,0.032,,0.0
+manip_high_pitch_ramp,indi,3,3.739,0.124,0.845,0.561,0,0.068,0.016,0.0,0.0
+manip_high_pitch_sin0.5,pid,3,18.077,0.082,2.675,0.068,0,0.485,0.026,,0.0
+manip_high_pitch_sin0.5,indi,3,3.48,0.049,0.615,0.048,0,0.12,0.022,0.0,0.0
+manip_high_pitch_sin1,pid,3,14.12,0.021,1.615,0.046,0,0.195,0.006,,0.0
+manip_high_pitch_sin1,indi,3,4.332,0.125,0.483,0.023,0,0.072,0.007,0.0,0.0

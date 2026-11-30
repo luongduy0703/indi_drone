@@ -1,0 +1,286 @@
+{
+ "what": "hover_table",
+ "rate_mode": 1,
+ "ev_loss_landed": false,
+ "landed_on_stand": true,
+ "events": [
+  {
+   "t": 0.052,
+   "event": "home",
+   "reason": "lock"
+  },
+  {
+   "t": 5.052,
+   "event": "home",
+   "reason": "retry"
+  },
+  {
+   "t": 12.276,
+   "event": "nav_state",
+   "nav_state": 4,
+   "failsafe": false
+  },
+  {
+   "t": 12.3,
+   "event": "bridge_state",
+   "state": "IDLE"
+  },
+  {
+   "t": 12.44,
+   "event": "service",
+   "name": "/offboard_bridge/set_indi",
+   "ok": true
+  },
+  {
+   "t": 12.44,
+   "event": "rate_mode",
+   "value": 1
+  },
+  {
+   "t": 13.096,
+   "event": "range_on_stand",
+   "range": 0.3551153242588043
+  },
+  {
+   "t": 13.1,
+   "event": "service",
+   "name": "/offboard_bridge/takeoff",
+   "ok": true
+  },
+  {
+   "t": 13.1,
+   "event": "bridge_state",
+   "state": "TAKEOFF / TAKEOFF"
+  },
+  {
+   "t": 13.64,
+   "event": "nav_state",
+   "nav_state": 14,
+   "failsafe": false
+  },
+  {
+   "t": 14.2,
+   "event": "work_position",
+   "at_work": true,
+   "err": 0.0169
+  },
+  {
+   "t": 17.8,
+   "event": "work_position",
+   "at_work": false,
+   "err": 0.0302
+  },
+  {
+   "t": 18.2,
+   "event": "bridge_state",
+   "state": "TAKEOFF / AIRBORNE"
+  },
+  {
+   "t": 18.256,
+   "event": "unlocked"
+  },
+  {
+   "t": 18.256,
+   "event": "task_description_sent"
+  },
+  {
+   "t": 18.788,
+   "event": "task_state",
+   "state": "MOVING_TO_REST"
+  },
+  {
+   "t": 19.9,
+   "event": "work_position",
+   "at_work": true,
+   "err": 0.0286
+  },
+  {
+   "t": 22.352,
+   "event": "bridge_state",
+   "state": "FOLLOW / AIRBORNE"
+  },
+  {
+   "t": 22.352,
+   "event": "airborne"
+  },
+  {
+   "t": 22.872,
+   "event": "task_state",
+   "state": "COOLDOWN: at rest"
+  },
+  {
+   "t": 24.9,
+   "event": "task_state",
+   "state": "IDLE"
+  },
+  {
+   "t": 28.256,
+   "event": "hover_settled"
+  },
+  {
+   "t": 28.34,
+   "event": "service",
+   "name": "/arm_motion/get_parameters",
+   "ok": true
+  },
+  {
+   "t": 28.34,
+   "event": "task_base_offset",
+   "value": [
+    0.0,
+    0.0,
+    -0.13
+   ]
+  },
+  {
+   "t": 28.5,
+   "event": "work_position",
+   "at_work": false,
+   "err": 0.0318
+  },
+  {
+   "t": 29.0,
+   "event": "task_state",
+   "state": "IDLE: object not visible"
+  },
+  {
+   "t": 35.2,
+   "event": "work_position",
+   "at_work": true,
+   "err": 0.0136
+  },
+  {
+   "t": 35.3,
+   "event": "task_state",
+   "state": "IDLE"
+  },
+  {
+   "t": 38.884,
+   "event": "over_table"
+  },
+  {
+   "t": 41.876,
+   "event": "service",
+   "name": "/fake_mocap/set_parameters",
+   "ok": true
+  },
+  {
+   "t": 41.876,
+   "event": "ev_drop",
+   "seconds": 1.0
+  },
+  {
+   "t": 42.2,
+   "event": "bridge_state",
+   "state": "EV_LOSS / HOLD_POS"
+  },
+  {
+   "t": 42.2,
+   "event": "ev_loss",
+   "state": "EV_LOSS / HOLD_POS"
+  },
+  {
+   "t": 42.2,
+   "event": "locked"
+  },
+  {
+   "t": 42.252,
+   "event": "home",
+   "reason": "lock"
+  },
+  {
+   "t": 42.7,
+   "event": "task_state",
+   "state": "IDLE: object not visible"
+  },
+  {
+   "t": 42.7,
+   "event": "bridge_state",
+   "state": "EV_LOSS / HOLD_ALT"
+  },
+  {
+   "t": 43.4,
+   "event": "bridge_state",
+   "state": "FOLLOW / AIRBORNE"
+  },
+  {
+   "t": 43.4,
+   "event": "ev_recovered"
+  },
+  {
+   "t": 44.052,
+   "event": "work_position",
+   "at_work": false,
+   "err": 0.0353
+  },
+  {
+   "t": 47.672,
+   "event": "service",
+   "name": "/offboard_bridge/land",
+   "ok": true
+  },
+  {
+   "t": 47.7,
+   "event": "bridge_state",
+   "state": "LANDING / ALIGN"
+  },
+  {
+   "t": 49.956,
+   "event": "work_position",
+   "at_work": true,
+   "err": 0.0195
+  },
+  {
+   "t": 52.1,
+   "event": "bridge_state",
+   "state": "LANDING / DESCEND"
+  },
+  {
+   "t": 57.752,
+   "event": "bridge_state",
+   "state": "LANDING / COMMIT"
+  },
+  {
+   "t": 57.776,
+   "event": "nav_state",
+   "nav_state": 18,
+   "failsafe": false
+  },
+  {
+   "t": 61.868,
+   "event": "nav_state",
+   "nav_state": 14,
+   "failsafe": false
+  },
+  {
+   "t": 61.9,
+   "event": "bridge_state",
+   "state": "IDLE"
+  },
+  {
+   "t": 61.9,
+   "event": "landed"
+  },
+  {
+   "t": 62.068,
+   "event": "nav_state",
+   "nav_state": 18,
+   "failsafe": false
+  },
+  {
+   "t": 63.104,
+   "event": "landing_verdict",
+   "land_detected": true,
+   "disarmed": true,
+   "tilt_deg": 0.0,
+   "max_tilt_deg": 2.7,
+   "terminated": false,
+   "est_xy_from_stand": 0.0016,
+   "flipped": false,
+   "range": 0.3551160991191864,
+   "range_on_stand": 0.3551153242588043,
+   "range_ok": true,
+   "on_stand": true
+  }
+ ]
+}

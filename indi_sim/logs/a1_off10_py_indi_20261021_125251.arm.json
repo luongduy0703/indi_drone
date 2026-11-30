@@ -1,0 +1,165 @@
+{
+ "arm": [
+  {
+   "t_sim": 26.76,
+   "event": "move",
+   "pose": "extended",
+   "duration": 3.0
+  },
+  {
+   "t_sim": 29.8,
+   "event": "at",
+   "pose": "extended",
+   "err": 0.0071
+  },
+  {
+   "t_sim": 31.828,
+   "event": "move",
+   "pose": "home",
+   "duration": 3.0
+  },
+  {
+   "t_sim": 34.872,
+   "event": "at",
+   "pose": "home",
+   "err": 0.0063
+  },
+  {
+   "t_sim": 36.896,
+   "event": "move",
+   "pose": "home",
+   "duration": 2.0
+  }
+ ],
+ "sequence": [
+  {
+   "t": 13.324,
+   "from": "GROUND",
+   "to": "TAKEOFF"
+  },
+  {
+   "t": 20.168,
+   "from": "TAKEOFF",
+   "to": "AIRBORNE",
+   "height": 0.309
+  },
+  {
+   "t": 36.896,
+   "from": "AIRBORNE",
+   "to": "ARM_HOMING"
+  },
+  {
+   "t": 36.896,
+   "from": "ARM_HOMING",
+   "to": "ALIGN",
+   "arm_err": 0.0,
+   "height": 1.079
+  },
+  {
+   "t": 39.476,
+   "from": "ALIGN",
+   "to": "DESCEND",
+   "err": 0.0216,
+   "height": 1.101
+  },
+  {
+   "t": 41.616,
+   "from": "DESCEND",
+   "to": "REALIGN",
+   "err": 0.0509,
+   "height": 0.723
+  },
+  {
+   "t": 42.088,
+   "from": "REALIGN",
+   "to": "ALIGN",
+   "err": 0.0491
+  },
+  {
+   "t": 43.128,
+   "from": "ALIGN",
+   "to": "DESCEND",
+   "err": 0.014,
+   "height": 0.72
+  },
+  {
+   "t": 46.676,
+   "from": "DESCEND",
+   "to": "COMMIT",
+   "err": 0.0146,
+   "height": 0.347
+  },
+  {
+   "t": 52.336,
+   "from": "COMMIT",
+   "to": "LANDED"
+  }
+ ],
+ "land_offset_stand": [
+  0.0,
+  0.1
+ ],
+ "stand_setpoint_ne": [
+  0.1,
+  0.0
+ ],
+ "landing_heading_deg": 95.94,
+ "contacts": [
+  {
+   "arm": "x500_arm_0::Gripper_Right_1::Gripper_Right_1_collision",
+   "other": "arm_stand::stand::left_wall_support_collision",
+   "first": 46.684,
+   "last": 47.016,
+   "messages": 79,
+   "max_depth": 0.0001
+  },
+  {
+   "arm": "x500_arm_0::Gripper_Right_1::Gripper_Right_1_collision",
+   "other": "arm_stand::stand::left_side_wall_collision",
+   "first": 47.284,
+   "last": 49.076,
+   "messages": 446,
+   "max_depth": 0.0002
+  },
+  {
+   "arm": "x500_arm_0::Servo3_Pinion_Gear_1::Servo3_Pinion_Gear_1_fixed_joint_lump__Servo3_BracketU_1_box_collision_1",
+   "other": "arm_stand::stand::left_side_wall_collision",
+   "first": 47.624,
+   "last": 48.984,
+   "messages": 341,
+   "max_depth": 0.0009
+  },
+  {
+   "arm": "x500_arm_0::Servo1_Pinion_Gear_1::Servo1_Pinion_Gear_1_fixed_joint_lump__PCB_1_box_collision_3",
+   "other": "arm_stand::stand::left_wall_support_collision",
+   "first": 48.984,
+   "last": 54.408,
+   "messages": 1339,
+   "max_depth": 0.0007
+  },
+  {
+   "arm": "x500_arm_0::Servo4_Pinion_Gear_1::Servo4_Pinion_Gear_1_fixed_joint_lump__Servo5_1_box_collision_2",
+   "other": "arm_stand::stand::left_pad_collision",
+   "first": 48.992,
+   "last": 54.408,
+   "messages": 1347,
+   "max_depth": 0.0004
+  },
+  {
+   "arm": "x500_arm_0::Gripper_Right_1::Gripper_Right_1_collision",
+   "other": "arm_stand::stand::left_rear_wall_collision",
+   "first": 48.992,
+   "last": 49.072,
+   "messages": 17,
+   "max_depth": 0.0002
+  },
+  {
+   "arm": "x500_arm_0::Gripper_Right_1::Gripper_Right_1_collision",
+   "other": "arm_stand::stand::left_pad_collision",
+   "first": 49.124,
+   "last": 54.404,
+   "messages": 1321,
+   "max_depth": 0.0004
+  }
+ ]
+}

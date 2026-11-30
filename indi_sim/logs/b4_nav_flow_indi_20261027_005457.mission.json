@@ -1,0 +1,264 @@
+{
+ "what": "hover_table",
+ "rate_mode": 1,
+ "landed_on_stand": false,
+ "events": [
+  {
+   "t": 0.052,
+   "event": "home",
+   "reason": "lock"
+  },
+  {
+   "t": 5.052,
+   "event": "home",
+   "reason": "retry"
+  },
+  {
+   "t": 14.8,
+   "event": "nav_state",
+   "nav_state": 4,
+   "failsafe": false
+  },
+  {
+   "t": 14.852,
+   "event": "service",
+   "name": "/offboard_bridge/set_indi",
+   "ok": true
+  },
+  {
+   "t": 14.852,
+   "event": "rate_mode",
+   "value": 1
+  },
+  {
+   "t": 14.86,
+   "event": "service",
+   "name": "/offboard_bridge/takeoff",
+   "ok": true
+  },
+  {
+   "t": 15.404,
+   "event": "nav_state",
+   "nav_state": 14,
+   "failsafe": false
+  },
+  {
+   "t": 16.0,
+   "event": "work_position",
+   "at_work": true,
+   "err": 0.0003
+  },
+  {
+   "t": 20.0,
+   "event": "unlocked"
+  },
+  {
+   "t": 20.052,
+   "event": "task_description_sent"
+  },
+  {
+   "t": 20.1,
+   "event": "task_state",
+   "state": "MOVING_TO_REST"
+  },
+  {
+   "t": 20.356,
+   "event": "work_position",
+   "at_work": false,
+   "err": 0.034
+  },
+  {
+   "t": 24.16,
+   "event": "task_state",
+   "state": "COOLDOWN: at rest"
+  },
+  {
+   "t": 24.652,
+   "event": "airborne"
+  },
+  {
+   "t": 26.2,
+   "event": "task_state",
+   "state": "IDLE"
+  },
+  {
+   "t": 26.3,
+   "event": "task_state",
+   "state": "IDLE: object not visible"
+  },
+  {
+   "t": 28.856,
+   "event": "work_position",
+   "at_work": true,
+   "err": 0.0263
+  },
+  {
+   "t": 29.0,
+   "event": "task_state",
+   "state": "SETTLING: object at (+0.047, -1.293), waiting for it to stop"
+  },
+  {
+   "t": 29.2,
+   "event": "task_state",
+   "state": "SETTLING: object at (+0.045, -1.293), waiting for it to stop"
+  },
+  {
+   "t": 29.3,
+   "event": "task_state",
+   "state": "SETTLING: object at (+0.043, -1.294), waiting for it to stop"
+  },
+  {
+   "t": 29.4,
+   "event": "hover_settled"
+  },
+  {
+   "t": 29.4,
+   "event": "task_state",
+   "state": "SETTLING: object at (+0.041, -1.293), waiting for it to stop"
+  },
+  {
+   "t": 29.5,
+   "event": "work_position",
+   "at_work": false,
+   "err": 0.0409
+  },
+  {
+   "t": 29.9,
+   "event": "task_state",
+   "state": "IDLE: object not visible"
+  },
+  {
+   "t": 37.764,
+   "event": "over_table"
+  },
+  {
+   "t": 52.2,
+   "event": "work_position",
+   "at_work": true,
+   "err": 0.0259
+  },
+  {
+   "t": 52.3,
+   "event": "task_state",
+   "state": "IDLE"
+  },
+  {
+   "t": 56.42,
+   "event": "table_hover_end"
+  },
+  {
+   "t": 56.552,
+   "event": "work_position",
+   "at_work": false,
+   "err": 0.0648
+  },
+  {
+   "t": 57.1,
+   "event": "task_state",
+   "state": "IDLE: object not visible"
+  },
+  {
+   "t": 60.34,
+   "event": "service",
+   "name": "/offboard_bridge/land",
+   "ok": true
+  },
+  {
+   "t": 60.356,
+   "event": "locked"
+  },
+  {
+   "t": 60.4,
+   "event": "home",
+   "reason": "lock"
+  },
+  {
+   "t": 66.06,
+   "event": "work_position",
+   "at_work": true,
+   "err": 0.0242
+  },
+  {
+   "t": 67.0,
+   "event": "work_position",
+   "at_work": false,
+   "err": 0.0302
+  },
+  {
+   "t": 69.3,
+   "event": "work_position",
+   "at_work": true,
+   "err": 0.0085
+  },
+  {
+   "t": 72.3,
+   "event": "work_position",
+   "at_work": false,
+   "err": 0.0314
+  },
+  {
+   "t": 74.452,
+   "event": "work_position",
+   "at_work": true,
+   "err": 0.0289
+  },
+  {
+   "t": 75.5,
+   "event": "work_position",
+   "at_work": false,
+   "err": 0.0311
+  },
+  {
+   "t": 77.3,
+   "event": "work_position",
+   "at_work": true,
+   "err": 0.0296
+  },
+  {
+   "t": 77.352,
+   "event": "work_position",
+   "at_work": false,
+   "err": 0.0308
+  },
+  {
+   "t": 78.8,
+   "event": "work_position",
+   "at_work": true,
+   "err": 0.0161
+  },
+  {
+   "t": 82.0,
+   "event": "work_position",
+   "at_work": false,
+   "err": 0.0325
+  },
+  {
+   "t": 92.1,
+   "event": "work_position",
+   "at_work": true,
+   "err": 0.0109
+  },
+  {
+   "t": 95.0,
+   "event": "work_position",
+   "at_work": false,
+   "err": 0.0311
+  },
+  {
+   "t": 103.7,
+   "event": "work_position",
+   "at_work": true,
+   "err": 0.0086
+  },
+  {
+   "t": 104.152,
+   "event": "work_position",
+   "at_work": false,
+   "err": 0.0327
+  },
+  {
+   "t": 139.052,
+   "event": "landing_aborted"
+  }
+ ]
+}

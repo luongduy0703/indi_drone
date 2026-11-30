@@ -1,0 +1,169 @@
+[
+ {
+  "kind": "start",
+  "id": "roll_pulse_0.5#1",
+  "t_us": 30588000,
+  "label": "roll_pulse_0.5",
+  "type": "pulse",
+  "torque_frd": [
+   0.5,
+   0.0,
+   0.0
+  ],
+  "force_ned": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "duration": 0.2,
+  "ramp": 0.0,
+  "hold": 0.0,
+  "freq": 0.0
+ },
+ {
+  "kind": "end",
+  "id": "roll_pulse_0.5#1",
+  "t_us": 30792000
+ },
+ {
+  "kind": "start",
+  "id": "roll_pulse_1#2",
+  "t_us": 35828000,
+  "label": "roll_pulse_1",
+  "type": "pulse",
+  "torque_frd": [
+   1.0,
+   0.0,
+   0.0
+  ],
+  "force_ned": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "duration": 0.2,
+  "ramp": 0.0,
+  "hold": 0.0,
+  "freq": 0.0
+ },
+ {
+  "kind": "end",
+  "id": "roll_pulse_1#2",
+  "t_us": 36032000
+ },
+ {
+  "kind": "start",
+  "id": "roll_pulse_1.5#3",
+  "t_us": 41068000,
+  "label": "roll_pulse_1.5",
+  "type": "pulse",
+  "torque_frd": [
+   1.5,
+   0.0,
+   0.0
+  ],
+  "force_ned": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "duration": 0.2,
+  "ramp": 0.0,
+  "hold": 0.0,
+  "freq": 0.0
+ },
+ {
+  "kind": "end",
+  "id": "roll_pulse_1.5#3",
+  "t_us": 41268000
+ },
+ {
+  "kind": "start",
+  "id": "roll_pulse_2#4",
+  "t_us": 46308000,
+  "label": "roll_pulse_2",
+  "type": "pulse",
+  "torque_frd": [
+   2.0,
+   0.0,
+   0.0
+  ],
+  "force_ned": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "duration": 0.2,
+  "ramp": 0.0,
+  "hold": 0.0,
+  "freq": 0.0
+ },
+ {
+  "kind": "end",
+  "id": "roll_pulse_2#4",
+  "t_us": 46508000
+ },
+ {
+  "kind": "start",
+  "id": "roll_pulse_2.5#5",
+  "t_us": 51544000,
+  "label": "roll_pulse_2.5",
+  "type": "pulse",
+  "torque_frd": [
+   2.5,
+   0.0,
+   0.0
+  ],
+  "force_ned": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "duration": 0.2,
+  "ramp": 0.0,
+  "hold": 0.0,
+  "freq": 0.0
+ },
+ {
+  "kind": "end",
+  "id": "roll_pulse_2.5#5",
+  "t_us": 51744000
+ },
+ {
+  "kind": "start",
+  "id": "roll_pulse_3#6",
+  "t_us": 56776000,
+  "label": "roll_pulse_3",
+  "type": "pulse",
+  "torque_frd": [
+   3.0,
+   0.0,
+   0.0
+  ],
+  "force_ned": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "duration": 0.2,
+  "ramp": 0.0,
+  "hold": 0.0,
+  "freq": 0.0
+ },
+ {
+  "kind": "end",
+  "id": "roll_pulse_3#6",
+  "t_us": 56980000
+ },
+ {
+  "kind": "wind",
+  "id": "abort",
+  "label": "abort",
+  "t_us": 56984000,
+  "velocity_ned": [
+   0.0,
+   0.0,
+   0.0
+  ]
+ }
+]

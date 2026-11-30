@@ -1,0 +1,5 @@
+=== 1/1 p73s4smoke_servo_pick_indi (0 min)
+[13:05:30 | sim   63.30] ball (truth) in the table frame: [-0.0008199592307026386, -0.1247550002679651]
+[13:06:08 | sim   83.08] landing verdict (drone data only): {'land_detected': True, 'disarmed': True, 'tilt_deg': 0.0, 'max_tilt_deg': 3.6, 'terminated': False, 'est_xy_from_stand': 0.0184, 'est_dz': -0.0042, 'range': 0.3551160395145416, 'range_median': 0.3551160395145416, 'range_on_stand': 0.3551153242588043, 'attitude_ok': True, 'flipped': False, 'votes': {'range': 'on', 'ev': 'on'}, 'off_stand': False, 'uncertain': False, 'on_stand': True} (stand pad at 0.158 m)
+mission exit 0, summary /home/luongduy/INDI_drone/indi_sim/logs/p73s4smoke_servo_pick_indi_20261030_130321.mission.json
+=== done in 2 min

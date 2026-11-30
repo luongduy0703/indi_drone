@@ -1,0 +1,279 @@
+[
+ {
+  "file": "logs/p70_steps_gz_20261027_102622.steps.json",
+  "error": null,
+  "rows": [
+   {
+    "label": "step Revolute_Joint_2 2 deg",
+    "kind": "step",
+    "amp_deg": 1.9999999999991918,
+    "dead_ms": 71.99999999999918,
+    "rise_ms": 204.00000000000063,
+    "t95_ms": 347.999999999999,
+    "vmax": 0.3044971225583879,
+    "overshoot_pct": 0.0,
+    "final_err_deg": 2.672206626725203e-09
+   },
+   {
+    "label": "step Revolute_Joint_2 10 deg",
+    "kind": "step",
+    "amp_deg": 9.999999998667642,
+    "dead_ms": 35.99999999999781,
+    "rise_ms": 204.00000000000063,
+    "t95_ms": 311.9999999999976,
+    "vmax": 1.5341834097857152,
+    "overshoot_pct": 0.0,
+    "final_err_deg": 9.059740037945835e-09
+   },
+   {
+    "label": "step Revolute_Joint_2 60 deg",
+    "kind": "step",
+    "amp_deg": 59.99999999279635,
+    "dead_ms": 39.99999999999915,
+    "rise_ms": 239.99999999999844,
+    "t95_ms": 351.99999999999676,
+    "vmax": 4.9999999992166515,
+    "overshoot_pct": 0.0,
+    "final_err_deg": 7.618950675575671e-08
+   },
+   {
+    "label": "step Revolute_Joint_3 2 deg",
+    "kind": "step",
+    "amp_deg": 1.9999999977165046,
+    "dead_ms": 36.000000000001364,
+    "rise_ms": 204.00000000000063,
+    "t95_ms": 312.0000000000047,
+    "vmax": 0.30449712254930716,
+    "overshoot_pct": 3.176037211005678e-08,
+    "final_err_deg": 6.352076587631677e-10
+   },
+   {
+    "label": "step Revolute_Joint_3 10 deg",
+    "kind": "step",
+    "amp_deg": 9.999999996261387,
+    "dead_ms": 35.99999999999426,
+    "rise_ms": 204.00000000000063,
+    "t95_ms": 311.9999999999976,
+    "vmax": 1.522485612859171,
+    "overshoot_pct": 0.0,
+    "final_err_deg": 5.994951185778228e-09
+   },
+   {
+    "label": "step Revolute_Joint_3 60 deg",
+    "kind": "step",
+    "amp_deg": 59.99999999041117,
+    "dead_ms": 43.99999999999693,
+    "rise_ms": 167.99999999999926,
+    "t95_ms": 235.9999999999971,
+    "vmax": 5.000000000431662,
+    "overshoot_pct": 16.751356000531793,
+    "final_err_deg": 1.1429384950599968e-07
+   },
+   {
+    "label": "step Revolute_Joint_1 2 deg",
+    "kind": "step",
+    "amp_deg": 1.9999999999997107,
+    "dead_ms": 31.999999999996476,
+    "rise_ms": 204.00000000000063,
+    "t95_ms": 307.9999999999927,
+    "vmax": 0.3044971226159954,
+    "overshoot_pct": 0.0,
+    "final_err_deg": 1.4577722521473068e-09
+   },
+   {
+    "label": "step Revolute_Joint_1 10 deg",
+    "kind": "step",
+    "amp_deg": 9.999999998542714,
+    "dead_ms": 31.999999999996476,
+    "rise_ms": 204.00000000000063,
+    "t95_ms": 307.9999999999927,
+    "vmax": 1.522485612946245,
+    "overshoot_pct": 0.0,
+    "final_err_deg": 7.289823378527677e-09
+   },
+   {
+    "label": "step Revolute_Joint_1 60 deg",
+    "kind": "step",
+    "amp_deg": 59.99999999271042,
+    "dead_ms": 43.99999999999693,
+    "rise_ms": null,
+    "t95_ms": null,
+    "vmax": 5.000000000003006,
+    "overshoot_pct": 0.0,
+    "final_err_deg": 10.062591164322463
+   },
+   {
+    "label": "ramp goal J2 0.8 rad/s",
+    "kind": "track",
+    "lag_ms": 110.0,
+    "rms_at_lag_deg": 0.3819629689883256,
+    "rms_no_shift_deg": 2.772389315331677
+   },
+   {
+    "label": "stream ramp J2 0.8 rad/s",
+    "kind": "track",
+    "lag_ms": 670.0,
+    "rms_at_lag_deg": 5.477353590991642,
+    "rms_no_shift_deg": 12.092249798828375
+   },
+   {
+    "label": "stream sine J2 0.2 rad 0.5 Hz",
+    "kind": "track",
+    "lag_ms": 435.0,
+    "rms_at_lag_deg": 5.090972047746792,
+    "rms_no_shift_deg": 7.64142906193822,
+    "amp_ratio": 0.40159880958643324
+   },
+   {
+    "label": "stream sine J2 0.2 rad 1 Hz",
+    "kind": "track",
+    "lag_ms": 1265.0000000000002,
+    "rms_at_lag_deg": 6.078276144749686,
+    "rms_no_shift_deg": 8.235122265314711,
+    "amp_ratio": 0.20531377303229242
+   }
+  ],
+  "group": "p70_steps_gz"
+ },
+ {
+  "file": "logs/p70_steps_servo_20261027_104042.steps.json",
+  "error": null,
+  "rows": [
+   {
+    "label": "step Revolute_Joint_2 2 deg",
+    "kind": "step",
+    "amp_deg": 1.9999999999997198,
+    "dead_ms": 88.00000000000097,
+    "rise_ms": null,
+    "t95_ms": null,
+    "vmax": 1.1300423936625776,
+    "overshoot_pct": 0.0,
+    "final_err_deg": 0.40030183604197556
+   },
+   {
+    "label": "step Revolute_Joint_2 10 deg",
+    "kind": "step",
+    "amp_deg": 9.600000000071372,
+    "dead_ms": 55.999999999997385,
+    "rise_ms": 84.00000000000318,
+    "t95_ms": 163.99999999999793,
+    "vmax": 3.025984835662072,
+    "overshoot_pct": 0.0,
+    "final_err_deg": 0.001811016320235203
+   },
+   {
+    "label": "step Revolute_Joint_2 60 deg",
+    "kind": "step",
+    "amp_deg": 59.59969816407928,
+    "dead_ms": 51.99999999999605,
+    "rise_ms": 108.00000000000054,
+    "t95_ms": 171.99999999999704,
+    "vmax": 9.964633496200754,
+    "overshoot_pct": 17.97486652436653,
+    "final_err_deg": 0.4108660972852754
+   },
+   {
+    "label": "step Revolute_Joint_3 2 deg",
+    "kind": "step",
+    "amp_deg": 1.9999999999852451,
+    "dead_ms": 55.999999999997385,
+    "rise_ms": null,
+    "t95_ms": null,
+    "vmax": 0.4766502399807422,
+    "overshoot_pct": 0.0,
+    "final_err_deg": 0.40030183597747077
+   },
+   {
+    "label": "step Revolute_Joint_3 10 deg",
+    "kind": "step",
+    "amp_deg": 9.999999998858742,
+    "dead_ms": 31.999999999996476,
+    "rise_ms": 36.000000000001364,
+    "t95_ms": 67.99999999999784,
+    "vmax": 4.879732150705948,
+    "overshoot_pct": 14.057709652025352,
+    "final_err_deg": 0.001509178826050725
+   },
+   {
+    "label": "step Revolute_Joint_3 60 deg",
+    "kind": "step",
+    "amp_deg": 59.999999998857334,
+    "dead_ms": 64.00000000000006,
+    "rise_ms": 107.99999999999699,
+    "t95_ms": 171.99999999999704,
+    "vmax": 9.430685418779525,
+    "overshoot_pct": 7.297307925816221,
+    "final_err_deg": 2.362452406297471e-10
+   },
+   {
+    "label": "step Revolute_Joint_1 2 deg",
+    "kind": "step",
+    "amp_deg": 2.0000000000004228,
+    "dead_ms": 55.999999999997385,
+    "rise_ms": 0.0,
+    "t95_ms": 67.99999999999784,
+    "vmax": 1.456715468690221,
+    "overshoot_pct": 0.1563779688283029,
+    "final_err_deg": 0.40030183599289026
+   },
+   {
+    "label": "step Revolute_Joint_1 10 deg",
+    "kind": "step",
+    "amp_deg": 9.999999999999975,
+    "dead_ms": 51.9999999999996,
+    "rise_ms": 23.999999999993804,
+    "t95_ms": 75.9999999999934,
+    "vmax": 5.805364017986673,
+    "overshoot_pct": 5.115780185461372,
+    "final_err_deg": 1.4312496066585825e-13
+   },
+   {
+    "label": "step Revolute_Joint_1 60 deg",
+    "kind": "step",
+    "amp_deg": 59.999999999999766,
+    "dead_ms": 51.9999999999996,
+    "rise_ms": null,
+    "t95_ms": null,
+    "vmax": 7.919190091037389,
+    "overshoot_pct": 0.0,
+    "final_err_deg": 10.007248739990597
+   },
+   {
+    "label": "ramp goal J2 0.8 rad/s",
+    "kind": "track",
+    "lag_ms": 30.0,
+    "rms_at_lag_deg": 0.29902737665298695,
+    "rms_no_shift_deg": 0.7880793087857602
+   },
+   {
+    "label": "stream ramp J2 0.8 rad/s",
+    "kind": "track",
+    "lag_ms": 75.0,
+    "rms_at_lag_deg": 0.17785936147181686,
+    "rms_no_shift_deg": 1.8162112534445762
+   },
+   {
+    "label": "stream sine J2 0.2 rad 0.5 Hz",
+    "kind": "track",
+    "lag_ms": 80.0,
+    "rms_at_lag_deg": 0.23974118946878728,
+    "rms_no_shift_deg": 1.9844981169677927,
+    "amp_ratio": 0.9781609423663612
+   },
+   {
+    "label": "stream sine J2 0.2 rad 1 Hz",
+    "kind": "track",
+    "lag_ms": 75.0,
+    "rms_at_lag_deg": 0.415820438407183,
+    "rms_no_shift_deg": 3.740171807239019,
+    "amp_ratio": 0.9790798136378929
+   }
+  ],
+  "gz_vs_model_deg": {
+   "rms": 0.9459047792116851,
+   "p99": 4.60772038856007,
+   "max": 11.12383228973083
+  },
+  "group": "p70_steps_servo"
+ }
+]

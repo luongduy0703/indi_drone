@@ -1,0 +1,118 @@
+{
+ "arm": [
+  {
+   "t_sim": 26.06,
+   "event": "move",
+   "pose": "extended",
+   "duration": 3.0
+  },
+  {
+   "t_sim": 29.104,
+   "event": "at",
+   "pose": "extended",
+   "err": 0.0063
+  },
+  {
+   "t_sim": 31.136,
+   "event": "move",
+   "pose": "home",
+   "duration": 3.0
+  },
+  {
+   "t_sim": 34.18,
+   "event": "at",
+   "pose": "home",
+   "err": 0.0063
+  },
+  {
+   "t_sim": 36.208,
+   "event": "move",
+   "pose": "home",
+   "duration": 2.0
+  }
+ ],
+ "sequence": [
+  {
+   "t": 13.0,
+   "from": "GROUND",
+   "to": "TAKEOFF"
+  },
+  {
+   "t": 19.656,
+   "from": "TAKEOFF",
+   "to": "AIRBORNE",
+   "height": 0.301
+  },
+  {
+   "t": 36.208,
+   "from": "AIRBORNE",
+   "to": "ARM_HOMING"
+  },
+  {
+   "t": 36.208,
+   "from": "ARM_HOMING",
+   "to": "ALIGN",
+   "arm_err": 0.0,
+   "height": 1.138
+  },
+  {
+   "t": 46.8,
+   "from": "ALIGN",
+   "to": "DESCEND",
+   "err": 0.0152,
+   "height": 1.138
+  },
+  {
+   "t": 51.336,
+   "from": "DESCEND",
+   "to": "REALIGN",
+   "err": 0.0209,
+   "height": 0.38
+  },
+  {
+   "t": 52.172,
+   "from": "REALIGN",
+   "to": "ALIGN",
+   "err": 0.0194
+  },
+  {
+   "t": 60.096,
+   "from": "ALIGN",
+   "to": "DESCEND",
+   "err": 0.0067,
+   "height": 0.387
+  },
+  {
+   "t": 61.3,
+   "from": "DESCEND",
+   "to": "COMMIT",
+   "err": 0.0089,
+   "height": 0.347
+  },
+  {
+   "t": 65.988,
+   "from": "COMMIT",
+   "to": "LANDED"
+  }
+ ],
+ "land_offset_stand": [
+  0.0,
+  0.0
+ ],
+ "stand_setpoint_ne": [
+  0.0,
+  0.0
+ ],
+ "landing_heading_deg": 95.94,
+ "failed_attempts": 0,
+ "contacts": [
+  {
+   "arm": "x500_arm_0::Gripper_Right_1::Gripper_Right_1_collision",
+   "other": "arm_stand::stand::left_side_wall_collision",
+   "first": 62.26,
+   "last": 62.28,
+   "messages": 6,
+   "max_depth": 0.0002
+  }
+ ]
+}

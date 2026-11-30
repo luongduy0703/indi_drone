@@ -1,0 +1,380 @@
+{
+ "what": "pick",
+ "rate_mode": 1,
+ "pick_error": "timeout waiting for task_manager IDLE (object seen at home) (bridge FOLLOW / AIRBORNE, task )",
+ "task_result": "",
+ "ball_final_table_xy": [
+  -0.008839960760102327,
+  -0.1200750028888604
+ ],
+ "landed_on_stand": true,
+ "events": [
+  {
+   "t": 0.052,
+   "event": "home",
+   "reason": "lock"
+  },
+  {
+   "t": 5.052,
+   "event": "home",
+   "reason": "retry"
+  },
+  {
+   "t": 14.016,
+   "event": "nav_state",
+   "nav_state": 4,
+   "failsafe": false
+  },
+  {
+   "t": 14.052,
+   "event": "service",
+   "name": "/offboard_bridge/set_indi",
+   "ok": true
+  },
+  {
+   "t": 14.052,
+   "event": "rate_mode",
+   "value": 1
+  },
+  {
+   "t": 14.056,
+   "event": "service",
+   "name": "/offboard_bridge/takeoff",
+   "ok": true
+  },
+  {
+   "t": 14.608,
+   "event": "nav_state",
+   "nav_state": 14,
+   "failsafe": false
+  },
+  {
+   "t": 15.152,
+   "event": "work_position",
+   "at_work": true,
+   "err": 0.0129
+  },
+  {
+   "t": 17.104,
+   "event": "work_position",
+   "at_work": false,
+   "err": 0.0306
+  },
+  {
+   "t": 19.2,
+   "event": "work_position",
+   "at_work": true,
+   "err": 0.0063
+  },
+  {
+   "t": 19.252,
+   "event": "unlocked"
+  },
+  {
+   "t": 19.3,
+   "event": "task_description_sent"
+  },
+  {
+   "t": 24.0,
+   "event": "airborne"
+  },
+  {
+   "t": 27.976,
+   "event": "hover_settled"
+  },
+  {
+   "t": 28.152,
+   "event": "work_position",
+   "at_work": false,
+   "err": 0.0345
+  },
+  {
+   "t": 33.9,
+   "event": "work_position",
+   "at_work": true,
+   "err": 0.0279
+  },
+  {
+   "t": 34.052,
+   "event": "work_position",
+   "at_work": false,
+   "err": 0.0303
+  },
+  {
+   "t": 37.852,
+   "event": "work_position",
+   "at_work": true,
+   "err": 0.029
+  },
+  {
+   "t": 38.052,
+   "event": "work_position",
+   "at_work": false,
+   "err": 0.0302
+  },
+  {
+   "t": 40.052,
+   "event": "work_position",
+   "at_work": true,
+   "err": 0.0186
+  },
+  {
+   "t": 40.452,
+   "event": "work_position",
+   "at_work": false,
+   "err": 0.0302
+  },
+  {
+   "t": 40.932,
+   "event": "over_table"
+  },
+  {
+   "t": 44.252,
+   "event": "work_position",
+   "at_work": true,
+   "err": 0.0289
+  },
+  {
+   "t": 44.352,
+   "event": "work_position",
+   "at_work": false,
+   "err": 0.0304
+  },
+  {
+   "t": 45.9,
+   "event": "work_position",
+   "at_work": true,
+   "err": 0.0133
+  },
+  {
+   "t": 47.2,
+   "event": "work_position",
+   "at_work": false,
+   "err": 0.0304
+  },
+  {
+   "t": 48.552,
+   "event": "work_position",
+   "at_work": true,
+   "err": 0.0082
+  },
+  {
+   "t": 50.1,
+   "event": "work_position",
+   "at_work": false,
+   "err": 0.0307
+  },
+  {
+   "t": 51.552,
+   "event": "work_position",
+   "at_work": true,
+   "err": 0.0162
+  },
+  {
+   "t": 60.352,
+   "event": "work_position",
+   "at_work": false,
+   "err": 0.0307
+  },
+  {
+   "t": 62.304,
+   "event": "work_position",
+   "at_work": true,
+   "err": 0.0132
+  },
+  {
+   "t": 66.052,
+   "event": "work_position",
+   "at_work": false,
+   "err": 0.0307
+  },
+  {
+   "t": 67.852,
+   "event": "work_position",
+   "at_work": true,
+   "err": 0.0125
+  },
+  {
+   "t": 73.8,
+   "event": "work_position",
+   "at_work": false,
+   "err": 0.0308
+  },
+  {
+   "t": 75.352,
+   "event": "work_position",
+   "at_work": true,
+   "err": 0.0184
+  },
+  {
+   "t": 76.752,
+   "event": "work_position",
+   "at_work": false,
+   "err": 0.0301
+  },
+  {
+   "t": 77.9,
+   "event": "work_position",
+   "at_work": true,
+   "err": 0.0177
+  },
+  {
+   "t": 88.368,
+   "event": "work_position",
+   "at_work": false,
+   "err": 0.0318
+  },
+  {
+   "t": 91.308,
+   "event": "work_position",
+   "at_work": true,
+   "err": 0.0136
+  },
+  {
+   "t": 93.656,
+   "event": "work_position",
+   "at_work": false,
+   "err": 0.0312
+  },
+  {
+   "t": 95.308,
+   "event": "work_position",
+   "at_work": true,
+   "err": 0.0095
+  },
+  {
+   "t": 95.804,
+   "event": "work_position",
+   "at_work": false,
+   "err": 0.0312
+  },
+  {
+   "t": 97.252,
+   "event": "work_position",
+   "at_work": true,
+   "err": 0.0132
+  },
+  {
+   "t": 102.1,
+   "event": "work_position",
+   "at_work": false,
+   "err": 0.0301
+  },
+  {
+   "t": 104.2,
+   "event": "work_position",
+   "at_work": true,
+   "err": 0.0227
+  },
+  {
+   "t": 107.656,
+   "event": "work_position",
+   "at_work": false,
+   "err": 0.0316
+  },
+  {
+   "t": 109.052,
+   "event": "work_position",
+   "at_work": true,
+   "err": 0.0254
+  },
+  {
+   "t": 109.3,
+   "event": "work_position",
+   "at_work": false,
+   "err": 0.0302
+  },
+  {
+   "t": 110.604,
+   "event": "work_position",
+   "at_work": true,
+   "err": 0.0012
+  },
+  {
+   "t": 115.452,
+   "event": "work_position",
+   "at_work": false,
+   "err": 0.0312
+  },
+  {
+   "t": 117.352,
+   "event": "work_position",
+   "at_work": true,
+   "err": 0.0177
+  },
+  {
+   "t": 119.304,
+   "event": "work_position",
+   "at_work": false,
+   "err": 0.0315
+  },
+  {
+   "t": 121.3,
+   "event": "work_position",
+   "at_work": true,
+   "err": 0.0109
+  },
+  {
+   "t": 127.0,
+   "event": "work_position",
+   "at_work": false,
+   "err": 0.0306
+  },
+  {
+   "t": 128.352,
+   "event": "work_position",
+   "at_work": true,
+   "err": 0.0027
+  },
+  {
+   "t": 131.108,
+   "event": "work_position",
+   "at_work": false,
+   "err": 0.0308
+  },
+  {
+   "t": 137.012,
+   "event": "service",
+   "name": "/offboard_bridge/land",
+   "ok": true
+  },
+  {
+   "t": 137.052,
+   "event": "locked"
+  },
+  {
+   "t": 140.2,
+   "event": "work_position",
+   "at_work": true,
+   "err": 0.0247
+  },
+  {
+   "t": 149.428,
+   "event": "nav_state",
+   "nav_state": 18,
+   "failsafe": false
+  },
+  {
+   "t": 150.352,
+   "event": "work_position",
+   "at_work": false,
+   "err": 0.0324
+  },
+  {
+   "t": 151.6,
+   "event": "work_position",
+   "at_work": true,
+   "err": 0.0227
+  },
+  {
+   "t": 153.576,
+   "event": "nav_state",
+   "nav_state": 14,
+   "failsafe": false
+  },
+  {
+   "t": 153.6,
+   "event": "landed"
+  }
+ ]
+}

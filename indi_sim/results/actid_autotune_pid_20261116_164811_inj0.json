@@ -1,0 +1,100 @@
+{
+  "log": "actid_autotune_pid_20261116_164811",
+  "gyro_topic": "sensor_gyro",
+  "gyro_rate_hz": 250.0,
+  "loop_rate_hz": 250.0,
+  "window_s": [
+    25.932,
+    60.355999999999995
+  ],
+  "excitation": "autotune",
+  "excitation_windows_s": [
+    [
+      25.932,
+      31.028,
+      "roll"
+    ],
+    [
+      33.108,
+      38.204,
+      "pitch"
+    ],
+    [
+      40.284,
+      60.355999999999995,
+      "yaw"
+    ]
+  ],
+  "delay_fixed": false,
+  "transport_delay_ms": 1.0,
+  "transport_delay_loop_cycles": 0.25,
+  "delay_interval_10pct_ms": [
+    0.0,
+    4.0
+  ],
+  "tau_up_s": 0.016,
+  "tau_down_s": 0.024,
+  "residual_ratio_roll_pitch": 0.0391958020382991,
+  "residual_ratio_at_params": 0.044726677451806515,
+  "residual_ratio_without_voltage_scale": null,
+  "effectiveness_ratio": {
+    "roll": 1.0373518947475404,
+    "pitch": 1.0400843648357716,
+    "yaw": 0.9935211157937124
+  },
+  "yaw_residual_ratio": 0.07233564413744135,
+  "residual_vs_delay_ms_at_best_tau": {
+    "0": 0.042097781180043384,
+    "1": 0.03946912456447869,
+    "2": 0.04081688557909714,
+    "3": 0.04592752953250867,
+    "4": 0.05482997728820802,
+    "5": 0.06757757981536555,
+    "6": 0.08340261330881352,
+    "7": 0.10198821367610794,
+    "8": 0.12326660486712998,
+    "9": 0.14723100846024278,
+    "10": 0.1731859813768471,
+    "11": 0.20077874393094833,
+    "12": 0.2298959229868905,
+    "13": 0.26048760371691393,
+    "14": 0.2919133292870104,
+    "15": 0.32383661062674785,
+    "16": 0.35613881299421335,
+    "17": 0.3887947453773818,
+    "18": 0.42135915198097224,
+    "19": 0.4535472987016418,
+    "20": 0.48526237130060956
+  },
+  "params_used": {
+    "CA_ROTOR_COUNT": 4.0,
+    "IMU_GYRO_CUTOFF": 40.0,
+    "IMU_GYRO_NF0_BW": 20.0,
+    "IMU_GYRO_NF0_FRQ": 0.0,
+    "IMU_GYRO_NF1_BW": 20.0,
+    "IMU_GYRO_NF1_FRQ": 0.0,
+    "MC_INDI_ACT_DLY": 0.0,
+    "MC_INDI_IR": 3.5999998999614036e-06,
+    "MC_INDI_JXX": 0.023889999836683273,
+    "MC_INDI_JYY": 0.023889999836683273,
+    "MC_INDI_JZZ": 0.04399999976158142,
+    "MC_INDI_KF": 8.548579899070319e-06,
+    "MC_INDI_KM": 0.01600000075995922,
+    "MC_INDI_TAU_M": 0.01600000075995922,
+    "MC_INDI_TAU_MD": 0.03200000151991844,
+    "MC_INDI_V_NOM": 0.0,
+    "MC_INDI_WMAX": 1000.0,
+    "MC_INDI_WMIN": 150.0,
+    "THR_MDL_FAC": 0.0
+  },
+  "suggested": {
+    "MC_INDI_ACT_DLY": 1.0,
+    "MC_INDI_TAU_M": 0.016,
+    "MC_INDI_TAU_MD": 0.024,
+    "MC_INDI_JXX_equivalent": 0.02303,
+    "MC_INDI_JYY_equivalent": 0.02297,
+    "MC_INDI_JZZ_equivalent": 0.04429
+  },
+  "voltage": "MC_INDI_V_NOM not set, not used",
+  "low_excitation_axes": []
+}

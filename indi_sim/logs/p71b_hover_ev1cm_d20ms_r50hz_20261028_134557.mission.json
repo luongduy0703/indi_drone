@@ -1,0 +1,115 @@
+{
+ "what": "cycle",
+ "rate_mode": 1,
+ "landed_on_stand": true,
+ "events": [
+  {
+   "t": 0.052,
+   "event": "home",
+   "reason": "lock"
+  },
+  {
+   "t": 5.052,
+   "event": "home",
+   "reason": "retry"
+  },
+  {
+   "t": 10.052,
+   "event": "home",
+   "reason": "retry"
+  },
+  {
+   "t": 13.24,
+   "event": "nav_state",
+   "nav_state": 4,
+   "failsafe": false
+  },
+  {
+   "t": 13.4,
+   "event": "service",
+   "name": "/offboard_bridge/set_indi",
+   "ok": true
+  },
+  {
+   "t": 13.4,
+   "event": "rate_mode",
+   "value": 1
+  },
+  {
+   "t": 14.268,
+   "event": "range_on_stand",
+   "range": 0.3551153242588043
+  },
+  {
+   "t": 14.272,
+   "event": "service",
+   "name": "/offboard_bridge/takeoff",
+   "ok": true
+  },
+  {
+   "t": 14.816,
+   "event": "nav_state",
+   "nav_state": 14,
+   "failsafe": false
+  },
+  {
+   "t": 19.452,
+   "event": "unlocked"
+  },
+  {
+   "t": 24.052,
+   "event": "airborne"
+  },
+  {
+   "t": 28.836,
+   "event": "hover_settled"
+  },
+  {
+   "t": 46.452,
+   "event": "service",
+   "name": "/offboard_bridge/land",
+   "ok": true
+  },
+  {
+   "t": 46.5,
+   "event": "locked"
+  },
+  {
+   "t": 52.816,
+   "event": "nav_state",
+   "nav_state": 18,
+   "failsafe": false
+  },
+  {
+   "t": 56.828,
+   "event": "nav_state",
+   "nav_state": 14,
+   "failsafe": false
+  },
+  {
+   "t": 56.852,
+   "event": "landed"
+  },
+  {
+   "t": 57.028,
+   "event": "nav_state",
+   "nav_state": 18,
+   "failsafe": false
+  },
+  {
+   "t": 58.82,
+   "event": "landing_verdict",
+   "land_detected": true,
+   "disarmed": true,
+   "tilt_deg": 0.0,
+   "max_tilt_deg": 1.2,
+   "terminated": false,
+   "est_xy_from_stand": 0.0145,
+   "flipped": false,
+   "range": 0.3551160991191864,
+   "range_on_stand": 0.3551153242588043,
+   "range_ok": true,
+   "on_stand": true
+  }
+ ]
+}

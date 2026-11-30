@@ -1,0 +1,80 @@
+{
+  "log": "actid_pid_20261116_144117",
+  "gyro_topic": "sensor_gyro",
+  "gyro_rate_hz": 250.0,
+  "loop_rate_hz": 250.0,
+  "window_s": [
+    7.619999999999999,
+    34.58
+  ],
+  "transport_delay_ms": 1.0,
+  "transport_delay_loop_cycles": 0.25,
+  "tau_up_s": 0.014,
+  "tau_down_s": 0.024,
+  "residual_ratio_roll_pitch": 0.4193366780947542,
+  "residual_ratio_at_params": 0.42258208379101236,
+  "residual_ratio_without_voltage_scale": null,
+  "effectiveness_ratio": {
+    "roll": 0.9885654861003589,
+    "pitch": 0.8754164933646514,
+    "yaw": 1.0115465120785079
+  },
+  "yaw_residual_ratio": 0.9992772811068564,
+  "residual_vs_delay_ms_at_best_tau": {
+    "0": 0.4205847517960163,
+    "1": 0.4197930669907543,
+    "2": 0.4203801140497002,
+    "3": 0.4222513454390577,
+    "4": 0.42541776485872684,
+    "5": 0.4299537076782819,
+    "6": 0.4356893718711093,
+    "7": 0.4425023553374194,
+    "8": 0.4503778689616913,
+    "9": 0.4593278930575532,
+    "10": 0.4690620583950427,
+    "11": 0.4794434135303825,
+    "12": 0.49043956060175425,
+    "13": 0.502064677960584,
+    "14": 0.5141003584123573,
+    "15": 0.5264119414904697,
+    "16": 0.5389619113084894,
+    "17": 0.5517447670916811,
+    "18": 0.5645292026774564,
+    "19": 0.5771917057209457,
+    "20": 0.5896960172067577
+  },
+  "params_used": {
+    "CA_ROTOR_COUNT": 4.0,
+    "IMU_GYRO_CUTOFF": 40.0,
+    "IMU_GYRO_NF0_BW": 20.0,
+    "IMU_GYRO_NF0_FRQ": 0.0,
+    "IMU_GYRO_NF1_BW": 20.0,
+    "IMU_GYRO_NF1_FRQ": 0.0,
+    "MC_INDI_ACT_DLY": 0.0,
+    "MC_INDI_IR": 3.5999998999614036e-06,
+    "MC_INDI_JXX": 0.023889999836683273,
+    "MC_INDI_JYY": 0.023889999836683273,
+    "MC_INDI_JZZ": 0.04399999976158142,
+    "MC_INDI_KF": 8.548579899070319e-06,
+    "MC_INDI_KM": 0.01600000075995922,
+    "MC_INDI_TAU_M": 0.01600000075995922,
+    "MC_INDI_TAU_MD": 0.03200000151991844,
+    "MC_INDI_V_NOM": 16.0,
+    "MC_INDI_WMAX": 1000.0,
+    "MC_INDI_WMIN": 150.0,
+    "THR_MDL_FAC": 0.0
+  },
+  "suggested": {
+    "MC_INDI_ACT_DLY": 1.0,
+    "MC_INDI_TAU_M": 0.014,
+    "MC_INDI_TAU_MD": 0.024,
+    "MC_INDI_JXX_equivalent": 0.02417,
+    "MC_INDI_JYY_equivalent": 0.02729,
+    "MC_INDI_JZZ_equivalent": 0.0435
+  },
+  "voltage": "not used",
+  "low_excitation_axes": [
+    "pitch",
+    "yaw"
+  ]
+}

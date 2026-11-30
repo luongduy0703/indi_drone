@@ -1,0 +1,49 @@
+{
+ "what": "refuse",
+ "rate_mode": 1,
+ "refusals": [
+  {
+   "case": "MC_RATE_MODE 0, INDI asked",
+   "refused": true,
+   "message": "/offboard_bridge/takeoff failed: takeoff refused: MC_RATE_MODE is 0, asked 1 (INDI): parameter not applied",
+   "state_after": "IDLE"
+  }
+ ],
+ "error": "timeout waiting for indi_status for INDI unavailable (CA_ROTOR_COUNT 0) (bridge IDLE, task )",
+ "landed_on_stand": false,
+ "events": [
+  {
+   "t": 0.052,
+   "event": "home",
+   "reason": "lock"
+  },
+  {
+   "t": 5.052,
+   "event": "home",
+   "reason": "retry"
+  },
+  {
+   "t": 15.084,
+   "event": "nav_state",
+   "nav_state": 4,
+   "failsafe": false
+  },
+  {
+   "t": 15.104,
+   "event": "service",
+   "name": "/offboard_bridge/set_indi",
+   "ok": true
+  },
+  {
+   "t": 15.104,
+   "event": "rate_mode",
+   "value": 1
+  },
+  {
+   "t": 20.388,
+   "event": "service",
+   "name": "/offboard_bridge/takeoff",
+   "ok": false
+  }
+ ]
+}

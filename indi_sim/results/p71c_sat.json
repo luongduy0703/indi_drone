@@ -1,0 +1,1393 @@
+[
+ {
+  "name": "p71c_pick_ev1cm_d100ms_r15hz_gt_indi_db1_20261028_161027",
+  "window_s": 31.104,
+  "sat_share": 0.0006559097468188378,
+  "sat_longest_ms": 8.000000000004448,
+  "motors_high": [
+   4,
+   0,
+   1,
+   0
+  ],
+  "motors_low": [
+   0,
+   0,
+   0,
+   0
+  ],
+  "episodes": [
+   {
+    "t": 47.443999999999996,
+    "dur": 0.0040000000000048885,
+    "axis": "pitch",
+    "unalloc": {
+     "roll": 0.0,
+     "pitch": 0.0,
+     "yaw": 0.0
+    },
+    "torque_sp": {
+     "roll": 0.05700000002980232,
+     "pitch": 0.3190000057220459,
+     "yaw": 0.06499999761581421
+    },
+    "qd_max": {
+     "Revolute_Joint_1": 0.3252695622764139,
+     "Revolute_Joint_2": 0.7942638605193397,
+     "Revolute_Joint_3": 0.6292590574512702
+    },
+    "qdd_max": {
+     "Revolute_Joint_1": 10.186123335417012,
+     "Revolute_Joint_2": 15.28723064390077,
+     "Revolute_Joint_3": 11.10547081157604
+    },
+    "inertia": {
+     "Revolute_Joint_1": 0.006247299444990441,
+     "Revolute_Joint_2": 0.014018148705536288,
+     "Revolute_Joint_3": 0.004668628935115167
+    },
+    "reaction_nm": {
+     "Revolute_Joint_1": 0.06363576265995488,
+     "Revolute_Joint_2": 0.21429867246203227,
+     "Revolute_Joint_3": 0.05184732236900082
+    },
+    "cause": "Revolute_Joint_2",
+    "step": "RETURNING: object at (-0.000, -0.201), attempt 1",
+    "motor_spread": {
+     "roll": 0.025,
+     "pitch": 0.218,
+     "yaw": 0.062
+    },
+    "reaction_body_nm": {
+     "roll": 0.004,
+     "pitch": 0.213,
+     "yaw": 0.064
+    },
+    "reaction_body_share": {
+     "roll": 0.0012337899118826342,
+     "pitch": 0.07113060659491392,
+     "yaw": 0.23056435746360462
+    },
+    "cmd_jump_rad": {
+     "Revolute_Joint_1": 0.003,
+     "Revolute_Joint_2": 0.012,
+     "Revolute_Joint_3": 0.01
+    },
+    "comp_switches": 0
+   },
+   {
+    "t": 52.668,
+    "dur": 0.0,
+    "axis": "pitch",
+    "unalloc": {
+     "roll": 0.0,
+     "pitch": 0.0,
+     "yaw": 0.0
+    },
+    "torque_sp": {
+     "roll": 0.013000000268220901,
+     "pitch": 0.39399999380111694,
+     "yaw": 0.004000000189989805
+    },
+    "qd_max": {
+     "Revolute_Joint_1": 0.3615274401195917,
+     "Revolute_Joint_2": 0.9230948320804954,
+     "Revolute_Joint_3": 0.7676466448653236
+    },
+    "qdd_max": {
+     "Revolute_Joint_1": 11.160317363882122,
+     "Revolute_Joint_2": 33.47622415581841,
+     "Revolute_Joint_3": 13.147284485572834
+    },
+    "inertia": {
+     "Revolute_Joint_1": 0.005012902323900401,
+     "Revolute_Joint_2": 0.01282368674418025,
+     "Revolute_Joint_3": 0.004867268675217855
+    },
+    "reaction_nm": {
+     "Revolute_Joint_1": 0.055945580848870684,
+     "Revolute_Joint_2": 0.42928861195217516,
+     "Revolute_Joint_3": 0.06399136594080634
+    },
+    "cause": "Revolute_Joint_2",
+    "step": "RETURNING: object at (-0.000, -0.201), attempt 1",
+    "motor_spread": {
+     "roll": 0.009,
+     "pitch": 0.279,
+     "yaw": 0.004
+    },
+    "reaction_body_nm": {
+     "roll": 0.034,
+     "pitch": 0.425,
+     "yaw": 0.056
+    },
+    "reaction_body_share": {
+     "roll": 0.011183663909133433,
+     "pitch": 0.14165873488244998,
+     "yaw": 0.2027013798872126
+    },
+    "cmd_jump_rad": {
+     "Revolute_Joint_1": 0.007,
+     "Revolute_Joint_2": 0.018,
+     "Revolute_Joint_3": 0.013
+    },
+    "comp_switches": 0
+   },
+   {
+    "t": 53.419999999999995,
+    "dur": 0.0,
+    "axis": "pitch",
+    "unalloc": {
+     "roll": 0.0,
+     "pitch": 0.0,
+     "yaw": 0.0
+    },
+    "torque_sp": {
+     "roll": 0.12099999934434891,
+     "pitch": 0.21199999749660492,
+     "yaw": 0.04699999839067459
+    },
+    "qd_max": {
+     "Revolute_Joint_1": 0.8281475797911065,
+     "Revolute_Joint_2": 0.5348952029078109,
+     "Revolute_Joint_3": 0.37662167971797367
+    },
+    "qdd_max": {
+     "Revolute_Joint_1": 14.418568141091196,
+     "Revolute_Joint_2": 15.098148106346375,
+     "Revolute_Joint_3": 11.042323585924779
+    },
+    "inertia": {
+     "Revolute_Joint_1": 0.0045840506527491005,
+     "Revolute_Joint_2": 0.014050607194922439,
+     "Revolute_Joint_3": 0.004851521206677405
+    },
+    "reaction_nm": {
+     "Revolute_Joint_1": 0.06609544669887649,
+     "Revolute_Joint_2": 0.21213814841303497,
+     "Revolute_Joint_3": 0.05357206704810816
+    },
+    "cause": "Revolute_Joint_2",
+    "step": "RETURNING: object at (-0.000, -0.201), attempt 1",
+    "motor_spread": {
+     "roll": 0.085,
+     "pitch": 0.15,
+     "yaw": 0.047
+    },
+    "reaction_body_nm": {
+     "roll": 0.031,
+     "pitch": 0.231,
+     "yaw": 0.066
+    },
+    "reaction_body_share": {
+     "roll": 0.010371088319742745,
+     "pitch": 0.07685862321114025,
+     "yaw": 0.23947625615534957
+    },
+    "cmd_jump_rad": {
+     "Revolute_Joint_1": 0.012,
+     "Revolute_Joint_2": 0.006,
+     "Revolute_Joint_3": 0.007
+    },
+    "comp_switches": 0
+   },
+   {
+    "t": 56.192,
+    "dur": 0.0,
+    "axis": "pitch",
+    "unalloc": {
+     "roll": 0.0,
+     "pitch": 0.0,
+     "yaw": 0.0
+    },
+    "torque_sp": {
+     "roll": 0.06300000101327896,
+     "pitch": 0.3199999928474426,
+     "yaw": 0.014000000432133675
+    },
+    "qd_max": {
+     "Revolute_Joint_1": 0.7305451808158361,
+     "Revolute_Joint_2": 1.5589404313947246,
+     "Revolute_Joint_3": 0.0034456558912173323
+    },
+    "qdd_max": {
+     "Revolute_Joint_1": 19.91265610101888,
+     "Revolute_Joint_2": 35.2678905254514,
+     "Revolute_Joint_3": 1.7065580322450027
+    },
+    "inertia": {
+     "Revolute_Joint_1": 0.0030851163730241772,
+     "Revolute_Joint_2": 0.01012565510462651,
+     "Revolute_Joint_3": 0.004780916726140222
+    },
+    "reaction_nm": {
+     "Revolute_Joint_1": 0.061432861367653115,
+     "Revolute_Joint_2": 0.3571104957284459,
+     "Revolute_Joint_3": 0.008158911840489077
+    },
+    "cause": "Revolute_Joint_2",
+    "step": "RETURNING: object at (-0.000, -0.201), attempt 1",
+    "motor_spread": {
+     "roll": 0.045,
+     "pitch": 0.226,
+     "yaw": 0.014
+    },
+    "reaction_body_nm": {
+     "roll": 0.012,
+     "pitch": 0.357,
+     "yaw": 0.061
+    },
+    "reaction_body_share": {
+     "roll": 0.003897357000918481,
+     "pitch": 0.11897341585267567,
+     "yaw": 0.2225828310422214
+    },
+    "cmd_jump_rad": {
+     "Revolute_Joint_1": 0.022,
+     "Revolute_Joint_2": 0.037,
+     "Revolute_Joint_3": 0.004
+    },
+    "comp_switches": 6
+   }
+  ],
+  "unalloc_mean_abs": {
+   "roll": 9.778887033462524e-09,
+   "pitch": 1.7881394143159923e-08,
+   "yaw": 1.30385160446167e-08
+  },
+  "unalloc_dominant_share": {
+   "roll": 0.2,
+   "pitch": 0.6,
+   "yaw": 0.2
+  },
+  "unalloc_window_rms": {
+   "roll": 2.0005030521019762e-08,
+   "pitch": 2.0971143044334895e-08,
+   "yaw": 2.1140680317444094e-08
+  },
+  "j1_abs_max_deg": 13.4098101958036,
+  "reaction_cmd_peak_nm": {
+   "roll": 0.106,
+   "pitch": 0.71,
+   "yaw": 0.137
+  },
+  "reaction_cmd_budget_share": {
+   "roll": 0.0709737302999663,
+   "pitch": 0.47340629224760783,
+   "yaw": 0.9892368231693336
+  },
+  "cmd_accel_ratio_max": 1.000000000000002,
+  "cmd_accel_violations": 0,
+  "cmd_steps": 853,
+  "projections": 0,
+  "compute_p95_ms": 11.0425,
+  "compute_p99_ms": 15.32710000000002,
+  "compute_over_20ms": 0,
+  "cycles": 879,
+  "late_cycles": 12,
+  "period_p99_ms": 31.999999999996476,
+  "reaction_peak_nm": {
+   "roll": 0.042,
+   "pitch": 0.417,
+   "yaw": 0.16
+  },
+  "reaction_peak_budget_share": {
+   "roll": 0.027974538479833614,
+   "pitch": 0.2781065076676031,
+   "yaw": 1.1573850336288256
+  },
+  "reaction_p99_nm": {
+   "roll": 0.023,
+   "pitch": 0.246,
+   "yaw": 0.094
+  },
+  "clearance_min_mm": 26.740200608119498,
+  "clearance_at": [
+   53.928,
+   "PCB_1",
+   "leg -y"
+  ]
+ },
+ {
+  "name": "p71c_pick_ev1cm_d100ms_r15hz_gt_indi_db1_20261028_161312",
+  "window_s": 29.160000000000004,
+  "sat_share": 0.0018212384421406557,
+  "sat_longest_ms": 11.999999999995126,
+  "motors_high": [
+   0,
+   0,
+   11,
+   2
+  ],
+  "motors_low": [
+   0,
+   0,
+   0,
+   0
+  ],
+  "episodes": [
+   {
+    "t": 43.116,
+    "dur": 0.007999999999995566,
+    "axis": "pitch",
+    "unalloc": {
+     "roll": 0.0,
+     "pitch": 0.0,
+     "yaw": 0.0
+    },
+    "torque_sp": {
+     "roll": 0.05700000002980232,
+     "pitch": 0.23000000417232513,
+     "yaw": 0.13199999928474426
+    },
+    "qd_max": {
+     "Revolute_Joint_1": 1.4872224501524278,
+     "Revolute_Joint_2": 1.3912444514090978,
+     "Revolute_Joint_3": 1.3183528343082193e-10
+    },
+    "qdd_max": {
+     "Revolute_Joint_1": 43.431048091954935,
+     "Revolute_Joint_2": 22.576065879984537,
+     "Revolute_Joint_3": 6.209785772013118e-09
+    },
+    "inertia": {
+     "Revolute_Joint_1": 0.0026391086522909286,
+     "Revolute_Joint_2": 0.010015164624186387,
+     "Revolute_Joint_3": 0.00466898129673054
+    },
+    "reaction_nm": {
+     "Revolute_Joint_1": 0.11461925479754169,
+     "Revolute_Joint_2": 0.22610301635452243,
+     "Revolute_Joint_3": 2.8993373626232664e-11
+    },
+    "cause": "Revolute_Joint_2",
+    "step": "RETURNING: object at (-0.000, -0.191), attempt 1",
+    "motor_spread": {
+     "roll": 0.03,
+     "pitch": 0.152,
+     "yaw": 0.118
+    },
+    "reaction_body_nm": {
+     "roll": 0.008,
+     "pitch": 0.226,
+     "yaw": 0.115
+    },
+    "reaction_body_share": {
+     "roll": 0.0028114869943876557,
+     "pitch": 0.07531521453285994,
+     "yaw": 0.4152871550635568
+    },
+    "cmd_jump_rad": {
+     "Revolute_Joint_1": 0.035,
+     "Revolute_Joint_2": 0.025,
+     "Revolute_Joint_3": 0.007
+    },
+    "comp_switches": 3
+   },
+   {
+    "t": 43.384,
+    "dur": 0.0,
+    "axis": "pitch",
+    "unalloc": {
+     "roll": 0.0,
+     "pitch": 0.0,
+     "yaw": 0.0
+    },
+    "torque_sp": {
+     "roll": 0.035999998450279236,
+     "pitch": 0.26899999380111694,
+     "yaw": 0.08100000023841858
+    },
+    "qd_max": {
+     "Revolute_Joint_1": 1.4872224501524278,
+     "Revolute_Joint_2": 1.162118490588008,
+     "Revolute_Joint_3": 0.7564884998903953
+    },
+    "qdd_max": {
+     "Revolute_Joint_1": 43.431048091954935,
+     "Revolute_Joint_2": 27.648415420936963,
+     "Revolute_Joint_3": 15.059095208824507
+    },
+    "inertia": {
+     "Revolute_Joint_1": 0.003511148251442478,
+     "Revolute_Joint_2": 0.010276002543307823,
+     "Revolute_Joint_3": 0.004668614160789694
+    },
+    "reaction_nm": {
+     "Revolute_Joint_1": 0.15249284856638173,
+     "Revolute_Joint_2": 0.2841151871839795,
+     "Revolute_Joint_3": 0.07030510514059833
+    },
+    "cause": "Revolute_Joint_2",
+    "step": "RETURNING: object at (-0.000, -0.191), attempt 1",
+    "motor_spread": {
+     "roll": 0.026,
+     "pitch": 0.19,
+     "yaw": 0.081
+    },
+    "reaction_body_nm": {
+     "roll": 0.031,
+     "pitch": 0.282,
+     "yaw": 0.152
+    },
+    "reaction_body_share": {
+     "roll": 0.010423522347166099,
+     "pitch": 0.0941296925688988,
+     "yaw": 0.5525103208926874
+    },
+    "cmd_jump_rad": {
+     "Revolute_Joint_1": 0.028,
+     "Revolute_Joint_2": 0.017,
+     "Revolute_Joint_3": 0.022
+    },
+    "comp_switches": 0
+   },
+   {
+    "t": 45.187999999999995,
+    "dur": 0.0040000000000048885,
+    "axis": "pitch",
+    "unalloc": {
+     "roll": 0.0,
+     "pitch": 0.0,
+     "yaw": 0.0
+    },
+    "torque_sp": {
+     "roll": 0.06800000369548798,
+     "pitch": 0.25099998712539673,
+     "yaw": 0.10199999809265137
+    },
+    "qd_max": {
+     "Revolute_Joint_1": 0.539854290552461,
+     "Revolute_Joint_2": 0.860565637950376,
+     "Revolute_Joint_3": 0.9373530853653962
+    },
+    "qdd_max": {
+     "Revolute_Joint_1": 18.919085943006667,
+     "Revolute_Joint_2": 17.013010311764475,
+     "Revolute_Joint_3": 23.88075289684889
+    },
+    "inertia": {
+     "Revolute_Joint_1": 0.006148248699330192,
+     "Revolute_Joint_2": 0.015237250784669686,
+     "Revolute_Joint_3": 0.00466860308479792
+    },
+    "reaction_nm": {
+     "Revolute_Joint_1": 0.11631924554160686,
+     "Revolute_Joint_2": 0.2592315047225267,
+     "Revolute_Joint_3": 0.11148975664152559
+    },
+    "cause": "Revolute_Joint_2",
+    "step": "RETURNING: object at (-0.000, -0.191), attempt 1",
+    "motor_spread": {
+     "roll": 0.028,
+     "pitch": 0.17,
+     "yaw": 0.1
+    },
+    "reaction_body_nm": {
+     "roll": 0.014,
+     "pitch": 0.177,
+     "yaw": 0.116
+    },
+    "reaction_body_share": {
+     "roll": 0.004651469754221396,
+     "pitch": 0.05885561966822645,
+     "yaw": 0.42144654181741614
+    },
+    "cmd_jump_rad": {
+     "Revolute_Joint_1": 0.011,
+     "Revolute_Joint_2": 0.012,
+     "Revolute_Joint_3": 0.013
+    },
+    "comp_switches": 0
+   },
+   {
+    "t": 51.168,
+    "dur": 0.003999999999997783,
+    "axis": "pitch",
+    "unalloc": {
+     "roll": 0.0,
+     "pitch": 0.0,
+     "yaw": 0.0
+    },
+    "torque_sp": {
+     "roll": 0.06700000166893005,
+     "pitch": 0.2720000147819519,
+     "yaw": 0.06499999761581421
+    },
+    "qd_max": {
+     "Revolute_Joint_1": 0.6574634237253608,
+     "Revolute_Joint_2": 0.5341544280951089,
+     "Revolute_Joint_3": 0.4601203733374877
+    },
+    "qdd_max": {
+     "Revolute_Joint_1": 18.213557915949156,
+     "Revolute_Joint_2": 16.30627257553881,
+     "Revolute_Joint_3": 15.708390834898225
+    },
+    "inertia": {
+     "Revolute_Joint_1": 0.004379500507211313,
+     "Revolute_Joint_2": 0.013743654061959555,
+     "Revolute_Joint_3": 0.004859448130187369
+    },
+    "reaction_nm": {
+     "Revolute_Joint_1": 0.07976628613102195,
+     "Revolute_Joint_2": 0.22410776931822365,
+     "Revolute_Joint_3": 0.07633411047089858
+    },
+    "cause": "Revolute_Joint_2",
+    "step": "RETURNING: object at (-0.000, -0.191), attempt 1",
+    "motor_spread": {
+     "roll": 0.037,
+     "pitch": 0.187,
+     "yaw": 0.061
+    },
+    "reaction_body_nm": {
+     "roll": 0.03,
+     "pitch": 0.217,
+     "yaw": 0.08
+    },
+    "reaction_body_share": {
+     "roll": 0.01014864377134614,
+     "pitch": 0.07244594830830628,
+     "yaw": 0.2890082830834128
+    },
+    "cmd_jump_rad": {
+     "Revolute_Joint_1": 0.012,
+     "Revolute_Joint_2": 0.011,
+     "Revolute_Joint_3": 0.005
+    },
+    "comp_switches": 0
+   },
+   {
+    "t": 52.848,
+    "dur": 0.0,
+    "axis": "pitch",
+    "unalloc": {
+     "roll": 0.0,
+     "pitch": 0.0,
+     "yaw": 0.0
+    },
+    "torque_sp": {
+     "roll": 0.04699999839067459,
+     "pitch": 0.2669999897480011,
+     "yaw": 0.04500000178813934
+    },
+    "qd_max": {
+     "Revolute_Joint_1": 0.4434389679925903,
+     "Revolute_Joint_2": 0.8282106744352886,
+     "Revolute_Joint_3": 0.7526369935185813
+    },
+    "qdd_max": {
+     "Revolute_Joint_1": 9.336901696273523,
+     "Revolute_Joint_2": 12.9945107380846,
+     "Revolute_Joint_3": 9.730720147009388
+    },
+    "inertia": {
+     "Revolute_Joint_1": 0.004835527617013167,
+     "Revolute_Joint_2": 0.01263426519184351,
+     "Revolute_Joint_3": 0.004780921085330881
+    },
+    "reaction_nm": {
+     "Revolute_Joint_1": 0.04514884600966771,
+     "Revolute_Joint_2": 0.16417609470321898,
+     "Revolute_Joint_3": 0.04652180512629119
+    },
+    "cause": "Revolute_Joint_2",
+    "step": "RETURNING: object at (-0.000, -0.191), attempt 1",
+    "motor_spread": {
+     "roll": 0.033,
+     "pitch": 0.189,
+     "yaw": 0.045
+    },
+    "reaction_body_nm": {
+     "roll": 0.016,
+     "pitch": 0.14,
+     "yaw": 0.045
+    },
+    "reaction_body_share": {
+     "roll": 0.005368806791086689,
+     "pitch": 0.04674309025235553,
+     "yaw": 0.16358277539734675
+    },
+    "cmd_jump_rad": {
+     "Revolute_Joint_1": 0.01,
+     "Revolute_Joint_2": 0.014,
+     "Revolute_Joint_3": 0.017
+    },
+    "comp_switches": 0
+   },
+   {
+    "t": 54.556,
+    "dur": 0.020000000000003126,
+    "axis": "yaw",
+    "unalloc": {
+     "roll": 0.0,
+     "pitch": 0.0,
+     "yaw": 0.0
+    },
+    "torque_sp": {
+     "roll": 0.12200000137090683,
+     "pitch": 0.16899999976158142,
+     "yaw": 0.15700000524520874
+    },
+    "qd_max": {
+     "Revolute_Joint_1": 2.9873896496213384,
+     "Revolute_Joint_2": 2.1581183890114057,
+     "Revolute_Joint_3": 0.0016363889140169616
+    },
+    "qdd_max": {
+     "Revolute_Joint_1": 58.267904939818415,
+     "Revolute_Joint_2": 39.0509785412089,
+     "Revolute_Joint_3": 0.04835473544604093
+    },
+    "inertia": {
+     "Revolute_Joint_1": 0.0020411523595538143,
+     "Revolute_Joint_2": 0.010158794244006081,
+     "Revolute_Joint_3": 0.004780916726123924
+    },
+    "reaction_nm": {
+     "Revolute_Joint_1": 0.11893367165416771,
+     "Revolute_Joint_2": 0.396710856027238,
+     "Revolute_Joint_3": 0.00023117996348127445
+    },
+    "cause": "Revolute_Joint_1",
+    "step": "RETURNING: object at (-0.000, -0.191), attempt 1",
+    "motor_spread": {
+     "roll": 0.056,
+     "pitch": 0.102,
+     "yaw": 0.133
+    },
+    "reaction_body_nm": {
+     "roll": 0.032,
+     "pitch": 0.395,
+     "yaw": 0.119
+    },
+    "reaction_body_share": {
+     "roll": 0.010608681050706392,
+     "pitch": 0.13180816269366588,
+     "yaw": 0.4309191001962598
+    },
+    "cmd_jump_rad": {
+     "Revolute_Joint_1": 0.044,
+     "Revolute_Joint_2": 0.046,
+     "Revolute_Joint_3": 0.003
+    },
+    "comp_switches": 0
+   }
+  ],
+  "unalloc_mean_abs": {
+   "roll": 2.47875089343097e-08,
+   "pitch": 1.2322113995821837e-08,
+   "yaw": 1.3177318791690595e-08
+  },
+  "unalloc_dominant_share": {
+   "roll": 0.5384615384615384,
+   "pitch": 0.3076923076923077,
+   "yaw": 0.15384615384615385
+  },
+  "unalloc_window_rms": {
+   "roll": 2.138258281547678e-08,
+   "pitch": 1.9543280771472382e-08,
+   "yaw": 2.1133029548536797e-08
+  },
+  "j1_abs_max_deg": 22.885212651675733,
+  "reaction_cmd_peak_nm": {
+   "roll": 0.244,
+   "pitch": 0.707,
+   "yaw": 0.138
+  },
+  "reaction_cmd_budget_share": {
+   "roll": 0.16260143832215293,
+   "pitch": 0.4716473470587119,
+   "yaw": 1.0000000000000007
+  },
+  "cmd_accel_ratio_max": 1.000000000000002,
+  "cmd_accel_violations": 0,
+  "cmd_steps": 843,
+  "projections": 0,
+  "compute_p95_ms": 10.7366,
+  "compute_p99_ms": 15.706340000000004,
+  "compute_over_20ms": 2,
+  "cycles": 875,
+  "late_cycles": 15,
+  "period_p99_ms": 31.999999999996476,
+  "reaction_peak_nm": {
+   "roll": 0.152,
+   "pitch": 0.406,
+   "yaw": 0.172
+  },
+  "reaction_peak_budget_share": {
+   "roll": 0.10135276067659903,
+   "pitch": 0.2703687491040844,
+   "yaw": 1.2453476731432558
+  },
+  "reaction_p99_nm": {
+   "roll": 0.042,
+   "pitch": 0.215,
+   "yaw": 0.096
+  },
+  "clearance_min_mm": 27.34737305707006,
+  "clearance_at": [
+   53.808,
+   "PCB_1",
+   "leg +y"
+  ]
+ },
+ {
+  "name": "p71c_pick_ev1cm_d100ms_r15hz_gt_indi_db1_20261028_161558",
+  "window_s": 29.416000000000004,
+  "sat_share": 0.0029154518950437317,
+  "sat_longest_ms": 12.00000000000312,
+  "motors_high": [
+   14,
+   0,
+   7,
+   0
+  ],
+  "motors_low": [
+   0,
+   0,
+   0,
+   0
+  ],
+  "episodes": [
+   {
+    "t": 42.559999999999995,
+    "dur": 0.0,
+    "axis": "yaw",
+    "unalloc": {
+     "roll": 0.0,
+     "pitch": 0.0,
+     "yaw": 0.0
+    },
+    "torque_sp": {
+     "roll": 0.08799999952316284,
+     "pitch": 0.1599999964237213,
+     "yaw": 0.12600000202655792
+    },
+    "qd_max": {
+     "Revolute_Joint_1": 1.979642112144788,
+     "Revolute_Joint_2": 1.2647904945122892,
+     "Revolute_Joint_3": 1.1115384322777033
+    },
+    "qdd_max": {
+     "Revolute_Joint_1": 54.6154551533593,
+     "Revolute_Joint_2": 19.77952538660707,
+     "Revolute_Joint_3": 30.42738003367277
+    },
+    "inertia": {
+     "Revolute_Joint_1": 0.0024542276590403278,
+     "Revolute_Joint_2": 0.010164009010319702,
+     "Revolute_Joint_3": 0.0046687175993915175
+    },
+    "reaction_nm": {
+     "Revolute_Joint_1": 0.134038760648451,
+     "Revolute_Joint_2": 0.20103927424932153,
+     "Revolute_Joint_3": 0.1420568446665821
+    },
+    "cause": "Revolute_Joint_1",
+    "step": "RETURNING: object at (-0.000, -0.191), attempt 1",
+    "motor_spread": {
+     "roll": 0.062,
+     "pitch": 0.113,
+     "yaw": 0.126
+    },
+    "reaction_body_nm": {
+     "roll": 0.002,
+     "pitch": 0.201,
+     "yaw": 0.134
+    },
+    "reaction_body_share": {
+     "roll": 0.0006562146709163494,
+     "pitch": 0.0670098783938767,
+     "yaw": 0.4856476835088804
+    },
+    "cmd_jump_rad": {
+     "Revolute_Joint_1": 0.035,
+     "Revolute_Joint_2": 0.021,
+     "Revolute_Joint_3": 0.021
+    },
+    "comp_switches": 1
+   },
+   {
+    "t": 43.756,
+    "dur": 0.003999999999997783,
+    "axis": "pitch",
+    "unalloc": {
+     "roll": 0.0,
+     "pitch": 0.0,
+     "yaw": 0.0
+    },
+    "torque_sp": {
+     "roll": 0.07000000029802322,
+     "pitch": 0.28600001335144043,
+     "yaw": 0.052000001072883606
+    },
+    "qd_max": {
+     "Revolute_Joint_1": 0.5020341514679741,
+     "Revolute_Joint_2": 0.6223736020326553,
+     "Revolute_Joint_3": 0.4401636960543372
+    },
+    "qdd_max": {
+     "Revolute_Joint_1": 16.338908658051004,
+     "Revolute_Joint_2": 19.15750654236825,
+     "Revolute_Joint_3": 13.582980585997529
+    },
+    "inertia": {
+     "Revolute_Joint_1": 0.005856137570044964,
+     "Revolute_Joint_2": 0.01428389101341323,
+     "Revolute_Joint_3": 0.004668952070069829
+    },
+    "reaction_nm": {
+     "Revolute_Joint_1": 0.09568289684594543,
+     "Revolute_Joint_2": 0.27364373553993904,
+     "Revolute_Joint_3": 0.06341828532471146
+    },
+    "cause": "Revolute_Joint_2",
+    "step": "RETURNING: object at (-0.000, -0.191), attempt 1",
+    "motor_spread": {
+     "roll": 0.042,
+     "pitch": 0.201,
+     "yaw": 0.042
+    },
+    "reaction_body_nm": {
+     "roll": 0.005,
+     "pitch": 0.243,
+     "yaw": 0.096
+    },
+    "reaction_body_share": {
+     "roll": 0.001535938177284598,
+     "pitch": 0.08110664038060181,
+     "yaw": 0.3466771624853095
+    },
+    "cmd_jump_rad": {
+     "Revolute_Joint_1": 0.013,
+     "Revolute_Joint_2": 0.012,
+     "Revolute_Joint_3": 0.008
+    },
+    "comp_switches": 0
+   },
+   {
+    "t": 46.516,
+    "dur": 0.0,
+    "axis": "pitch",
+    "unalloc": {
+     "roll": 0.0,
+     "pitch": 0.0,
+     "yaw": 0.0
+    },
+    "torque_sp": {
+     "roll": 0.04500000178813934,
+     "pitch": 0.3269999921321869,
+     "yaw": 0.035999998450279236
+    },
+    "qd_max": {
+     "Revolute_Joint_1": 0.48547384695297596,
+     "Revolute_Joint_2": 0.9781202806423805,
+     "Revolute_Joint_3": 0.9954996502740565
+    },
+    "qdd_max": {
+     "Revolute_Joint_1": 15.245821608342098,
+     "Revolute_Joint_2": 27.50559842319736,
+     "Revolute_Joint_3": 30.10761607967104
+    },
+    "inertia": {
+     "Revolute_Joint_1": 0.006073600867243283,
+     "Revolute_Joint_2": 0.0175593864371837,
+     "Revolute_Joint_3": 0.004866076570630117
+    },
+    "reaction_nm": {
+     "Revolute_Joint_1": 0.09259703534226295,
+     "Revolute_Joint_2": 0.482981431898913,
+     "Revolute_Joint_3": 0.14650596520281384
+    },
+    "cause": "Revolute_Joint_2",
+    "step": "RETURNING: object at (-0.000, -0.191), attempt 1",
+    "motor_spread": {
+     "roll": 0.032,
+     "pitch": 0.231,
+     "yaw": 0.036
+    },
+    "reaction_body_nm": {
+     "roll": 0.034,
+     "pitch": 0.363,
+     "yaw": 0.093
+    },
+    "reaction_body_share": {
+     "roll": 0.011497647426226219,
+     "pitch": 0.12105328172057334,
+     "yaw": 0.33549650486327154
+    },
+    "cmd_jump_rad": {
+     "Revolute_Joint_1": 0.009,
+     "Revolute_Joint_2": 0.012,
+     "Revolute_Joint_3": 0.015
+    },
+    "comp_switches": 0
+   },
+   {
+    "t": 46.756,
+    "dur": 0.0,
+    "axis": "pitch",
+    "unalloc": {
+     "roll": 0.0,
+     "pitch": 0.0,
+     "yaw": 0.0
+    },
+    "torque_sp": {
+     "roll": 0.04100000113248825,
+     "pitch": 0.3009999990463257,
+     "yaw": 0.03700000047683716
+    },
+    "qd_max": {
+     "Revolute_Joint_1": 0.6072434073989647,
+     "Revolute_Joint_2": 0.7803043638517674,
+     "Revolute_Joint_3": 0.6897011347946262
+    },
+    "qdd_max": {
+     "Revolute_Joint_1": 20.794425683945512,
+     "Revolute_Joint_2": 23.894025681686692,
+     "Revolute_Joint_3": 17.6496009273837
+    },
+    "inertia": {
+     "Revolute_Joint_1": 0.005954284326049658,
+     "Revolute_Joint_2": 0.017427399231313267,
+     "Revolute_Joint_3": 0.004868115736500941
+    },
+    "reaction_nm": {
+     "Revolute_Joint_1": 0.1238159229191212,
+     "Revolute_Joint_2": 0.4164107247980061,
+     "Revolute_Joint_3": 0.08592030001755818
+    },
+    "cause": "Revolute_Joint_2",
+    "step": "RETURNING: object at (-0.000, -0.191), attempt 1",
+    "motor_spread": {
+     "roll": 0.024,
+     "pitch": 0.213,
+     "yaw": 0.04
+    },
+    "reaction_body_nm": {
+     "roll": 0.023,
+     "pitch": 0.39,
+     "yaw": 0.124
+    },
+    "reaction_body_share": {
+     "roll": 0.007811288128986824,
+     "pitch": 0.12992848807819785,
+     "yaw": 0.4486084163736275
+    },
+    "cmd_jump_rad": {
+     "Revolute_Joint_1": 0.009,
+     "Revolute_Joint_2": 0.012,
+     "Revolute_Joint_3": 0.026
+    },
+    "comp_switches": 0
+   },
+   {
+    "t": 47.879999999999995,
+    "dur": 0.0,
+    "axis": "pitch",
+    "unalloc": {
+     "roll": 0.0,
+     "pitch": 0.0,
+     "yaw": 0.0
+    },
+    "torque_sp": {
+     "roll": 0.013000000268220901,
+     "pitch": 0.36800000071525574,
+     "yaw": 0.0
+    },
+    "qd_max": {
+     "Revolute_Joint_1": 6.479511168716358e-05,
+     "Revolute_Joint_2": 0.7938706868474865,
+     "Revolute_Joint_3": 0.8129644921327431
+    },
+    "qdd_max": {
+     "Revolute_Joint_1": 0.002562320993807857,
+     "Revolute_Joint_2": 16.206198655198982,
+     "Revolute_Joint_3": 22.322817982968505
+    },
+    "inertia": {
+     "Revolute_Joint_1": 0.007982860730849013,
+     "Revolute_Joint_2": 0.012454734845988765,
+     "Revolute_Joint_3": 0.004868294341179969
+    },
+    "reaction_nm": {
+     "Revolute_Joint_1": 2.045465164129876e-05,
+     "Revolute_Joint_2": 0.20184390711192302,
+     "Revolute_Joint_3": 0.10867404846567603
+    },
+    "cause": "Revolute_Joint_2",
+    "step": "RETURNING: object at (-0.000, -0.191), attempt 1",
+    "motor_spread": {
+     "roll": 0.009,
+     "pitch": 0.26,
+     "yaw": 0.0
+    },
+    "reaction_body_nm": {
+     "roll": 0.006,
+     "pitch": 0.242,
+     "yaw": 0.0
+    },
+    "reaction_body_share": {
+     "roll": 0.0019851607547494076,
+     "pitch": 0.08076681450984398,
+     "yaw": 7.411105667137232e-05
+    },
+    "cmd_jump_rad": {
+     "Revolute_Joint_1": 0.001,
+     "Revolute_Joint_2": 0.016,
+     "Revolute_Joint_3": 0.012
+    },
+    "comp_switches": 0
+   },
+   {
+    "t": 48.144,
+    "dur": 0.008000000000002672,
+    "axis": "pitch",
+    "unalloc": {
+     "roll": 0.0,
+     "pitch": 0.0,
+     "yaw": 0.0
+    },
+    "torque_sp": {
+     "roll": 0.052000001072883606,
+     "pitch": 0.2750000059604645,
+     "yaw": 0.10199999809265137
+    },
+    "qd_max": {
+     "Revolute_Joint_1": 0.434922507965874,
+     "Revolute_Joint_2": 0.6027730634048415,
+     "Revolute_Joint_3": 0.7724244049610399
+    },
+    "qdd_max": {
+     "Revolute_Joint_1": 15.829684874017506,
+     "Revolute_Joint_2": 21.543195053797906,
+     "Revolute_Joint_3": 26.193212021419832
+    },
+    "inertia": {
+     "Revolute_Joint_1": 0.00812701387624962,
+     "Revolute_Joint_2": 0.012753782939538641,
+     "Revolute_Joint_3": 0.004868214343113548
+    },
+    "reaction_nm": {
+     "Revolute_Joint_1": 0.12864806862779898,
+     "Revolute_Joint_2": 0.274757233540281,
+     "Revolute_Joint_3": 0.12751417045489025
+    },
+    "cause": "Revolute_Joint_2",
+    "step": "RETURNING: object at (-0.000, -0.191), attempt 1",
+    "motor_spread": {
+     "roll": 0.03,
+     "pitch": 0.183,
+     "yaw": 0.079
+    },
+    "reaction_body_nm": {
+     "roll": 0.005,
+     "pitch": 0.322,
+     "yaw": 0.129
+    },
+    "reaction_body_share": {
+     "roll": 0.001777474250997049,
+     "pitch": 0.10746267463626914,
+     "yaw": 0.4661161906804311
+    },
+    "cmd_jump_rad": {
+     "Revolute_Joint_1": 0.001,
+     "Revolute_Joint_2": 0.008,
+     "Revolute_Joint_3": 0.009
+    },
+    "comp_switches": 0
+   },
+   {
+    "t": 49.547999999999995,
+    "dur": 0.0040000000000048885,
+    "axis": "pitch",
+    "unalloc": {
+     "roll": 0.0,
+     "pitch": 0.0,
+     "yaw": 0.0
+    },
+    "torque_sp": {
+     "roll": 0.03700000047683716,
+     "pitch": 0.3140000104904175,
+     "yaw": 0.05900000035762787
+    },
+    "qd_max": {
+     "Revolute_Joint_1": 0.36202482609809095,
+     "Revolute_Joint_2": 0.6747506419438368,
+     "Revolute_Joint_3": 0.900526449906495
+    },
+    "qdd_max": {
+     "Revolute_Joint_1": 13.906283113454815,
+     "Revolute_Joint_2": 15.309609027048808,
+     "Revolute_Joint_3": 12.9572551980993
+    },
+    "inertia": {
+     "Revolute_Joint_1": 0.0053676418937344105,
+     "Revolute_Joint_2": 0.012501434923630119,
+     "Revolute_Joint_3": 0.004867832770872096
+    },
+    "reaction_nm": {
+     "Revolute_Joint_1": 0.07464394782591147,
+     "Revolute_Joint_2": 0.19139208095787089,
+     "Revolute_Joint_3": 0.06307375147386059
+    },
+    "cause": "Revolute_Joint_2",
+    "step": "RETURNING: object at (-0.000, -0.191), attempt 1",
+    "motor_spread": {
+     "roll": 0.019,
+     "pitch": 0.215,
+     "yaw": 0.053
+    },
+    "reaction_body_nm": {
+     "roll": 0.014,
+     "pitch": 0.218,
+     "yaw": 0.075
+    },
+    "reaction_body_share": {
+     "roll": 0.004815467212864079,
+     "pitch": 0.07259995448371999,
+     "yaw": 0.27044908632576614
+    },
+    "cmd_jump_rad": {
+     "Revolute_Joint_1": 0.005,
+     "Revolute_Joint_2": 0.012,
+     "Revolute_Joint_3": 0.016
+    },
+    "comp_switches": 0
+   },
+   {
+    "t": 50.416,
+    "dur": 0.003999999999997783,
+    "axis": "pitch",
+    "unalloc": {
+     "roll": 0.0,
+     "pitch": 0.0,
+     "yaw": 0.0
+    },
+    "torque_sp": {
+     "roll": 0.08399999886751175,
+     "pitch": 0.3070000112056732,
+     "yaw": 0.0430000014603138
+    },
+    "qd_max": {
+     "Revolute_Joint_1": 0.48306774438384753,
+     "Revolute_Joint_2": 0.6189758107366697,
+     "Revolute_Joint_3": 0.38658389727769615
+    },
+    "qdd_max": {
+     "Revolute_Joint_1": 17.040114180210278,
+     "Revolute_Joint_2": 19.811111002204964,
+     "Revolute_Joint_3": 10.257571105422208
+    },
+    "inertia": {
+     "Revolute_Joint_1": 0.005176302808889098,
+     "Revolute_Joint_2": 0.012991207254682684,
+     "Revolute_Joint_3": 0.0048678586685269466
+    },
+    "reaction_nm": {
+     "Revolute_Joint_1": 0.08820479089481341,
+     "Revolute_Joint_2": 0.2573702489751691,
+     "Revolute_Joint_3": 0.04993240642356103
+    },
+    "cause": "Revolute_Joint_2",
+    "step": "RETURNING: object at (-0.000, -0.191), attempt 1",
+    "motor_spread": {
+     "roll": 0.04,
+     "pitch": 0.214,
+     "yaw": 0.038
+    },
+    "reaction_body_nm": {
+     "roll": 0.02,
+     "pitch": 0.258,
+     "yaw": 0.088
+    },
+    "reaction_body_share": {
+     "roll": 0.006674964815459789,
+     "pitch": 0.0861110338839247,
+     "yaw": 0.31958257570584564
+    },
+    "cmd_jump_rad": {
+     "Revolute_Joint_1": 0.009,
+     "Revolute_Joint_2": 0.008,
+     "Revolute_Joint_3": 0.005
+    },
+    "comp_switches": 0
+   },
+   {
+    "t": 50.652,
+    "dur": 0.003999999999997783,
+    "axis": "pitch",
+    "unalloc": {
+     "roll": 0.0,
+     "pitch": 0.0,
+     "yaw": 0.0
+    },
+    "torque_sp": {
+     "roll": 0.07900000363588333,
+     "pitch": 0.3140000104904175,
+     "yaw": 0.054999999701976776
+    },
+    "qd_max": {
+     "Revolute_Joint_1": 0.6945115728653823,
+     "Revolute_Joint_2": 0.6189758107366697,
+     "Revolute_Joint_3": 0.844470434997228
+    },
+    "qdd_max": {
+     "Revolute_Joint_1": 14.953233446030362,
+     "Revolute_Joint_2": 19.811111002204964,
+     "Revolute_Joint_3": 16.16448820471381
+    },
+    "inertia": {
+     "Revolute_Joint_1": 0.0051342297928674225,
+     "Revolute_Joint_2": 0.013560058189066982,
+     "Revolute_Joint_3": 0.0048673738326302325
+    },
+    "reaction_nm": {
+     "Revolute_Joint_1": 0.07677333665831068,
+     "Revolute_Joint_2": 0.2686398179799644,
+     "Revolute_Joint_3": 0.07867860690548403
+    },
+    "cause": "Revolute_Joint_2",
+    "step": "RETURNING: object at (-0.000, -0.191), attempt 1",
+    "motor_spread": {
+     "roll": 0.055,
+     "pitch": 0.215,
+     "yaw": 0.049
+    },
+    "reaction_body_nm": {
+     "roll": 0.026,
+     "pitch": 0.269,
+     "yaw": 0.077
+    },
+    "reaction_body_share": {
+     "roll": 0.008778796355647758,
+     "pitch": 0.0896972465672947,
+     "yaw": 0.2781642632547488
+    },
+    "cmd_jump_rad": {
+     "Revolute_Joint_1": 0.012,
+     "Revolute_Joint_2": 0.011,
+     "Revolute_Joint_3": 0.013
+    },
+    "comp_switches": 0
+   },
+   {
+    "t": 54.32,
+    "dur": 0.04399999999999693,
+    "axis": "yaw",
+    "unalloc": {
+     "roll": 0.0,
+     "pitch": 0.0,
+     "yaw": 0.0
+    },
+    "torque_sp": {
+     "roll": 0.1679999977350235,
+     "pitch": 0.20900000631809235,
+     "yaw": 0.16699999570846558
+    },
+    "qd_max": {
+     "Revolute_Joint_1": 2.7834516745613875,
+     "Revolute_Joint_2": 2.9655851333994967,
+     "Revolute_Joint_3": 3.268163110507297e-07
+    },
+    "qdd_max": {
+     "Revolute_Joint_1": 57.55800884613979,
+     "Revolute_Joint_2": 40.82355013679958,
+     "Revolute_Joint_3": 9.679348372198463e-06
+    },
+    "inertia": {
+     "Revolute_Joint_1": 0.0015105034218417129,
+     "Revolute_Joint_2": 0.010243895240002436,
+     "Revolute_Joint_3": 0.004780916726127285
+    },
+    "reaction_nm": {
+     "Revolute_Joint_1": 0.08694156931648973,
+     "Revolute_Joint_2": 0.418192170926362,
+     "Revolute_Joint_3": 4.6276158530656534e-08
+    },
+    "cause": "Revolute_Joint_1",
+    "step": "RETURNING: object at (-0.000, -0.191), attempt 1",
+    "motor_spread": {
+     "roll": 0.092,
+     "pitch": 0.119,
+     "yaw": 0.12
+    },
+    "reaction_body_nm": {
+     "roll": 0.194,
+     "pitch": 0.37,
+     "yaw": 0.087
+    },
+    "reaction_body_share": {
+     "roll": 0.06473606091606184,
+     "pitch": 0.1234539382442598,
+     "yaw": 0.3150056859293106
+    },
+    "cmd_jump_rad": {
+     "Revolute_Joint_1": 0.043,
+     "Revolute_Joint_2": 0.046,
+     "Revolute_Joint_3": 0.001
+    },
+    "comp_switches": 1
+   }
+  ],
+  "unalloc_mean_abs": {
+   "roll": 2.2551310152607584e-08,
+   "pitch": 6.2088170160734535e-09,
+   "yaw": 1.7628606130415392e-08
+  },
+  "unalloc_dominant_share": {
+   "roll": 0.6190476190476191,
+   "pitch": 0.0,
+   "yaw": 0.38095238095238093
+  },
+  "unalloc_window_rms": {
+   "roll": 1.873126898033206e-08,
+   "pitch": 2.1292672514050537e-08,
+   "yaw": 2.1128201410647307e-08
+  },
+  "j1_abs_max_deg": 41.79361851609791,
+  "reaction_cmd_peak_nm": {
+   "roll": 0.443,
+   "pitch": 0.677,
+   "yaw": 0.138
+  },
+  "reaction_cmd_budget_share": {
+   "roll": 0.2955581904762659,
+   "pitch": 0.45147662316059584,
+   "yaw": 1.0
+  },
+  "cmd_accel_ratio_max": 1.0000000000000038,
+  "cmd_accel_violations": 0,
+  "cmd_steps": 812,
+  "projections": 14,
+  "compute_p95_ms": 12.912599999999994,
+  "compute_p99_ms": 19.178679999999968,
+  "compute_over_20ms": 10,
+  "cycles": 881,
+  "late_cycles": 28,
+  "period_p99_ms": 32.00000000000358,
+  "reaction_peak_nm": {
+   "roll": 0.277,
+   "pitch": 0.422,
+   "yaw": 0.149
+  },
+  "reaction_peak_budget_share": {
+   "roll": 0.1846327891602428,
+   "pitch": 0.2815668896849908,
+   "yaw": 1.0776222917511233
+  },
+  "reaction_p99_nm": {
+   "roll": 0.095,
+   "pitch": 0.262,
+   "yaw": 0.106
+  },
+  "clearance_min_mm": 9.794911732683662,
+  "clearance_at": [
+   53.576,
+   "Link2_1",
+   "skid -y"
+  ]
+ }
+]

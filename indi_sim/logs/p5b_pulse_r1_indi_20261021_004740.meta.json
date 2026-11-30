@@ -1,0 +1,9 @@
+{
+ "program": "pulse",
+ "mode": 1,
+ "world": "default",
+ "model": "x500",
+ "params": {
+  "MC_RATE_MODE": 1
+ }
+}

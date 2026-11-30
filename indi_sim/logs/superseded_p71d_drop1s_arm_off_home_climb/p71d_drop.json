@@ -1,0 +1,151 @@
+[
+ {
+  "name": "p71d_drop1s_hover_20261028_164035",
+  "landed_on_stand": true,
+  "t_drop": 39.76,
+  "seconds": 1.0,
+  "handler": {
+   "HOLD_POS": 0.34,
+   "HOLD_ALT": 0.84,
+   "RECOVERED": 1.54
+  },
+  "outcome": "recovered",
+  "status": [
+   {
+    "t_rel": -0.54,
+    "nav_state": "OFFBOARD",
+    "failsafe": false
+   }
+  ],
+  "local_position_invalid_after_s": null,
+  "local_altitude_invalid_after_s": null,
+  "ev_pos_off_after_s": 0.54,
+  "ev_pos_back_after_s": 0.18,
+  "dead_reckoning_after_s": 0.54,
+  "xy_valid_lost_after_s": null,
+  "z_valid_lost_after_s": null,
+  "drift_during_xy_cm": 0.985832610057574,
+  "drift_during_z_cm": 9.211049079895028,
+  "drift_after_xy_cm": 1.0080656486707222,
+  "drift_after_z_cm": 14.508197307586679,
+  "truth_up_cm": 14.508197307586679,
+  "truth_down_cm": 0.11826992034911221,
+  "est_err_end_xy_cm": 0.2158055767598012,
+  "est_err_end_z_cm": 1.673860836029073,
+  "est_jump_after_cm": 2.226894721388817,
+  "group": "p71d_drop1s_hover"
+ },
+ {
+  "name": "p71d_drop1s_hover_20261028_164429",
+  "landed_on_stand": true,
+  "t_drop": 39.7,
+  "seconds": 1.0,
+  "handler": {
+   "HOLD_POS": 0.3,
+   "HOLD_ALT": 0.8,
+   "RECOVERED": 1.5
+  },
+  "outcome": "recovered",
+  "status": [
+   {
+    "t_rel": -0.64,
+    "nav_state": "OFFBOARD",
+    "failsafe": false
+   }
+  ],
+  "local_position_invalid_after_s": null,
+  "local_altitude_invalid_after_s": null,
+  "ev_pos_off_after_s": 0.53,
+  "ev_pos_back_after_s": 0.15,
+  "dead_reckoning_after_s": 0.53,
+  "xy_valid_lost_after_s": null,
+  "z_valid_lost_after_s": null,
+  "drift_during_xy_cm": 1.6229609747865026,
+  "drift_during_z_cm": 9.36469078063964,
+  "drift_after_xy_cm": 2.7621560872277193,
+  "drift_after_z_cm": 13.851144313812247,
+  "truth_up_cm": 13.851144313812247,
+  "truth_down_cm": 0.12168645858765537,
+  "est_err_end_xy_cm": 2.7120316688056354,
+  "est_err_end_z_cm": 0.2863998095194109,
+  "est_jump_after_cm": 1.8808266147971153,
+  "group": "p71d_drop1s_hover"
+ },
+ {
+  "name": "p71d_drop1s_work_20261028_164247",
+  "landed_on_stand": true,
+  "t_drop": 40.56,
+  "seconds": 1.0,
+  "handler": {
+   "HOLD_POS": 0.29,
+   "HOLD_ALT": 0.79,
+   "RECOVERED": 1.54
+  },
+  "outcome": "recovered",
+  "status": [
+   {
+    "t_rel": -0.65,
+    "nav_state": "OFFBOARD",
+    "failsafe": false
+   },
+   {
+    "t_rel": 14.31,
+    "nav_state": "LAND",
+    "failsafe": false
+   }
+  ],
+  "local_position_invalid_after_s": null,
+  "local_altitude_invalid_after_s": null,
+  "ev_pos_off_after_s": 0.53,
+  "ev_pos_back_after_s": 0.17,
+  "dead_reckoning_after_s": 0.53,
+  "xy_valid_lost_after_s": null,
+  "z_valid_lost_after_s": null,
+  "drift_during_xy_cm": 0.8008118388319898,
+  "drift_during_z_cm": 9.4284462928772,
+  "drift_after_xy_cm": 1.2620496797372014,
+  "drift_after_z_cm": 14.049332141876224,
+  "truth_up_cm": 14.049332141876224,
+  "truth_down_cm": 0.3092837333679155,
+  "est_err_end_xy_cm": 2.384050995390206,
+  "est_err_end_z_cm": 0.04002304077153074,
+  "est_jump_after_cm": 4.649461805820465,
+  "group": "p71d_drop1s_work"
+ },
+ {
+  "name": "p71d_drop1s_work_20261028_164616",
+  "landed_on_stand": true,
+  "t_drop": 41.036,
+  "seconds": 1.0,
+  "handler": {
+   "HOLD_POS": 0.32,
+   "HOLD_ALT": 0.94,
+   "RECOVERED": 1.52
+  },
+  "outcome": "recovered",
+  "status": [
+   {
+    "t_rel": -0.56,
+    "nav_state": "OFFBOARD",
+    "failsafe": false
+   }
+  ],
+  "local_position_invalid_after_s": null,
+  "local_altitude_invalid_after_s": null,
+  "ev_pos_off_after_s": 0.51,
+  "ev_pos_back_after_s": 0.15,
+  "dead_reckoning_after_s": 0.51,
+  "xy_valid_lost_after_s": null,
+  "z_valid_lost_after_s": null,
+  "drift_during_xy_cm": 0.3832169100479632,
+  "drift_during_z_cm": 9.395676851272583,
+  "drift_after_xy_cm": 1.7695715676306516,
+  "drift_after_z_cm": 14.595502614974976,
+  "truth_up_cm": 14.595502614974976,
+  "truth_down_cm": 0.4603922367095947,
+  "est_err_end_xy_cm": 1.9961291695502579,
+  "est_err_end_z_cm": 0.9572341918945515,
+  "est_jump_after_cm": 2.6854174211621284,
+  "group": "p71d_drop1s_work"
+ }
+]

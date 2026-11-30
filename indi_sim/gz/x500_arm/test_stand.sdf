@@ -1,0 +1,14 @@
+<?xml version="1.0"?>
+<!-- Part A test only (A1 designs the real stand): two static rails under the x500 skids (y +-0.132), 0.17 m
+     high, open in the middle so the folded arm (0.118 m below the skids) hangs free. -->
+<sdf version="1.9">
+  <model name="arm_test_stand">
+    <static>true</static>
+    <link name="rails">
+      <collision name="left"><pose>0 0.132 0.085 0 0 0</pose><geometry><box><size>0.4 0.04 0.17</size></box></geometry></collision>
+      <visual name="left_v"><pose>0 0.132 0.085 0 0 0</pose><geometry><box><size>0.4 0.04 0.17</size></box></geometry></visual>
+      <collision name="right"><pose>0 -0.132 0.085 0 0 0</pose><geometry><box><size>0.4 0.04 0.17</size></box></geometry></collision>
+      <visual name="right_v"><pose>0 -0.132 0.085 0 0 0</pose><geometry><box><size>0.4 0.04 0.17</size></box></geometry></visual>
+    </link>
+  </model>
+</sdf>

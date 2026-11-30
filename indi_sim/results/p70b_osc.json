@@ -1,0 +1,578 @@
+[
+ {
+  "name": "p70b_osc_db0_compgt_20261027_133233",
+  "t_over": 35.584,
+  "t_returning": 38.556,
+  "t_close": 45.096,
+  "verdict": null,
+  "windows": {
+   "hover": {
+    "dur": 2.971999999999994,
+    "motor roll": {
+     "peak_hz": 17.0,
+     "band_rms": 0.00012033957548265113
+    },
+    "motor pitch": {
+     "peak_hz": 16.0,
+     "band_rms": 0.0001325465811760155
+    },
+    "motor yaw": {
+     "peak_hz": 12.0,
+     "band_rms": 0.0005333152466861129
+    },
+    "J2 react": {
+     "peak_hz": 16.0,
+     "band_rms": 4.300247983253595e-13
+    },
+    "J2 mdl react": {
+     "peak_hz": 5.0,
+     "band_rms": 1.3024406463865125e-34
+    },
+    "J2 cmd": {
+     "peak_hz": 6.0,
+     "band_rms": 1.5278820397871234e-30
+    },
+    "J2 gz-mdl": {
+     "peak_hz": 5.0,
+     "band_rms": 5.592495496673118e-15
+    }
+   },
+   "approach": {
+    "dur": 6.539999999999999,
+    "motor roll": {
+     "peak_hz": 12.0,
+     "band_rms": 0.002354094873150424
+    },
+    "motor pitch": {
+     "peak_hz": 17.0,
+     "band_rms": 0.018703537013006116
+    },
+    "motor yaw": {
+     "peak_hz": 5.0,
+     "band_rms": 0.0034713406316945116
+    },
+    "J2 react": {
+     "peak_hz": 17.0,
+     "band_rms": 0.09121528262611539
+    },
+    "J2 mdl react": {
+     "peak_hz": 28.0,
+     "band_rms": 0.08306306019046028
+    },
+    "J2 cmd": {
+     "peak_hz": 22.0,
+     "band_rms": 0.0007705550357056365
+    },
+    "J2 gz-mdl": {
+     "peak_hz": 5.0,
+     "band_rms": 0.0012797324222125683
+    }
+   }
+  },
+  "group": "p70b_osc_db0_compgt"
+ },
+ {
+  "name": "p70b_osc_db0_compgt_20261027_134839",
+  "t_over": 38.224,
+  "t_returning": 40.4,
+  "t_close": 46.924,
+  "verdict": null,
+  "windows": {
+   "hover": {
+    "dur": 2.176000000000002,
+    "motor roll": {
+     "peak_hz": 14.0,
+     "band_rms": 0.00012224134150374549
+    },
+    "motor pitch": {
+     "peak_hz": 18.0,
+     "band_rms": 0.0001391683616048737
+    },
+    "motor yaw": {
+     "peak_hz": 11.0,
+     "band_rms": 0.0005634546569238859
+    },
+    "J2 react": {
+     "peak_hz": 15.0,
+     "band_rms": 3.057867770959605e-13
+    },
+    "J2 mdl react": {
+     "peak_hz": 7.0,
+     "band_rms": 0.26675886176670993
+    },
+    "J2 cmd": {
+     "peak_hz": 5.0,
+     "band_rms": 0.005702079465414625
+    },
+    "J2 gz-mdl": {
+     "peak_hz": 5.0,
+     "band_rms": 0.004277286665555366
+    }
+   },
+   "approach": {
+    "dur": 6.524000000000001,
+    "motor roll": {
+     "peak_hz": 20.0,
+     "band_rms": 8.92010603675531e-05
+    },
+    "motor pitch": {
+     "peak_hz": 10.0,
+     "band_rms": 0.00016017856703604913
+    },
+    "motor yaw": {
+     "peak_hz": 8.0,
+     "band_rms": 0.0006188380113403649
+    },
+    "J2 react": {
+     "peak_hz": 10.0,
+     "band_rms": 3.56077864744947e-13
+    },
+    "J2 mdl react": {
+     "peak_hz": 29.0,
+     "band_rms": 0.2065772620682369
+    },
+    "J2 cmd": {
+     "peak_hz": 5.0,
+     "band_rms": 0.002478261527402818
+    },
+    "J2 gz-mdl": {
+     "peak_hz": 5.0,
+     "band_rms": 0.0025676360257561102
+    }
+   }
+  },
+  "group": "p70b_osc_db0_compgt"
+ },
+ {
+  "name": "p70b_osc_db0_compnone_20261027_133515",
+  "t_over": 37.184,
+  "t_returning": 39.496,
+  "t_close": 45.856,
+  "verdict": null,
+  "windows": {
+   "hover": {
+    "dur": 2.3120000000000047,
+    "motor roll": {
+     "peak_hz": 16.0,
+     "band_rms": 9.38371665716185e-05
+    },
+    "motor pitch": {
+     "peak_hz": 17.0,
+     "band_rms": 0.0001483959140640751
+    },
+    "motor yaw": {
+     "peak_hz": 8.0,
+     "band_rms": 0.0006166546194226549
+    },
+    "J2 react": {
+     "peak_hz": 14.0,
+     "band_rms": 4.832120483176593e-13
+    },
+    "J2 mdl react": {
+     "peak_hz": 5.0,
+     "band_rms": 0.0
+    },
+    "J2 cmd": {
+     "peak_hz": 5.0,
+     "band_rms": 0.0
+    },
+    "J2 gz-mdl": {
+     "peak_hz": 5.0,
+     "band_rms": 5.7732039698298814e-15
+    }
+   },
+   "approach": {
+    "dur": 6.359999999999999,
+    "motor roll": {
+     "peak_hz": 22.0,
+     "band_rms": 0.0009506658019415794
+    },
+    "motor pitch": {
+     "peak_hz": 22.0,
+     "band_rms": 0.022252934456515442
+    },
+    "motor yaw": {
+     "peak_hz": 5.0,
+     "band_rms": 0.000832680573989237
+    },
+    "J2 react": {
+     "peak_hz": 22.0,
+     "band_rms": 0.11486438410580582
+    },
+    "J2 mdl react": {
+     "peak_hz": 28.0,
+     "band_rms": 0.045438494365175795
+    },
+    "J2 cmd": {
+     "peak_hz": 22.0,
+     "band_rms": 0.00035206632416612526
+    },
+    "J2 gz-mdl": {
+     "peak_hz": 5.0,
+     "band_rms": 0.0014372869888354658
+    }
+   }
+  },
+  "group": "p70b_osc_db0_compnone"
+ },
+ {
+  "name": "p70b_osc_db0_compnone_20261027_135231",
+  "t_over": 36.908,
+  "t_returning": 41.012,
+  "t_close": 47.42,
+  "verdict": null,
+  "windows": {
+   "hover": {
+    "dur": 4.103999999999999,
+    "motor roll": {
+     "peak_hz": 15.0,
+     "band_rms": 0.00010305037368260069
+    },
+    "motor pitch": {
+     "peak_hz": 13.0,
+     "band_rms": 0.00013618513016573007
+    },
+    "motor yaw": {
+     "peak_hz": 12.0,
+     "band_rms": 0.0005788298943534584
+    },
+    "J2 react": {
+     "peak_hz": 12.0,
+     "band_rms": 4.2216723753651417e-13
+    },
+    "J2 mdl react": {
+     "peak_hz": 5.0,
+     "band_rms": 0.0
+    },
+    "J2 cmd": {
+     "peak_hz": 5.0,
+     "band_rms": 0.0
+    },
+    "J2 gz-mdl": {
+     "peak_hz": 6.0,
+     "band_rms": 5.500557915073434e-15
+    }
+   },
+   "approach": {
+    "dur": 6.408000000000001,
+    "motor roll": {
+     "peak_hz": 17.0,
+     "band_rms": 0.0016227749444277558
+    },
+    "motor pitch": {
+     "peak_hz": 17.0,
+     "band_rms": 0.017535613248947125
+    },
+    "motor yaw": {
+     "peak_hz": 5.0,
+     "band_rms": 0.0013348325195825
+    },
+    "J2 react": {
+     "peak_hz": 17.0,
+     "band_rms": 0.0986692109294027
+    },
+    "J2 mdl react": {
+     "peak_hz": 28.0,
+     "band_rms": 0.031988223873388996
+    },
+    "J2 cmd": {
+     "peak_hz": 22.0,
+     "band_rms": 0.0002508368223293401
+    },
+    "J2 gz-mdl": {
+     "peak_hz": 5.0,
+     "band_rms": 0.0011742114145991784
+    }
+   }
+  },
+  "group": "p70b_osc_db0_compnone"
+ },
+ {
+  "name": "p70b_osc_db1_compgt_20261027_132139",
+  "t_over": 38.312,
+  "t_returning": 40.592,
+  "t_close": 47.096,
+  "verdict": null,
+  "windows": {
+   "hover": {
+    "dur": 2.280000000000001,
+    "motor roll": {
+     "peak_hz": 14.0,
+     "band_rms": 0.00012024129936598192
+    },
+    "motor pitch": {
+     "peak_hz": 12.0,
+     "band_rms": 0.00014608600903984816
+    },
+    "motor yaw": {
+     "peak_hz": 8.0,
+     "band_rms": 0.0006229036873123217
+    },
+    "J2 react": {
+     "peak_hz": 12.0,
+     "band_rms": 4.730579003842798e-13
+    },
+    "J2 mdl react": {
+     "peak_hz": 5.0,
+     "band_rms": 0.0
+    },
+    "J2 cmd": {
+     "peak_hz": 5.0,
+     "band_rms": 6.591022475044469e-05
+    },
+    "J2 gz-mdl": {
+     "peak_hz": 12.0,
+     "band_rms": 5.708647180723822e-15
+    }
+   },
+   "approach": {
+    "dur": 6.503999999999998,
+    "motor roll": {
+     "peak_hz": 21.0,
+     "band_rms": 0.00973845507708515
+    },
+    "motor pitch": {
+     "peak_hz": 19.0,
+     "band_rms": 0.042661730102709655
+    },
+    "motor yaw": {
+     "peak_hz": 6.0,
+     "band_rms": 0.010877336947245068
+    },
+    "J2 react": {
+     "peak_hz": 17.0,
+     "band_rms": 0.2317501614576848
+    },
+    "J2 mdl react": {
+     "peak_hz": 28.0,
+     "band_rms": 0.21446125698663204
+    },
+    "J2 cmd": {
+     "peak_hz": 5.0,
+     "band_rms": 0.0023576951934863623
+    },
+    "J2 gz-mdl": {
+     "peak_hz": 5.0,
+     "band_rms": 0.0024719002780926006
+    }
+   }
+  },
+  "group": "p70b_osc_db1_compgt"
+ },
+ {
+  "name": "p70b_osc_db1_compgt_20261027_134225",
+  "t_over": 39.152,
+  "t_returning": 41.524,
+  "t_close": 48.048,
+  "verdict": null,
+  "windows": {
+   "hover": {
+    "dur": 2.372,
+    "motor roll": {
+     "peak_hz": 17.0,
+     "band_rms": 9.770138658823947e-05
+    },
+    "motor pitch": {
+     "peak_hz": 27.0,
+     "band_rms": 0.0001292832129409634
+    },
+    "motor yaw": {
+     "peak_hz": 9.0,
+     "band_rms": 0.000498044468678049
+    },
+    "J2 react": {
+     "peak_hz": 8.0,
+     "band_rms": 4.185341496033421e-13
+    },
+    "J2 mdl react": {
+     "peak_hz": 5.0,
+     "band_rms": 0.0
+    },
+    "J2 cmd": {
+     "peak_hz": 5.0,
+     "band_rms": 3.2014799106311316e-05
+    },
+    "J2 gz-mdl": {
+     "peak_hz": 8.0,
+     "band_rms": 5.960410668121331e-15
+    }
+   },
+   "approach": {
+    "dur": 6.524000000000001,
+    "motor roll": {
+     "peak_hz": 13.0,
+     "band_rms": 0.010607147181330058
+    },
+    "motor pitch": {
+     "peak_hz": 17.0,
+     "band_rms": 0.030950950775594795
+    },
+    "motor yaw": {
+     "peak_hz": 10.0,
+     "band_rms": 0.01874789933348885
+    },
+    "J2 react": {
+     "peak_hz": 17.0,
+     "band_rms": 0.17209714142623797
+    },
+    "J2 mdl react": {
+     "peak_hz": 28.0,
+     "band_rms": 0.20387542516494156
+    },
+    "J2 cmd": {
+     "peak_hz": 5.0,
+     "band_rms": 0.0014535912675664757
+    },
+    "J2 gz-mdl": {
+     "peak_hz": 5.0,
+     "band_rms": 0.0020040335141676287
+    }
+   }
+  },
+  "group": "p70b_osc_db1_compgt"
+ },
+ {
+  "name": "p70b_osc_db1_compnone_20261027_132533",
+  "t_over": 39.06,
+  "t_returning": 49.98,
+  "t_close": 56.42,
+  "verdict": null,
+  "windows": {
+   "hover": {
+    "dur": 10.919999999999995,
+    "motor roll": {
+     "peak_hz": 10.0,
+     "band_rms": 0.0001000493372502401
+    },
+    "motor pitch": {
+     "peak_hz": 20.0,
+     "band_rms": 0.00014655576602886646
+    },
+    "motor yaw": {
+     "peak_hz": 7.0,
+     "band_rms": 0.0005761523654392408
+    },
+    "J2 react": {
+     "peak_hz": 14.0,
+     "band_rms": 4.728695416474055e-13
+    },
+    "J2 mdl react": {
+     "peak_hz": 5.0,
+     "band_rms": 0.0
+    },
+    "J2 cmd": {
+     "peak_hz": 5.0,
+     "band_rms": 0.0
+    },
+    "J2 gz-mdl": {
+     "peak_hz": 5.0,
+     "band_rms": 6.044743588449908e-15
+    }
+   },
+   "approach": {
+    "dur": 6.440000000000005,
+    "motor roll": {
+     "peak_hz": 25.0,
+     "band_rms": 0.0019992655452991948
+    },
+    "motor pitch": {
+     "peak_hz": 25.0,
+     "band_rms": 0.023186470932084258
+    },
+    "motor yaw": {
+     "peak_hz": 6.0,
+     "band_rms": 0.0036253179908043963
+    },
+    "J2 react": {
+     "peak_hz": 17.0,
+     "band_rms": 0.11230495493286866
+    },
+    "J2 mdl react": {
+     "peak_hz": 25.0,
+     "band_rms": 0.04303253254223792
+    },
+    "J2 cmd": {
+     "peak_hz": 22.0,
+     "band_rms": 0.0002587718878938433
+    },
+    "J2 gz-mdl": {
+     "peak_hz": 5.0,
+     "band_rms": 0.0014102791056349582
+    }
+   }
+  },
+  "group": "p70b_osc_db1_compnone"
+ },
+ {
+  "name": "p70b_osc_db1_compnone_20261027_134456",
+  "t_over": 36.364,
+  "t_returning": 38.68,
+  "t_close": 45.076,
+  "verdict": null,
+  "windows": {
+   "hover": {
+    "dur": 2.3160000000000025,
+    "motor roll": {
+     "peak_hz": 16.0,
+     "band_rms": 0.00010490523655897677
+    },
+    "motor pitch": {
+     "peak_hz": 12.0,
+     "band_rms": 0.0001398855812459184
+    },
+    "motor yaw": {
+     "peak_hz": 10.0,
+     "band_rms": 0.0006946889332453146
+    },
+    "J2 react": {
+     "peak_hz": 12.0,
+     "band_rms": 4.488433472262846e-13
+    },
+    "J2 mdl react": {
+     "peak_hz": 5.0,
+     "band_rms": 0.0
+    },
+    "J2 cmd": {
+     "peak_hz": 5.0,
+     "band_rms": 0.0
+    },
+    "J2 gz-mdl": {
+     "peak_hz": 6.0,
+     "band_rms": 5.903993996206416e-15
+    }
+   },
+   "approach": {
+    "dur": 6.396000000000001,
+    "motor roll": {
+     "peak_hz": 25.0,
+     "band_rms": 0.0038901669429996315
+    },
+    "motor pitch": {
+     "peak_hz": 25.0,
+     "band_rms": 0.02496353514650779
+    },
+    "motor yaw": {
+     "peak_hz": 12.0,
+     "band_rms": 0.00944038579783457
+    },
+    "J2 react": {
+     "peak_hz": 25.0,
+     "band_rms": 0.12793543221664927
+    },
+    "J2 mdl react": {
+     "peak_hz": 28.0,
+     "band_rms": 0.06883677787216687
+    },
+    "J2 cmd": {
+     "peak_hz": 22.0,
+     "band_rms": 0.0004779932733871278
+    },
+    "J2 gz-mdl": {
+     "peak_hz": 5.0,
+     "band_rms": 0.0015007707539715105
+    }
+   }
+  },
+  "group": "p70b_osc_db1_compnone"
+ }
+]

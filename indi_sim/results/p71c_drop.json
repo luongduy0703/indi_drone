@@ -1,0 +1,477 @@
+[
+ {
+  "name": "p71c_drop10s_hover_20261028_154134",
+  "landed_on_stand": false,
+  "t_drop": 42.816,
+  "seconds": 10.0,
+  "handler": {
+   "HOLD_POS": 0.34,
+   "HOLD_ALT": 0.84,
+   "DESCEND": 3.34,
+   "EV_LANDED": 7.24
+  },
+  "outcome": "landed (handler)",
+  "status": [
+   {
+    "t_rel": -0.68,
+    "nav_state": "OFFBOARD",
+    "failsafe": false
+   },
+   {
+    "t_rel": 8.26,
+    "nav_state": "DESCEND",
+    "failsafe": true
+   },
+   {
+    "t_rel": 11.18,
+    "nav_state": "LAND",
+    "failsafe": true
+   },
+   {
+    "t_rel": 11.92,
+    "nav_state": "OFFBOARD",
+    "failsafe": false
+   }
+  ],
+  "local_position_invalid_after_s": 1.55,
+  "local_altitude_invalid_after_s": null,
+  "ev_pos_off_after_s": 0.52,
+  "ev_pos_back_after_s": 0.16,
+  "dead_reckoning_after_s": 0.52,
+  "xy_valid_lost_after_s": 1.54,
+  "z_valid_lost_after_s": null,
+  "drift_during_xy_cm": 17.943187253371068,
+  "drift_during_z_cm": 20.090925693511963,
+  "drift_after_xy_cm": 12.48897663842314,
+  "drift_after_z_cm": 17.69392490386963,
+  "truth_up_cm": 16.78779125213623,
+  "truth_down_cm": 20.090925693511963,
+  "est_err_end_xy_cm": 37.08578303473023,
+  "est_err_end_z_cm": 3.9347526550292944,
+  "est_jump_after_cm": 37.8441721200943,
+  "group": "p71c_drop10s_hover"
+ },
+ {
+  "name": "p71c_drop10s_hover_20261028_155116",
+  "landed_on_stand": false,
+  "t_drop": 42.66,
+  "seconds": 10.0,
+  "handler": {
+   "HOLD_POS": 0.29,
+   "HOLD_ALT": 0.8,
+   "DESCEND": 3.29,
+   "EV_LANDED": 6.89
+  },
+  "outcome": "landed (handler)",
+  "status": [
+   {
+    "t_rel": -0.77,
+    "nav_state": "OFFBOARD",
+    "failsafe": false
+   },
+   {
+    "t_rel": 7.92,
+    "nav_state": "DESCEND",
+    "failsafe": true
+   }
+  ],
+  "local_position_invalid_after_s": 1.64,
+  "local_altitude_invalid_after_s": null,
+  "ev_pos_off_after_s": 0.53,
+  "ev_pos_back_after_s": 0.16,
+  "dead_reckoning_after_s": 0.53,
+  "xy_valid_lost_after_s": 1.53,
+  "z_valid_lost_after_s": null,
+  "drift_during_xy_cm": 23.305238737796785,
+  "drift_during_z_cm": 21.076686382293698,
+  "drift_after_xy_cm": 18.509925268486842,
+  "drift_after_z_cm": 18.69289398193359,
+  "truth_up_cm": 16.20604276657105,
+  "truth_down_cm": 21.076686382293698,
+  "est_err_end_xy_cm": 36.74059374977401,
+  "est_err_end_z_cm": 3.0383631706237813,
+  "est_jump_after_cm": 37.333327531814575,
+  "group": "p71c_drop10s_hover"
+ },
+ {
+  "name": "p71c_drop10s_work_20261028_162345",
+  "landed_on_stand": false,
+  "t_drop": 39.376,
+  "seconds": 10.0,
+  "handler": {
+   "HOLD_POS": 0.32,
+   "HOLD_ALT": 0.82,
+   "DESCEND": 3.32,
+   "EV_LANDED": 6.78
+  },
+  "outcome": "landed (handler)",
+  "status": [
+   {
+    "t_rel": -0.87,
+    "nav_state": "OFFBOARD",
+    "failsafe": false
+   },
+   {
+    "t_rel": 7.82,
+    "nav_state": "DESCEND",
+    "failsafe": true
+   }
+  ],
+  "local_position_invalid_after_s": 1.54,
+  "local_altitude_invalid_after_s": null,
+  "ev_pos_off_after_s": 0.52,
+  "ev_pos_back_after_s": 0.15,
+  "dead_reckoning_after_s": 0.52,
+  "xy_valid_lost_after_s": 1.54,
+  "z_valid_lost_after_s": null,
+  "drift_during_xy_cm": 23.65629149185135,
+  "drift_during_z_cm": 20.932755470275886,
+  "drift_after_xy_cm": 18.8105983952319,
+  "drift_after_z_cm": 18.58436822891236,
+  "truth_up_cm": 15.00666379928588,
+  "truth_down_cm": 20.932755470275886,
+  "est_err_end_xy_cm": 46.333520620773754,
+  "est_err_end_z_cm": 3.5673067092895527,
+  "est_jump_after_cm": 44.64380741119385,
+  "group": "p71c_drop10s_work"
+ },
+ {
+  "name": "p71c_drop10s_work_20261028_162903",
+  "landed_on_stand": false,
+  "t_drop": 38.82,
+  "seconds": 10.0,
+  "handler": {
+   "HOLD_POS": 0.28,
+   "HOLD_ALT": 0.78,
+   "DESCEND": 3.28,
+   "EV_LANDED": 7.08
+  },
+  "outcome": "landed (handler)",
+  "status": [
+   {
+    "t_rel": -0.82,
+    "nav_state": "OFFBOARD",
+    "failsafe": false
+   },
+   {
+    "t_rel": 8.05,
+    "nav_state": "DESCEND",
+    "failsafe": true
+   }
+  ],
+  "local_position_invalid_after_s": 1.56,
+  "local_altitude_invalid_after_s": null,
+  "ev_pos_off_after_s": 0.51,
+  "ev_pos_back_after_s": 0.15,
+  "dead_reckoning_after_s": 0.51,
+  "xy_valid_lost_after_s": 1.52,
+  "z_valid_lost_after_s": null,
+  "drift_during_xy_cm": 33.77574326078477,
+  "drift_during_z_cm": 20.593464374542236,
+  "drift_after_xy_cm": 29.275936228370934,
+  "drift_after_z_cm": 18.14897060394287,
+  "truth_up_cm": 15.02612829208374,
+  "truth_down_cm": 20.593464374542236,
+  "est_err_end_xy_cm": 76.91261307971834,
+  "est_err_end_z_cm": 0.6633922576904316,
+  "est_jump_after_cm": 74.9748170375824,
+  "group": "p71c_drop10s_work"
+ },
+ {
+  "name": "p71c_drop1s_hover_20261028_153447",
+  "landed_on_stand": true,
+  "t_drop": 37.02,
+  "seconds": 1.0,
+  "handler": {
+   "HOLD_POS": 0.34,
+   "HOLD_ALT": 0.83,
+   "RECOVERED": 1.54
+  },
+  "outcome": "recovered",
+  "status": [
+   {
+    "t_rel": -0.57,
+    "nav_state": "OFFBOARD",
+    "failsafe": false
+   },
+   {
+    "t_rel": 15.15,
+    "nav_state": "LAND",
+    "failsafe": false
+   }
+  ],
+  "local_position_invalid_after_s": null,
+  "local_altitude_invalid_after_s": null,
+  "ev_pos_off_after_s": 0.54,
+  "ev_pos_back_after_s": 0.15,
+  "dead_reckoning_after_s": 0.54,
+  "xy_valid_lost_after_s": null,
+  "z_valid_lost_after_s": null,
+  "drift_during_xy_cm": 1.6929801210923432,
+  "drift_during_z_cm": 8.970657416752402,
+  "drift_after_xy_cm": 1.9741925343619653,
+  "drift_after_z_cm": 14.085212775639121,
+  "truth_up_cm": 14.085212775639121,
+  "truth_down_cm": -0.010458060673301794,
+  "est_err_end_xy_cm": 1.8359412685919805,
+  "est_err_end_z_cm": 0.2544787406921767,
+  "est_jump_after_cm": 2.549947425723076,
+  "group": "p71c_drop1s_hover"
+ },
+ {
+  "name": "p71c_drop1s_hover_20261028_154416",
+  "landed_on_stand": true,
+  "t_drop": 40.612,
+  "seconds": 1.0,
+  "handler": {
+   "HOLD_POS": 0.29,
+   "HOLD_ALT": 0.79,
+   "RECOVERED": 1.54
+  },
+  "outcome": "recovered",
+  "status": [
+   {
+    "t_rel": -0.84,
+    "nav_state": "OFFBOARD",
+    "failsafe": false
+   }
+  ],
+  "local_position_invalid_after_s": null,
+  "local_altitude_invalid_after_s": null,
+  "ev_pos_off_after_s": 0.52,
+  "ev_pos_back_after_s": 0.16,
+  "dead_reckoning_after_s": 0.52,
+  "xy_valid_lost_after_s": null,
+  "z_valid_lost_after_s": null,
+  "drift_during_xy_cm": 1.0449404816455141,
+  "drift_during_z_cm": 9.636509418487549,
+  "drift_after_xy_cm": 1.1445080052576015,
+  "drift_after_z_cm": 13.955950736999512,
+  "truth_up_cm": 13.955950736999512,
+  "truth_down_cm": -0.012695789337158203,
+  "est_err_end_xy_cm": 2.17283832020921,
+  "est_err_end_z_cm": 0.7957932472228757,
+  "est_jump_after_cm": 2.1078722551465034,
+  "group": "p71c_drop1s_hover"
+ },
+ {
+  "name": "p71c_drop1s_work_20261028_162015",
+  "landed_on_stand": true,
+  "t_drop": 41.492,
+  "seconds": 1.0,
+  "handler": {
+   "HOLD_POS": 0.31,
+   "HOLD_ALT": 0.81,
+   "RECOVERED": 1.51
+  },
+  "outcome": "recovered",
+  "status": [
+   {
+    "t_rel": -0.65,
+    "nav_state": "OFFBOARD",
+    "failsafe": false
+   }
+  ],
+  "local_position_invalid_after_s": null,
+  "local_altitude_invalid_after_s": null,
+  "ev_pos_off_after_s": 0.54,
+  "ev_pos_back_after_s": 0.14,
+  "dead_reckoning_after_s": 0.54,
+  "xy_valid_lost_after_s": null,
+  "z_valid_lost_after_s": null,
+  "drift_during_xy_cm": 0.7297186966248789,
+  "drift_during_z_cm": 8.7171483039856,
+  "drift_after_xy_cm": 0.6732022738487434,
+  "drift_after_z_cm": 12.720899581909183,
+  "truth_up_cm": 12.720899581909183,
+  "truth_down_cm": -0.006668567657475144,
+  "est_err_end_xy_cm": 0.799404571692014,
+  "est_err_end_z_cm": 1.5223500251769773,
+  "est_jump_after_cm": 1.096436008810997,
+  "group": "p71c_drop1s_work"
+ },
+ {
+  "name": "p71c_drop1s_work_20261028_162513",
+  "landed_on_stand": true,
+  "t_drop": 40.076,
+  "seconds": 1.0,
+  "handler": {
+   "HOLD_POS": 0.32,
+   "HOLD_ALT": 0.82,
+   "RECOVERED": 1.52
+  },
+  "outcome": "recovered",
+  "status": [
+   {
+    "t_rel": -0.97,
+    "nav_state": "OFFBOARD",
+    "failsafe": false
+   }
+  ],
+  "local_position_invalid_after_s": null,
+  "local_altitude_invalid_after_s": null,
+  "ev_pos_off_after_s": 0.52,
+  "ev_pos_back_after_s": 0.15,
+  "dead_reckoning_after_s": 0.52,
+  "xy_valid_lost_after_s": null,
+  "z_valid_lost_after_s": null,
+  "drift_during_xy_cm": 1.4060812800151583,
+  "drift_during_z_cm": 11.5234375,
+  "drift_after_xy_cm": 1.476203065988634,
+  "drift_after_z_cm": 17.12745428085327,
+  "truth_up_cm": 17.12745428085327,
+  "truth_down_cm": 0.004649162292480469,
+  "est_err_end_xy_cm": 1.4508952113586409,
+  "est_err_end_z_cm": 2.758539009094263,
+  "est_jump_after_cm": 4.745936393737793,
+  "group": "p71c_drop1s_work"
+ },
+ {
+  "name": "p71c_drop3s_hover_20261028_153804",
+  "landed_on_stand": true,
+  "t_drop": 40.036,
+  "seconds": 3.0,
+  "handler": {
+   "HOLD_POS": 0.32,
+   "HOLD_ALT": 0.82,
+   "DESCEND": 3.32,
+   "RECOVERED": 4.66
+  },
+  "outcome": "recovered",
+  "status": [
+   {
+    "t_rel": -0.72,
+    "nav_state": "OFFBOARD",
+    "failsafe": false
+   }
+  ],
+  "local_position_invalid_after_s": 1.55,
+  "local_altitude_invalid_after_s": null,
+  "ev_pos_off_after_s": 0.52,
+  "ev_pos_back_after_s": 0.14,
+  "dead_reckoning_after_s": 0.52,
+  "xy_valid_lost_after_s": 1.52,
+  "z_valid_lost_after_s": null,
+  "drift_during_xy_cm": 3.969885208013888,
+  "drift_during_z_cm": 18.6212420463562,
+  "drift_after_xy_cm": 13.402982248820189,
+  "drift_after_z_cm": 16.97714328765869,
+  "truth_up_cm": 18.6212420463562,
+  "truth_down_cm": 10.239791870117188,
+  "est_err_end_xy_cm": 3.4069936144229915,
+  "est_err_end_z_cm": 2.366591978073118,
+  "est_jump_after_cm": 4.776595160365105,
+  "group": "p71c_drop3s_hover"
+ },
+ {
+  "name": "p71c_drop3s_hover_20261028_154746",
+  "landed_on_stand": true,
+  "t_drop": 38.76,
+  "seconds": 3.0,
+  "handler": {
+   "HOLD_POS": 0.3,
+   "HOLD_ALT": 0.79,
+   "DESCEND": 3.3,
+   "RECOVERED": 4.74
+  },
+  "outcome": "recovered",
+  "status": [
+   {
+    "t_rel": -0.66,
+    "nav_state": "OFFBOARD",
+    "failsafe": false
+   }
+  ],
+  "local_position_invalid_after_s": 1.54,
+  "local_altitude_invalid_after_s": null,
+  "ev_pos_off_after_s": 0.52,
+  "ev_pos_back_after_s": 0.16,
+  "dead_reckoning_after_s": 0.52,
+  "xy_valid_lost_after_s": 1.52,
+  "z_valid_lost_after_s": null,
+  "drift_during_xy_cm": 0.9146277412828564,
+  "drift_during_z_cm": 13.028150796890259,
+  "drift_after_xy_cm": 4.130316501337984,
+  "drift_after_z_cm": 10.14745831489563,
+  "truth_up_cm": 13.028150796890259,
+  "truth_down_cm": 9.0914785861969,
+  "est_err_end_xy_cm": 1.2194260291560872,
+  "est_err_end_z_cm": 5.323142719268814,
+  "est_jump_after_cm": 5.952518433332443,
+  "group": "p71c_drop3s_hover"
+ },
+ {
+  "name": "p71c_drop3s_work_20261028_162150",
+  "landed_on_stand": true,
+  "t_drop": 38.876,
+  "seconds": 3.0,
+  "handler": {
+   "HOLD_POS": 0.32,
+   "HOLD_ALT": 0.82,
+   "DESCEND": 3.32,
+   "RECOVERED": 4.72
+  },
+  "outcome": "recovered",
+  "status": [
+   {
+    "t_rel": -0.98,
+    "nav_state": "OFFBOARD",
+    "failsafe": false
+   }
+  ],
+  "local_position_invalid_after_s": 1.62,
+  "local_altitude_invalid_after_s": null,
+  "ev_pos_off_after_s": 0.52,
+  "ev_pos_back_after_s": 0.14,
+  "dead_reckoning_after_s": 0.52,
+  "xy_valid_lost_after_s": 1.52,
+  "z_valid_lost_after_s": null,
+  "drift_during_xy_cm": 4.376293209881001,
+  "drift_during_z_cm": 16.19608879089356,
+  "drift_after_xy_cm": 7.128315239705425,
+  "drift_after_z_cm": 14.375488758087162,
+  "truth_up_cm": 16.19608879089356,
+  "truth_down_cm": 12.165613174438473,
+  "est_err_end_xy_cm": 4.935572332747718,
+  "est_err_end_z_cm": 0.2786252021789615,
+  "est_jump_after_cm": 5.339234694838524,
+  "group": "p71c_drop3s_work"
+ },
+ {
+  "name": "p71c_drop3s_work_20261028_162703",
+  "landed_on_stand": true,
+  "t_drop": 39.732,
+  "seconds": 3.0,
+  "handler": {
+   "HOLD_POS": 0.32,
+   "HOLD_ALT": 0.82,
+   "DESCEND": 3.32,
+   "RECOVERED": 4.72
+  },
+  "outcome": "recovered",
+  "status": [
+   {
+    "t_rel": -0.92,
+    "nav_state": "OFFBOARD",
+    "failsafe": false
+   }
+  ],
+  "local_position_invalid_after_s": 1.6,
+  "local_altitude_invalid_after_s": null,
+  "ev_pos_off_after_s": 0.52,
+  "ev_pos_back_after_s": 0.15,
+  "dead_reckoning_after_s": 0.52,
+  "xy_valid_lost_after_s": 1.53,
+  "z_valid_lost_after_s": null,
+  "drift_during_xy_cm": 2.7597780174799045,
+  "drift_during_z_cm": 9.531448781490326,
+  "drift_after_xy_cm": 15.84892663673755,
+  "drift_after_z_cm": 12.352575361728668,
+  "truth_up_cm": 9.531448781490326,
+  "truth_down_cm": 12.352575361728668,
+  "est_err_end_xy_cm": 2.4656326247948495,
+  "est_err_end_z_cm": 10.077857685089086,
+  "est_jump_after_cm": 7.927326112985611,
+  "group": "p71c_drop3s_work"
+ }
+]

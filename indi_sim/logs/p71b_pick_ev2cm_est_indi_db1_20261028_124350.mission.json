@@ -1,0 +1,460 @@
+{
+ "what": "pick",
+ "rate_mode": 1,
+ "task_result": "IDLE: object not visible",
+ "ball_final_table_xy": [
+  -0.01723891258073028,
+  -0.26750500563360285
+ ],
+ "landed_on_stand": true,
+ "events": [
+  {
+   "t": 0.052,
+   "event": "home",
+   "reason": "lock"
+  },
+  {
+   "t": 11.548,
+   "event": "nav_state",
+   "nav_state": 4,
+   "failsafe": false
+  },
+  {
+   "t": 11.732,
+   "event": "service",
+   "name": "/offboard_bridge/set_indi",
+   "ok": true
+  },
+  {
+   "t": 11.732,
+   "event": "rate_mode",
+   "value": 1
+  },
+  {
+   "t": 12.336,
+   "event": "range_on_stand",
+   "range": 0.3551153242588043
+  },
+  {
+   "t": 12.34,
+   "event": "service",
+   "name": "/offboard_bridge/takeoff",
+   "ok": true
+  },
+  {
+   "t": 12.964,
+   "event": "nav_state",
+   "nav_state": 14,
+   "failsafe": false
+  },
+  {
+   "t": 16.8,
+   "event": "work_position",
+   "at_work": true,
+   "err": 0.0108
+  },
+  {
+   "t": 17.152,
+   "event": "work_position",
+   "at_work": false,
+   "err": 0.0304
+  },
+  {
+   "t": 17.456,
+   "event": "unlocked"
+  },
+  {
+   "t": 17.456,
+   "event": "task_description_sent"
+  },
+  {
+   "t": 17.9,
+   "event": "task_state",
+   "state": "MOVING_TO_REST"
+  },
+  {
+   "t": 19.0,
+   "event": "work_position",
+   "at_work": true,
+   "err": 0.0178
+  },
+  {
+   "t": 19.8,
+   "event": "work_position",
+   "at_work": false,
+   "err": 0.0301
+  },
+  {
+   "t": 21.3,
+   "event": "work_position",
+   "at_work": true,
+   "err": 0.013
+  },
+  {
+   "t": 21.7,
+   "event": "airborne"
+  },
+  {
+   "t": 21.98,
+   "event": "task_state",
+   "state": "COOLDOWN: at rest"
+  },
+  {
+   "t": 24.0,
+   "event": "task_state",
+   "state": "IDLE"
+  },
+  {
+   "t": 27.724,
+   "event": "hover_settled"
+  },
+  {
+   "t": 27.788,
+   "event": "service",
+   "name": "/arm_motion/get_parameters",
+   "ok": true
+  },
+  {
+   "t": 27.788,
+   "event": "task_base_offset",
+   "value": [
+    0.0,
+    0.0,
+    -0.13
+   ]
+  },
+  {
+   "t": 27.9,
+   "event": "work_position",
+   "at_work": false,
+   "err": 0.0447
+  },
+  {
+   "t": 28.4,
+   "event": "task_state",
+   "state": "IDLE: object not visible"
+  },
+  {
+   "t": 33.856,
+   "event": "work_position",
+   "at_work": true,
+   "err": 0.0092
+  },
+  {
+   "t": 34.0,
+   "event": "task_state",
+   "state": "IDLE"
+  },
+  {
+   "t": 35.676,
+   "event": "over_table"
+  },
+  {
+   "t": 35.676,
+   "event": "ball_moved",
+   "table_xy": [
+    0.0,
+    -0.19
+   ],
+   "ok": true
+  },
+  {
+   "t": 35.752,
+   "event": "work_position",
+   "at_work": false,
+   "err": 0.0302
+  },
+  {
+   "t": 36.3,
+   "event": "task_state",
+   "state": "IDLE: object not visible"
+  },
+  {
+   "t": 36.8,
+   "event": "work_position",
+   "at_work": true,
+   "err": 0.0105
+  },
+  {
+   "t": 37.0,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.000, -0.191), waiting for it to stop"
+  },
+  {
+   "t": 37.6,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.000, -0.192), waiting for it to stop"
+  },
+  {
+   "t": 37.8,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.000, -0.206), waiting for it to stop"
+  },
+  {
+   "t": 37.9,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.000, -0.209), waiting for it to stop"
+  },
+  {
+   "t": 38.0,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.000, -0.205), waiting for it to stop"
+  },
+  {
+   "t": 38.1,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.000, -0.203), waiting for it to stop"
+  },
+  {
+   "t": 38.152,
+   "event": "work_position",
+   "at_work": false,
+   "err": 0.03
+  },
+  {
+   "t": 38.2,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.000, -0.200), waiting for it to stop"
+  },
+  {
+   "t": 38.3,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.000, -0.196)"
+  },
+  {
+   "t": 38.528,
+   "event": "task_state",
+   "state": "RETURNING: object at (-0.000, -0.196), attempt 1"
+  },
+  {
+   "t": 40.7,
+   "event": "work_position",
+   "at_work": true,
+   "err": 0.0171
+  },
+  {
+   "t": 45.056,
+   "event": "work_position",
+   "at_work": false,
+   "err": 0.0303
+  },
+  {
+   "t": 47.756,
+   "event": "work_position",
+   "at_work": true,
+   "err": 0.0217
+  },
+  {
+   "t": 48.556,
+   "event": "work_position",
+   "at_work": false,
+   "err": 0.0311
+  },
+  {
+   "t": 51.456,
+   "event": "work_position",
+   "at_work": true,
+   "err": 0.0133
+  },
+  {
+   "t": 55.688,
+   "event": "task_state",
+   "state": "COOLDOWN: object put back on the home point"
+  },
+  {
+   "t": 57.7,
+   "event": "task_state",
+   "state": "IDLE"
+  },
+  {
+   "t": 57.8,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.018, -0.222), waiting for it to stop"
+  },
+  {
+   "t": 58.256,
+   "event": "work_position",
+   "at_work": false,
+   "err": 0.0306
+  },
+  {
+   "t": 58.8,
+   "event": "task_state",
+   "state": "IDLE: object not visible"
+  },
+  {
+   "t": 59.6,
+   "event": "work_position",
+   "at_work": true,
+   "err": 0.0166
+  },
+  {
+   "t": 59.7,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.018, -0.222)"
+  },
+  {
+   "t": 59.988,
+   "event": "task_state",
+   "state": "RETURNING: object at (-0.018, -0.222), attempt 2"
+  },
+  {
+   "t": 72.6,
+   "event": "work_position",
+   "at_work": false,
+   "err": 0.0308
+  },
+  {
+   "t": 75.4,
+   "event": "work_position",
+   "at_work": true,
+   "err": 0.0198
+  },
+  {
+   "t": 76.956,
+   "event": "task_state",
+   "state": "COOLDOWN: object put back on the home point"
+  },
+  {
+   "t": 78.4,
+   "event": "work_position",
+   "at_work": false,
+   "err": 0.0304
+  },
+  {
+   "t": 79.0,
+   "event": "task_state",
+   "state": "IDLE"
+  },
+  {
+   "t": 79.1,
+   "event": "task_state",
+   "state": "IDLE: object not visible"
+  },
+  {
+   "t": 79.456,
+   "event": "work_position",
+   "at_work": true,
+   "err": 0.0175
+  },
+  {
+   "t": 79.6,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.017, -0.269), waiting for it to stop"
+  },
+  {
+   "t": 81.0,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.017, -0.269)"
+  },
+  {
+   "t": 81.0,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 86.9,
+   "event": "work_position",
+   "at_work": false,
+   "err": 0.0317
+  },
+  {
+   "t": 87.4,
+   "event": "task_state",
+   "state": "IDLE: object not visible"
+  },
+  {
+   "t": 89.0,
+   "event": "pick_done",
+   "task_state": "IDLE: object not visible"
+  },
+  {
+   "t": 92.956,
+   "event": "service",
+   "name": "/offboard_bridge/land",
+   "ok": true
+  },
+  {
+   "t": 93.0,
+   "event": "locked"
+  },
+  {
+   "t": 93.056,
+   "event": "home",
+   "reason": "lock"
+  },
+  {
+   "t": 96.656,
+   "event": "work_position",
+   "at_work": true,
+   "err": 0.0081
+  },
+  {
+   "t": 104.856,
+   "event": "work_position",
+   "at_work": false,
+   "err": 0.0313
+  },
+  {
+   "t": 107.556,
+   "event": "work_position",
+   "at_work": true,
+   "err": 0.018
+  },
+  {
+   "t": 107.8,
+   "event": "work_position",
+   "at_work": false,
+   "err": 0.0307
+  },
+  {
+   "t": 109.16,
+   "event": "work_position",
+   "at_work": true,
+   "err": 0.0093
+  },
+  {
+   "t": 111.336,
+   "event": "nav_state",
+   "nav_state": 18,
+   "failsafe": false
+  },
+  {
+   "t": 112.556,
+   "event": "work_position",
+   "at_work": false,
+   "err": 0.0301
+  },
+  {
+   "t": 115.276,
+   "event": "nav_state",
+   "nav_state": 14,
+   "failsafe": false
+  },
+  {
+   "t": 115.3,
+   "event": "landed"
+  },
+  {
+   "t": 115.476,
+   "event": "nav_state",
+   "nav_state": 18,
+   "failsafe": false
+  },
+  {
+   "t": 116.536,
+   "event": "landing_verdict",
+   "land_detected": true,
+   "disarmed": true,
+   "tilt_deg": 0.0,
+   "max_tilt_deg": 3.0,
+   "terminated": false,
+   "est_xy_from_stand": 0.0214,
+   "flipped": false,
+   "range": 0.35511600971221924,
+   "range_on_stand": 0.3551153242588043,
+   "range_ok": true,
+   "on_stand": true
+  }
+ ]
+}

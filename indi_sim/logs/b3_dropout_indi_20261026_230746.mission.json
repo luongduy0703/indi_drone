@@ -1,0 +1,107 @@
+{
+ "what": "dropout",
+ "rate_mode": 1,
+ "auto_back_to_offboard": true,
+ "deviation": {
+  "xy": 0.062,
+  "z": 0.0253
+ },
+ "landed_on_stand": true,
+ "events": [
+  {
+   "t": 0.052,
+   "event": "home",
+   "reason": "lock"
+  },
+  {
+   "t": 5.052,
+   "event": "home",
+   "reason": "retry"
+  },
+  {
+   "t": 15.98,
+   "event": "nav_state",
+   "nav_state": 4,
+   "failsafe": false
+  },
+  {
+   "t": 16.0,
+   "event": "service",
+   "name": "/offboard_bridge/set_indi",
+   "ok": true
+  },
+  {
+   "t": 16.0,
+   "event": "rate_mode",
+   "value": 1
+  },
+  {
+   "t": 16.012,
+   "event": "service",
+   "name": "/offboard_bridge/takeoff",
+   "ok": true
+  },
+  {
+   "t": 16.564,
+   "event": "nav_state",
+   "nav_state": 14,
+   "failsafe": false
+  },
+  {
+   "t": 21.112,
+   "event": "unlocked"
+  },
+  {
+   "t": 26.0,
+   "event": "airborne"
+  },
+  {
+   "t": 30.08,
+   "event": "hover_settled"
+  },
+  {
+   "t": 35.08,
+   "event": "service",
+   "name": "/offboard_bridge/test_drop_setpoints",
+   "ok": true
+  },
+  {
+   "t": 36.124,
+   "event": "nav_state",
+   "nav_state": 4,
+   "failsafe": true
+  },
+  {
+   "t": 37.12,
+   "event": "nav_state",
+   "nav_state": 14,
+   "failsafe": false
+  },
+  {
+   "t": 52.084,
+   "event": "service",
+   "name": "/offboard_bridge/land",
+   "ok": true
+  },
+  {
+   "t": 52.1,
+   "event": "locked"
+  },
+  {
+   "t": 77.824,
+   "event": "nav_state",
+   "nav_state": 18,
+   "failsafe": false
+  },
+  {
+   "t": 81.868,
+   "event": "nav_state",
+   "nav_state": 14,
+   "failsafe": false
+  },
+  {
+   "t": 81.9,
+   "event": "landed"
+  }
+ ]
+}

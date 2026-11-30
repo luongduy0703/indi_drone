@@ -1,0 +1,21 @@
+[13:16:59 | sim   15.02] PX4 nav_state 4 (failsafe False)
+[13:16:59 | sim   15.05] bridge: IDLE
+[13:16:59 | sim   15.18] /offboard_bridge/set_indi: MC_RATE_MODE <- 1 (MAVLink PARAM_SET)
+[13:17:00 | sim   16.11] /offboard_bridge/takeoff: takeoff to 1.30 m above the floor
+[13:17:00 | sim   16.15] bridge: TAKEOFF / TAKEOFF
+[13:17:01 | sim   16.66] PX4 nav_state 14 (failsafe False)
+[13:17:06 | sim   21.30] bridge: TAKEOFF / AIRBORNE
+[13:17:11 | sim   26.05] bridge: FOLLOW / AIRBORNE
+[13:17:36 | sim   48.80] /offboard_bridge/land: landing on the stand
+[13:17:36 | sim   48.80] bridge: LANDING / ALIGN
+[13:17:37 | sim   49.85] bridge: LANDING / DESCEND
+[13:17:43 | sim   55.20] bridge: LANDING / COMMIT
+[13:17:43 | sim   55.22] PX4 nav_state 18 (failsafe False)
+[13:17:47 | sim   59.34] PX4 nav_state 14 (failsafe False)
+[13:17:47 | sim   59.35] bridge: IDLE
+[13:17:47 | sim   59.54] PX4 nav_state 18 (failsafe False)
+[13:17:49 | sim   61.23] landing verdict (drone data only): {'land_detected': True, 'disarmed': True, 'tilt_deg': 0.1, 'max_tilt_deg': 0.7, 'terminated': False, 'est_xy_from_stand': 0.0089, 'est_dz': 0.0118, 'range': 0.35511624813079834, 'range_median': 0.35511624813079834, 'range_on_stand': 0.3551153242588043, 'attitude_ok': True, 'flipped': False, 'votes': {'range': 'on', 'ev': 'on'}, 'off_stand': False, 'uncertain': False, 'on_stand': True} (stand pad at 0.158 m)
+summary: /home/luongduy/INDI_drone/indi_sim/logs/covip_stand_20261109_131636.mission.json
+ULog: /home/luongduy/INDI_drone/indi_sim/logs/covip_stand_20261109_131636.ulg
+mission exit 0, summary /home/luongduy/INDI_drone/indi_sim/logs/covip_stand_20261109_131636.mission.json
+tools/run_mission.sh: line 15: 126551 Killed                  setsid ros2 launch aerial_manip_sim sim.launch.py gui:=false tag:="$TAG" $LARGS > "$OUT.launch.log" 2>&1

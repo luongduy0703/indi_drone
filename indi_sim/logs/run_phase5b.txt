@@ -1,0 +1,1099 @@
+[00:44:05] starting SITL (headless, world default, model x500)
+[00:44:20] connected, waiting for position estimate
+[00:44:21] MC_RATE_MODE = 0 (PID)
+[00:44:23] armed
+[00:44:23] takeoff to 1.5 m
+[00:44:35] at 1.45 m
+[00:44:37] hold heading 95.5 deg
+[00:44:45] disturbance roll_pulse_1
+[00:44:51] disturbance roll_pulse_1.75
+[00:44:57] disturbance roll_pulse_2.5
+[00:45:04] disturbance yaw_pulse_0.2
+[00:45:10] disturbance yaw_pulse_0.4
+[00:45:16] disturbance yaw_pulse_0.6
+[00:45:22] disturbance force_n_10
+[00:45:29] disturbance force_n_20
+[00:45:35] disturbance force_n_30
+[00:45:43] landing
+[00:45:50] disarmed
+[00:45:52] ULog: /home/luongduy/INDI_drone/indi_sim/logs/p5b_pulse_r1_pid_20261021_004552.ulg
+[00:45:53] starting SITL (headless, world default, model x500)
+[00:46:08] connected, waiting for position estimate
+[00:46:09] MC_RATE_MODE = 1 (INDI)
+[00:46:11] armed
+[00:46:11] takeoff to 1.5 m
+[00:46:23] at 1.41 m
+[00:46:25] hold heading 96.2 deg
+[00:46:33] disturbance roll_pulse_1
+[00:46:39] disturbance roll_pulse_1.75
+[00:46:45] disturbance roll_pulse_2.5
+[00:46:51] disturbance yaw_pulse_0.2
+[00:46:58] disturbance yaw_pulse_0.4
+[00:47:04] disturbance yaw_pulse_0.6
+[00:47:10] disturbance force_n_10
+[00:47:16] disturbance force_n_20
+[00:47:23] disturbance force_n_30
+[00:47:31] landing
+[00:47:38] disarmed
+[00:47:40] ULog: /home/luongduy/INDI_drone/indi_sim/logs/p5b_pulse_r1_indi_20261021_004740.ulg
+[00:47:41] starting SITL (headless, world default, model x500)
+[00:47:56] connected, waiting for position estimate
+[00:47:57] MC_RATE_MODE = 0 (PID)
+[00:47:59] armed
+[00:47:59] takeoff to 1.5 m
+[00:48:11] at 1.45 m
+[00:48:13] hold heading 95.2 deg
+[00:48:21] disturbance manip_low_roll_step
+[00:48:31] disturbance manip_low_roll_ramp
+[00:48:41] disturbance manip_low_roll_sin0.5
+[00:48:53] disturbance manip_low_roll_sin1
+[00:49:03] disturbance manip_low_pitch_step
+[00:49:13] disturbance manip_low_pitch_ramp
+[00:49:23] disturbance manip_low_pitch_sin0.5
+[00:49:35] disturbance manip_low_pitch_sin1
+[00:49:47] landing
+[00:49:54] disarmed
+[00:49:56] ULog: /home/luongduy/INDI_drone/indi_sim/logs/p5b_manip_low_r1_pid_20261021_004956.ulg
+[00:49:57] starting SITL (headless, world default, model x500)
+[00:50:12] connected, waiting for position estimate
+[00:50:13] MC_RATE_MODE = 1 (INDI)
+[00:50:15] armed
+[00:50:15] takeoff to 1.5 m
+[00:50:28] at 1.46 m
+[00:50:29] hold heading 95.8 deg
+[00:50:37] disturbance manip_low_roll_step
+[00:50:47] disturbance manip_low_roll_ramp
+[00:50:57] disturbance manip_low_roll_sin0.5
+[00:51:09] disturbance manip_low_roll_sin1
+[00:51:19] disturbance manip_low_pitch_step
+[00:51:30] disturbance manip_low_pitch_ramp
+[00:51:40] disturbance manip_low_pitch_sin0.5
+[00:51:52] disturbance manip_low_pitch_sin1
+[00:52:04] landing
+[00:52:10] disarmed
+[00:52:12] ULog: /home/luongduy/INDI_drone/indi_sim/logs/p5b_manip_low_r1_indi_20261021_005212.ulg
+[00:52:14] starting SITL (headless, world default, model x500)
+[00:52:29] connected, waiting for position estimate
+[00:52:29] MC_RATE_MODE = 0 (PID)
+[00:52:31] armed
+[00:52:31] takeoff to 1.5 m
+[00:52:44] at 1.42 m
+[00:52:45] hold heading 96.3 deg
+[00:52:53] disturbance manip_high_roll_step
+[00:53:03] disturbance manip_high_roll_ramp
+[00:53:14] disturbance manip_high_roll_sin0.5
+[00:53:26] disturbance manip_high_roll_sin1
+[00:53:36] disturbance manip_high_pitch_step
+[00:53:46] disturbance manip_high_pitch_ramp
+[00:53:56] disturbance manip_high_pitch_sin0.5
+[00:54:08] disturbance manip_high_pitch_sin1
+[00:54:20] landing
+[00:54:27] disarmed
+[00:54:29] ULog: /home/luongduy/INDI_drone/indi_sim/logs/p5b_manip_high_r1_pid_20261021_005429.ulg
+[00:54:30] starting SITL (headless, world default, model x500)
+[00:54:45] connected, waiting for position estimate
+[00:54:46] MC_RATE_MODE = 1 (INDI)
+[00:54:48] armed
+[00:54:48] takeoff to 1.5 m
+[00:55:00] at 1.46 m
+[00:55:02] hold heading 96.2 deg
+[00:55:10] disturbance manip_high_roll_step
+[00:55:20] disturbance manip_high_roll_ramp
+[00:55:30] disturbance manip_high_roll_sin0.5
+[00:55:42] disturbance manip_high_roll_sin1
+[00:55:52] disturbance manip_high_pitch_step
+[00:56:02] disturbance manip_high_pitch_ramp
+[00:56:12] disturbance manip_high_pitch_sin0.5
+[00:56:24] disturbance manip_high_pitch_sin1
+[00:56:36] landing
+[00:56:43] disarmed
+[00:56:45] ULog: /home/luongduy/INDI_drone/indi_sim/logs/p5b_manip_high_r1_indi_20261021_005645.ulg
+[00:56:46] starting SITL (headless, world default, model x500_payload)
+[00:57:01] connected, waiting for position estimate
+[00:57:02] MC_RATE_MODE = 0 (PID)
+[00:57:04] armed
+[00:57:04] takeoff to 1.5 m
+[00:57:17] at 1.45 m
+[00:57:18] hold heading 93.8 deg
+[00:57:48] landing
+[00:57:54] disarmed
+[00:57:56] ULog: /home/luongduy/INDI_drone/indi_sim/logs/p5b_payload_r1_pid_20261021_005756.ulg
+[00:57:57] starting SITL (headless, world default, model x500_payload)
+[00:58:13] connected, waiting for position estimate
+[00:58:13] MC_RATE_MODE = 1 (INDI)
+[00:58:15] armed
+[00:58:15] takeoff to 1.5 m
+[00:58:28] at 1.45 m
+[00:58:29] hold heading 93.2 deg
+[00:58:59] landing
+[00:59:05] disarmed
+[00:59:07] ULog: /home/luongduy/INDI_drone/indi_sim/logs/p5b_payload_r1_indi_20261021_005907.ulg
+[00:59:09] starting SITL (headless, world windy, model x500_wind)
+[00:59:24] connected, waiting for position estimate
+[00:59:25] MC_RATE_MODE = 0 (PID)
+[00:59:27] armed
+[00:59:27] takeoff to 1.5 m
+[00:59:39] at 1.47 m
+[00:59:39] hold heading 95.6 deg
+[00:59:47] wind_calm (0.0, 0.0, 0.0)
+[00:59:50] wind_steady_3 (3.0, 0.0, 0.0)
+[01:00:00] wind_gust_7a (7.0, 0.0, 0.0)
+[01:00:02] wind_steady_3b (3.0, 0.0, 0.0)
+[01:00:07] wind_gust_7b (7.0, 0.0, 0.0)
+[01:00:09] wind_steady_3c (3.0, 0.0, 0.0)
+[01:00:14] wind_gust_side (3.0, 5.0, 0.0)
+[01:00:16] wind_steady_3d (3.0, 0.0, 0.0)
+[01:00:21] wind_calm_end (0.0, 0.0, 0.0)
+[01:00:28] landing
+[01:00:35] disarmed
+[01:00:37] ULog: /home/luongduy/INDI_drone/indi_sim/logs/p5b_wind_r1_pid_20261021_010037.ulg
+[01:00:38] starting SITL (headless, world windy, model x500_wind)
+[01:00:53] connected, waiting for position estimate
+[01:00:54] MC_RATE_MODE = 1 (INDI)
+[01:00:56] armed
+[01:00:56] takeoff to 1.5 m
+[01:01:08] at 1.45 m
+[01:01:10] hold heading 96.2 deg
+[01:01:18] wind_calm (0.0, 0.0, 0.0)
+[01:01:21] wind_steady_3 (3.0, 0.0, 0.0)
+[01:01:31] wind_gust_7a (7.0, 0.0, 0.0)
+[01:01:33] wind_steady_3b (3.0, 0.0, 0.0)
+[01:01:38] wind_gust_7b (7.0, 0.0, 0.0)
+[01:01:40] wind_steady_3c (3.0, 0.0, 0.0)
+[01:01:45] wind_gust_side (3.0, 5.0, 0.0)
+[01:01:47] wind_steady_3d (3.0, 0.0, 0.0)
+[01:01:52] wind_calm_end (0.0, 0.0, 0.0)
+[01:01:59] landing
+[01:02:06] disarmed
+[01:02:08] ULog: /home/luongduy/INDI_drone/indi_sim/logs/p5b_wind_r1_indi_20261021_010208.ulg
+[01:02:10] starting SITL (headless, world default, model x500)
+[01:02:22] connected, waiting for position estimate
+[01:02:23] MC_RATE_MODE = 1 (INDI)
+[01:02:25] armed
+[01:02:25] takeoff to 1.5 m
+[01:02:37] at 1.43 m
+[01:02:39] hold heading 96.0 deg
+[01:02:47] disturbance roll_pulse_1
+[01:02:53] disturbance roll_pulse_1.75
+[01:02:59] disturbance roll_pulse_2.5
+[01:03:06] disturbance yaw_pulse_0.2
+[01:03:12] disturbance yaw_pulse_0.4
+[01:03:18] disturbance yaw_pulse_0.6
+[01:03:24] disturbance force_n_10
+[01:03:31] disturbance force_n_20
+[01:03:37] disturbance force_n_30
+[01:03:45] landing
+[01:03:52] disarmed
+[01:03:54] ULog: /home/luongduy/INDI_drone/indi_sim/logs/p5b_pulse_J0.7_r1_indi_20261021_010354.ulg
+[01:03:55] starting SITL (headless, world default, model x500)
+[01:04:11] connected, waiting for position estimate
+[01:04:11] MC_RATE_MODE = 1 (INDI)
+[01:04:13] armed
+[01:04:13] takeoff to 1.5 m
+[01:04:26] at 1.43 m
+[01:04:27] hold heading 96.1 deg
+[01:04:35] disturbance manip_low_roll_step
+[01:04:45] disturbance manip_low_roll_ramp
+[01:04:55] disturbance manip_low_roll_sin0.5
+[01:05:07] disturbance manip_low_roll_sin1
+[01:05:17] disturbance manip_low_pitch_step
+[01:05:27] disturbance manip_low_pitch_ramp
+[01:05:38] disturbance manip_low_pitch_sin0.5
+[01:05:50] disturbance manip_low_pitch_sin1
+[01:06:02] landing
+[01:06:08] disarmed
+[01:06:10] ULog: /home/luongduy/INDI_drone/indi_sim/logs/p5b_manip_low_J0.7_r1_indi_20261021_010610.ulg
+[01:06:12] starting SITL (headless, world default, model x500)
+[01:06:27] connected, waiting for position estimate
+[01:06:28] MC_RATE_MODE = 1 (INDI)
+[01:06:30] armed
+[01:06:30] takeoff to 1.5 m
+[01:06:42] at 1.44 m
+[01:06:44] hold heading 96.6 deg
+[01:06:52] disturbance manip_high_roll_step
+[01:07:02] disturbance manip_high_roll_ramp
+[01:07:12] disturbance manip_high_roll_sin0.5
+[01:07:24] disturbance manip_high_roll_sin1
+[01:07:34] disturbance manip_high_pitch_step
+[01:07:44] disturbance manip_high_pitch_ramp
+[01:07:54] disturbance manip_high_pitch_sin0.5
+[01:08:06] disturbance manip_high_pitch_sin1
+[01:08:18] landing
+[01:08:25] disarmed
+[01:08:27] ULog: /home/luongduy/INDI_drone/indi_sim/logs/p5b_manip_high_J0.7_r1_indi_20261021_010827.ulg
+[01:08:28] starting SITL (headless, world default, model x500)
+[01:08:43] connected, waiting for position estimate
+[01:08:44] MC_RATE_MODE = 1 (INDI)
+[01:08:46] armed
+[01:08:46] takeoff to 1.5 m
+[01:08:58] at 1.44 m
+[01:09:00] hold heading 96.1 deg
+[01:09:08] disturbance roll_pulse_1
+[01:09:14] disturbance roll_pulse_1.75
+[01:09:20] disturbance roll_pulse_2.5
+[01:09:27] disturbance yaw_pulse_0.2
+[01:09:33] disturbance yaw_pulse_0.4
+[01:09:39] disturbance yaw_pulse_0.6
+[01:09:45] disturbance force_n_10
+[01:09:52] disturbance force_n_20
+[01:09:58] disturbance force_n_30
+[01:10:06] landing
+[01:10:13] disarmed
+[01:10:15] ULog: /home/luongduy/INDI_drone/indi_sim/logs/p5b_pulse_J1.3_r1_indi_20261021_011015.ulg
+[01:10:16] starting SITL (headless, world default, model x500)
+[01:10:32] connected, waiting for position estimate
+[01:10:32] MC_RATE_MODE = 1 (INDI)
+[01:10:34] armed
+[01:10:34] takeoff to 1.5 m
+[01:10:46] at 1.44 m
+[01:10:48] hold heading 96.3 deg
+[01:10:56] disturbance manip_low_roll_step
+[01:11:06] disturbance manip_low_roll_ramp
+[01:11:16] disturbance manip_low_roll_sin0.5
+[01:11:28] disturbance manip_low_roll_sin1
+[01:11:38] disturbance manip_low_pitch_step
+[01:11:48] disturbance manip_low_pitch_ramp
+[01:11:58] disturbance manip_low_pitch_sin0.5
+[01:12:10] disturbance manip_low_pitch_sin1
+[01:12:22] landing
+[01:12:29] disarmed
+[01:12:31] ULog: /home/luongduy/INDI_drone/indi_sim/logs/p5b_manip_low_J1.3_r1_indi_20261021_011231.ulg
+[01:12:33] starting SITL (headless, world default, model x500)
+[01:12:48] connected, waiting for position estimate
+[01:12:48] MC_RATE_MODE = 1 (INDI)
+[01:12:50] armed
+[01:12:50] takeoff to 1.5 m
+[01:13:02] at 1.47 m
+[01:13:02] hold heading 95.8 deg
+[01:13:11] disturbance manip_high_roll_step
+[01:13:21] disturbance manip_high_roll_ramp
+[01:13:31] disturbance manip_high_roll_sin0.5
+[01:13:43] disturbance manip_high_roll_sin1
+[01:13:53] disturbance manip_high_pitch_step
+[01:14:03] disturbance manip_high_pitch_ramp
+[01:14:13] disturbance manip_high_pitch_sin0.5
+[01:14:25] disturbance manip_high_pitch_sin1
+[01:14:37] landing
+[01:14:44] disarmed
+[01:14:46] ULog: /home/luongduy/INDI_drone/indi_sim/logs/p5b_manip_high_J1.3_r1_indi_20261021_011446.ulg
+[01:14:47] starting SITL (headless, world default)
+[01:15:00] connected, waiting for position estimate
+[01:15:01] MC_RATE_MODE = 0 (PID)
+[01:15:03] armed
+[01:15:03] takeoff to 2.0 m
+[01:15:15] at 1.95 m
+[01:15:15] hover 20 s
+[01:15:35] landing
+[01:15:42] disarmed
+[01:15:44] ULog: /home/luongduy/INDI_drone/indi_sim/logs/p5b_hover_r1_pid_20261021_011544.ulg
+[01:15:45] starting SITL (headless, world default)
+[01:15:58] connected, waiting for position estimate
+[01:15:59] MC_RATE_MODE = 1 (INDI)
+[01:16:01] armed
+[01:16:01] takeoff to 2.0 m
+[01:16:13] at 1.95 m
+[01:16:13] hover 20 s
+[01:16:33] landing
+[01:16:40] disarmed
+[01:16:42] ULog: /home/luongduy/INDI_drone/indi_sim/logs/p5b_hover_r1_indi_20261021_011642.ulg
+[01:16:43] starting SITL (headless, world default)
+[01:16:57] connected, waiting for position estimate
+[01:16:58] MC_RATE_MODE = 1 (INDI)
+[01:17:00] armed
+[01:17:00] takeoff to 2.0 m
+[01:17:12] at 1.94 m
+[01:17:12] hover 20 s
+[01:17:32] landing
+[01:17:40] disarmed
+[01:17:42] ULog: /home/luongduy/INDI_drone/indi_sim/logs/p5b_hover_J0.7_r1_indi_20261021_011742.ulg
+[01:17:43] starting SITL (headless, world default)
+[01:17:56] connected, waiting for position estimate
+[01:17:57] MC_RATE_MODE = 1 (INDI)
+[01:17:59] armed
+[01:17:59] takeoff to 2.0 m
+[01:18:12] at 1.97 m
+[01:18:12] hover 20 s
+[01:18:32] landing
+[01:18:39] disarmed
+[01:18:41] ULog: /home/luongduy/INDI_drone/indi_sim/logs/p5b_hover_J1.3_r1_indi_20261021_011841.ulg
+[01:18:43] starting SITL (headless, world default, model x500)
+[01:18:58] connected, waiting for position estimate
+[01:18:58] MC_RATE_MODE = 1 (INDI)
+[01:19:00] armed
+[01:19:00] takeoff to 1.5 m
+[01:19:13] at 1.44 m
+[01:19:14] hold heading 95.9 deg
+[01:19:25] landing
+[01:19:31] disarmed
+[01:19:33] ULog: /home/luongduy/INDI_drone/indi_sim/logs/p5b_takeoff_vz0.15_dz0.08_r1_indi_20261021_011933.ulg
+[01:19:34] starting SITL (headless, world default, model x500_payload)
+[01:19:49] connected, waiting for position estimate
+[01:19:50] MC_RATE_MODE = 1 (INDI)
+[01:19:52] armed
+[01:19:52] takeoff to 1.5 m
+[01:20:05] at 1.44 m
+[01:20:06] hold heading 93.2 deg
+[01:20:16] landing
+[01:20:22] disarmed
+[01:20:24] ULog: /home/luongduy/INDI_drone/indi_sim/logs/p5b_takeoff_payload_vz0.15_dz0.08_r1_indi_20261021_012024.ulg
+[01:20:25] starting SITL (headless, world default, model x500)
+[01:20:38] connected, waiting for position estimate
+[01:20:39] MC_RATE_MODE = 1 (INDI)
+[01:20:41] armed
+[01:20:41] takeoff to 1.5 m
+[01:20:54] at 1.42 m
+[01:20:55] hold heading 96.4 deg
+[01:21:05] landing
+[01:21:11] disarmed
+[01:21:13] ULog: /home/luongduy/INDI_drone/indi_sim/logs/p5b_takeoff_vz0.1_dz0.08_r1_indi_20261021_012113.ulg
+[01:21:14] starting SITL (headless, world default, model x500_payload)
+[01:21:29] connected, waiting for position estimate
+[01:21:30] MC_RATE_MODE = 1 (INDI)
+[01:21:32] armed
+[01:21:32] takeoff to 1.5 m
+[01:21:45] at 1.42 m
+[01:21:46] hold heading 94.7 deg
+[01:21:56] landing
+[01:22:02] disarmed
+[01:22:04] ULog: /home/luongduy/INDI_drone/indi_sim/logs/p5b_takeoff_payload_vz0.1_dz0.08_r1_indi_20261021_012204.ulg
+[01:22:05] starting SITL (headless, world default, model x500)
+[01:22:21] connected, waiting for position estimate
+[01:22:21] MC_RATE_MODE = 0 (PID)
+[01:22:23] armed
+[01:22:23] takeoff to 1.5 m
+[01:22:36] at 1.44 m
+[01:22:37] hold heading 96.5 deg
+[01:22:45] disturbance roll_pulse_1
+[01:22:52] disturbance roll_pulse_1.75
+[01:22:58] disturbance roll_pulse_2.5
+[01:23:04] disturbance yaw_pulse_0.2
+[01:23:10] disturbance yaw_pulse_0.4
+[01:23:17] disturbance yaw_pulse_0.6
+[01:23:23] disturbance force_n_10
+[01:23:29] disturbance force_n_20
+[01:23:35] disturbance force_n_30
+[01:23:44] landing
+[01:23:50] disarmed
+[01:23:52] ULog: /home/luongduy/INDI_drone/indi_sim/logs/p5b_pulse_r2_pid_20261021_012352.ulg
+[01:23:54] starting SITL (headless, world default, model x500)
+[01:24:09] connected, waiting for position estimate
+[01:24:09] MC_RATE_MODE = 1 (INDI)
+[01:24:11] armed
+[01:24:12] takeoff to 1.5 m
+[01:24:24] at 1.45 m
+[01:24:25] hold heading 96.4 deg
+[01:24:34] disturbance roll_pulse_1
+[01:24:40] disturbance roll_pulse_1.75
+[01:24:46] disturbance roll_pulse_2.5
+[01:24:52] disturbance yaw_pulse_0.2
+[01:24:59] disturbance yaw_pulse_0.4
+[01:25:05] disturbance yaw_pulse_0.6
+[01:25:11] disturbance force_n_10
+[01:25:17] disturbance force_n_20
+[01:25:23] disturbance force_n_30
+[01:25:32] landing
+[01:25:39] disarmed
+[01:25:41] ULog: /home/luongduy/INDI_drone/indi_sim/logs/p5b_pulse_r2_indi_20261021_012541.ulg
+[01:25:42] starting SITL (headless, world default, model x500)
+[01:25:57] connected, waiting for position estimate
+[01:25:58] MC_RATE_MODE = 0 (PID)
+[01:26:00] armed
+[01:26:00] takeoff to 1.5 m
+[01:26:12] at 1.46 m
+[01:26:14] hold heading 96.2 deg
+[01:26:22] disturbance manip_low_roll_step
+[01:26:32] disturbance manip_low_roll_ramp
+[01:26:42] disturbance manip_low_roll_sin0.5
+[01:26:54] disturbance manip_low_roll_sin1
+[01:27:04] disturbance manip_low_pitch_step
+[01:27:14] disturbance manip_low_pitch_ramp
+[01:27:24] disturbance manip_low_pitch_sin0.5
+[01:27:36] disturbance manip_low_pitch_sin1
+[01:27:48] landing
+[01:27:55] disarmed
+[01:27:57] ULog: /home/luongduy/INDI_drone/indi_sim/logs/p5b_manip_low_r2_pid_20261021_012757.ulg
+[01:27:58] starting SITL (headless, world default, model x500)
+[01:28:13] connected, waiting for position estimate
+[01:28:14] MC_RATE_MODE = 1 (INDI)
+[01:28:16] armed
+[01:28:16] takeoff to 1.5 m
+[01:28:28] at 1.46 m
+[01:28:30] hold heading 95.7 deg
+[01:28:38] disturbance manip_low_roll_step
+[01:28:48] disturbance manip_low_roll_ramp
+[01:28:58] disturbance manip_low_roll_sin0.5
+[01:29:10] disturbance manip_low_roll_sin1
+[01:29:20] disturbance manip_low_pitch_step
+[01:29:30] disturbance manip_low_pitch_ramp
+[01:29:40] disturbance manip_low_pitch_sin0.5
+[01:29:52] disturbance manip_low_pitch_sin1
+[01:30:04] landing
+[01:30:11] disarmed
+[01:30:13] ULog: /home/luongduy/INDI_drone/indi_sim/logs/p5b_manip_low_r2_indi_20261021_013013.ulg
+[01:30:14] starting SITL (headless, world default, model x500)
+[01:30:30] connected, waiting for position estimate
+[01:30:30] MC_RATE_MODE = 0 (PID)
+[01:30:32] armed
+[01:30:32] takeoff to 1.5 m
+[01:30:45] at 1.44 m
+[01:30:46] hold heading 96.2 deg
+[01:30:54] disturbance manip_high_roll_step
+[01:31:04] disturbance manip_high_roll_ramp
+[01:31:14] disturbance manip_high_roll_sin0.5
+[01:31:26] disturbance manip_high_roll_sin1
+[01:31:36] disturbance manip_high_pitch_step
+[01:31:46] disturbance manip_high_pitch_ramp
+[01:31:56] disturbance manip_high_pitch_sin0.5
+[01:32:08] disturbance manip_high_pitch_sin1
+[01:32:20] landing
+[01:32:27] disarmed
+[01:32:29] ULog: /home/luongduy/INDI_drone/indi_sim/logs/p5b_manip_high_r2_pid_20261021_013229.ulg
+[01:32:31] starting SITL (headless, world default, model x500)
+[01:32:46] connected, waiting for position estimate
+[01:32:46] MC_RATE_MODE = 1 (INDI)
+[01:32:48] armed
+[01:32:48] takeoff to 1.5 m
+[01:33:01] at 1.45 m
+[01:33:02] hold heading 95.8 deg
+[01:33:10] disturbance manip_high_roll_step
+[01:33:20] disturbance manip_high_roll_ramp
+[01:33:31] disturbance manip_high_roll_sin0.5
+[01:33:43] disturbance manip_high_roll_sin1
+[01:33:53] disturbance manip_high_pitch_step
+[01:34:03] disturbance manip_high_pitch_ramp
+[01:34:13] disturbance manip_high_pitch_sin0.5
+[01:34:25] disturbance manip_high_pitch_sin1
+[01:34:37] landing
+[01:34:43] disarmed
+[01:34:45] ULog: /home/luongduy/INDI_drone/indi_sim/logs/p5b_manip_high_r2_indi_20261021_013445.ulg
+[01:34:47] starting SITL (headless, world default, model x500_payload)
+[01:35:02] connected, waiting for position estimate
+[01:35:03] MC_RATE_MODE = 0 (PID)
+[01:35:05] armed
+[01:35:05] takeoff to 1.5 m
+[01:35:18] at 1.44 m
+[01:35:19] hold heading 96.5 deg
+[01:35:49] landing
+[01:35:55] disarmed
+[01:35:57] ULog: /home/luongduy/INDI_drone/indi_sim/logs/p5b_payload_r2_pid_20261021_013557.ulg
+[01:35:58] starting SITL (headless, world default, model x500_payload)
+[01:36:13] connected, waiting for position estimate
+[01:36:14] MC_RATE_MODE = 1 (INDI)
+[01:36:16] armed
+[01:36:16] takeoff to 1.5 m
+[01:36:29] at 1.44 m
+[01:36:30] hold heading 96.6 deg
+[01:37:00] landing
+[01:37:07] disarmed
+[01:37:09] ULog: /home/luongduy/INDI_drone/indi_sim/logs/p5b_payload_r2_indi_20261021_013709.ulg
+[01:37:10] starting SITL (headless, world windy, model x500_wind)
+[01:37:25] connected, waiting for position estimate
+[01:37:26] MC_RATE_MODE = 0 (PID)
+[01:37:28] armed
+[01:37:28] takeoff to 1.5 m
+[01:37:41] at 1.43 m
+[01:37:42] hold heading 95.4 deg
+[01:37:50] wind_calm (0.0, 0.0, 0.0)
+[01:37:53] wind_steady_3 (3.0, 0.0, 0.0)
+[01:38:03] wind_gust_7a (7.0, 0.0, 0.0)
+[01:38:05] wind_steady_3b (3.0, 0.0, 0.0)
+[01:38:10] wind_gust_7b (7.0, 0.0, 0.0)
+[01:38:12] wind_steady_3c (3.0, 0.0, 0.0)
+[01:38:17] wind_gust_side (3.0, 5.0, 0.0)
+[01:38:19] wind_steady_3d (3.0, 0.0, 0.0)
+[01:38:24] wind_calm_end (0.0, 0.0, 0.0)
+[01:38:31] landing
+[01:38:38] disarmed
+[01:38:40] ULog: /home/luongduy/INDI_drone/indi_sim/logs/p5b_wind_r2_pid_20261021_013840.ulg
+[01:38:41] starting SITL (headless, world windy, model x500_wind)
+[01:38:57] connected, waiting for position estimate
+[01:38:57] MC_RATE_MODE = 1 (INDI)
+[01:38:59] armed
+[01:38:59] takeoff to 1.5 m
+[01:39:12] at 1.44 m
+[01:39:13] hold heading 96.3 deg
+[01:39:21] wind_calm (0.0, 0.0, 0.0)
+[01:39:24] wind_steady_3 (3.0, 0.0, 0.0)
+[01:39:34] wind_gust_7a (7.0, 0.0, 0.0)
+[01:39:36] wind_steady_3b (3.0, 0.0, 0.0)
+[01:39:41] wind_gust_7b (7.0, 0.0, 0.0)
+[01:39:44] wind_steady_3c (3.0, 0.0, 0.0)
+[01:39:49] wind_gust_side (3.0, 5.0, 0.0)
+[01:39:51] wind_steady_3d (3.0, 0.0, 0.0)
+[01:39:56] wind_calm_end (0.0, 0.0, 0.0)
+[01:40:03] landing
+[01:40:09] disarmed
+[01:40:11] ULog: /home/luongduy/INDI_drone/indi_sim/logs/p5b_wind_r2_indi_20261021_014011.ulg
+[01:40:13] starting SITL (headless, world default, model x500)
+[01:40:28] connected, waiting for position estimate
+[01:40:29] MC_RATE_MODE = 1 (INDI)
+[01:40:31] armed
+[01:40:31] takeoff to 1.5 m
+[01:40:43] at 1.45 m
+[01:40:45] hold heading 95.6 deg
+[01:40:53] disturbance roll_pulse_1
+[01:40:59] disturbance roll_pulse_1.75
+[01:41:05] disturbance roll_pulse_2.5
+[01:41:11] disturbance yaw_pulse_0.2
+[01:41:18] disturbance yaw_pulse_0.4
+[01:41:24] disturbance yaw_pulse_0.6
+[01:41:30] disturbance force_n_10
+[01:41:36] disturbance force_n_20
+[01:41:43] disturbance force_n_30
+[01:41:51] landing
+[01:41:58] disarmed
+[01:42:00] ULog: /home/luongduy/INDI_drone/indi_sim/logs/p5b_pulse_J0.7_r2_indi_20261021_014200.ulg
+[01:42:01] starting SITL (headless, world default, model x500)
+[01:42:16] connected, waiting for position estimate
+[01:42:17] MC_RATE_MODE = 1 (INDI)
+[01:42:19] armed
+[01:42:19] takeoff to 1.5 m
+[01:42:32] at 1.44 m
+[01:42:33] hold heading 95.9 deg
+[01:42:41] disturbance manip_low_roll_step
+[01:42:51] disturbance manip_low_roll_ramp
+[01:43:01] disturbance manip_low_roll_sin0.5
+[01:43:13] disturbance manip_low_roll_sin1
+[01:43:23] disturbance manip_low_pitch_step
+[01:43:33] disturbance manip_low_pitch_ramp
+[01:43:43] disturbance manip_low_pitch_sin0.5
+[01:43:55] disturbance manip_low_pitch_sin1
+[01:44:07] landing
+[01:44:14] disarmed
+[01:44:16] ULog: /home/luongduy/INDI_drone/indi_sim/logs/p5b_manip_low_J0.7_r2_indi_20261021_014416.ulg
+[01:44:17] starting SITL (headless, world default, model x500)
+[01:44:32] connected, waiting for position estimate
+[01:44:33] MC_RATE_MODE = 1 (INDI)
+[01:44:35] armed
+[01:44:35] takeoff to 1.5 m
+[01:44:47] at 1.46 m
+[01:44:47] hold heading 96.0 deg
+[01:44:55] disturbance manip_high_roll_step
+[01:45:05] disturbance manip_high_roll_ramp
+[01:45:15] disturbance manip_high_roll_sin0.5
+[01:45:27] disturbance manip_high_roll_sin1
+[01:45:37] disturbance manip_high_pitch_step
+[01:45:47] disturbance manip_high_pitch_ramp
+[01:45:57] disturbance manip_high_pitch_sin0.5
+[01:46:09] disturbance manip_high_pitch_sin1
+[01:46:21] landing
+[01:46:28] disarmed
+[01:46:30] ULog: /home/luongduy/INDI_drone/indi_sim/logs/p5b_manip_high_J0.7_r2_indi_20261021_014630.ulg
+[01:46:32] starting SITL (headless, world default, model x500)
+[01:46:47] connected, waiting for position estimate
+[01:46:47] MC_RATE_MODE = 1 (INDI)
+[01:46:49] armed
+[01:46:49] takeoff to 1.5 m
+[01:47:02] at 1.45 m
+[01:47:03] hold heading 97.0 deg
+[01:47:12] disturbance roll_pulse_1
+[01:47:18] disturbance roll_pulse_1.75
+[01:47:24] disturbance roll_pulse_2.5
+[01:47:30] disturbance yaw_pulse_0.2
+[01:47:37] disturbance yaw_pulse_0.4
+[01:47:43] disturbance yaw_pulse_0.6
+[01:47:49] disturbance force_n_10
+[01:47:55] disturbance force_n_20
+[01:48:02] disturbance force_n_30
+[01:48:10] landing
+[01:48:17] disarmed
+[01:48:19] ULog: /home/luongduy/INDI_drone/indi_sim/logs/p5b_pulse_J1.3_r2_indi_20261021_014819.ulg
+[01:48:20] starting SITL (headless, world default, model x500)
+[01:48:35] connected, waiting for position estimate
+[01:48:36] MC_RATE_MODE = 1 (INDI)
+[01:48:38] armed
+[01:48:38] takeoff to 1.5 m
+[01:48:50] at 1.43 m
+[01:48:52] hold heading 96.1 deg
+[01:49:00] disturbance manip_low_roll_step
+[01:49:10] disturbance manip_low_roll_ramp
+[01:49:20] disturbance manip_low_roll_sin0.5
+[01:49:32] disturbance manip_low_roll_sin1
+[01:49:42] disturbance manip_low_pitch_step
+[01:49:52] disturbance manip_low_pitch_ramp
+[01:50:02] disturbance manip_low_pitch_sin0.5
+[01:50:14] disturbance manip_low_pitch_sin1
+[01:50:26] landing
+[01:50:33] disarmed
+[01:50:35] ULog: /home/luongduy/INDI_drone/indi_sim/logs/p5b_manip_low_J1.3_r2_indi_20261021_015035.ulg
+[01:50:36] starting SITL (headless, world default, model x500)
+[01:50:51] connected, waiting for position estimate
+[01:50:52] MC_RATE_MODE = 1 (INDI)
+[01:50:54] armed
+[01:50:54] takeoff to 1.5 m
+[01:51:06] at 1.47 m
+[01:51:08] hold heading 95.8 deg
+[01:51:16] disturbance manip_high_roll_step
+[01:51:26] disturbance manip_high_roll_ramp
+[01:51:36] disturbance manip_high_roll_sin0.5
+[01:51:48] disturbance manip_high_roll_sin1
+[01:51:58] disturbance manip_high_pitch_step
+[01:52:08] disturbance manip_high_pitch_ramp
+[01:52:18] disturbance manip_high_pitch_sin0.5
+[01:52:30] disturbance manip_high_pitch_sin1
+[01:52:42] landing
+[01:52:49] disarmed
+[01:52:51] ULog: /home/luongduy/INDI_drone/indi_sim/logs/p5b_manip_high_J1.3_r2_indi_20261021_015251.ulg
+[01:52:52] starting SITL (headless, world default)
+[01:53:06] connected, waiting for position estimate
+[01:53:06] MC_RATE_MODE = 0 (PID)
+[01:53:08] armed
+[01:53:08] takeoff to 2.0 m
+[01:53:22] at 1.93 m
+[01:53:22] hover 20 s
+[01:53:42] landing
+[01:53:49] disarmed
+[01:53:51] ULog: /home/luongduy/INDI_drone/indi_sim/logs/p5b_hover_r2_pid_20261021_015351.ulg
+[01:53:53] starting SITL (headless, world default)
+[01:54:06] connected, waiting for position estimate
+[01:54:07] MC_RATE_MODE = 1 (INDI)
+[01:54:09] armed
+[01:54:09] takeoff to 2.0 m
+[01:54:21] at 1.96 m
+[01:54:21] hover 20 s
+[01:54:41] landing
+[01:54:48] disarmed
+[01:54:50] ULog: /home/luongduy/INDI_drone/indi_sim/logs/p5b_hover_r2_indi_20261021_015450.ulg
+[01:54:51] starting SITL (headless, world default)
+[01:55:04] connected, waiting for position estimate
+[01:55:05] MC_RATE_MODE = 1 (INDI)
+[01:55:07] armed
+[01:55:07] takeoff to 2.0 m
+[01:55:19] at 1.95 m
+[01:55:19] hover 20 s
+[01:55:39] landing
+[01:55:46] disarmed
+[01:55:48] ULog: /home/luongduy/INDI_drone/indi_sim/logs/p5b_hover_J0.7_r2_indi_20261021_015548.ulg
+[01:55:49] starting SITL (headless, world default)
+[01:56:03] connected, waiting for position estimate
+[01:56:04] MC_RATE_MODE = 1 (INDI)
+[01:56:06] armed
+[01:56:06] takeoff to 2.0 m
+[01:56:18] at 1.96 m
+[01:56:18] hover 20 s
+[01:56:38] landing
+[01:56:46] disarmed
+[01:56:48] ULog: /home/luongduy/INDI_drone/indi_sim/logs/p5b_hover_J1.3_r2_indi_20261021_015648.ulg
+[01:56:49] starting SITL (headless, world default, model x500)
+[01:57:04] connected, waiting for position estimate
+[01:57:05] MC_RATE_MODE = 1 (INDI)
+[01:57:07] armed
+[01:57:07] takeoff to 1.5 m
+[01:57:19] at 1.44 m
+[01:57:21] hold heading 95.8 deg
+[01:57:31] landing
+[01:57:37] disarmed
+[01:57:39] ULog: /home/luongduy/INDI_drone/indi_sim/logs/p5b_takeoff_vz0.15_dz0.08_r2_indi_20261021_015739.ulg
+[01:57:40] starting SITL (headless, world default, model x500_payload)
+[01:57:56] connected, waiting for position estimate
+[01:57:56] MC_RATE_MODE = 1 (INDI)
+[01:57:58] armed
+[01:57:58] takeoff to 1.5 m
+[01:58:11] at 1.43 m
+[01:58:12] hold heading 95.2 deg
+[01:58:22] landing
+[01:58:28] disarmed
+[01:58:30] ULog: /home/luongduy/INDI_drone/indi_sim/logs/p5b_takeoff_payload_vz0.15_dz0.08_r2_indi_20261021_015830.ulg
+[01:58:31] starting SITL (headless, world default, model x500)
+[01:58:44] connected, waiting for position estimate
+[01:58:45] MC_RATE_MODE = 1 (INDI)
+[01:58:47] armed
+[01:58:47] takeoff to 1.5 m
+[01:58:59] at 1.45 m
+[01:59:01] hold heading 95.8 deg
+[01:59:11] landing
+[01:59:18] disarmed
+[01:59:20] ULog: /home/luongduy/INDI_drone/indi_sim/logs/p5b_takeoff_vz0.1_dz0.08_r2_indi_20261021_015920.ulg
+[01:59:21] starting SITL (headless, world default, model x500_payload)
+[01:59:36] connected, waiting for position estimate
+[01:59:37] MC_RATE_MODE = 1 (INDI)
+[01:59:39] armed
+[01:59:39] takeoff to 1.5 m
+[01:59:52] at 1.43 m
+[01:59:53] hold heading 95.8 deg
+[02:00:03] landing
+[02:00:09] disarmed
+[02:00:11] ULog: /home/luongduy/INDI_drone/indi_sim/logs/p5b_takeoff_payload_vz0.1_dz0.08_r2_indi_20261021_020011.ulg
+[02:00:12] starting SITL (headless, world default, model x500)
+[02:00:27] connected, waiting for position estimate
+[02:00:28] MC_RATE_MODE = 0 (PID)
+[02:00:30] armed
+[02:00:30] takeoff to 1.5 m
+[02:00:42] at 1.45 m
+[02:00:44] hold heading 96.0 deg
+[02:00:52] disturbance roll_pulse_1
+[02:00:58] disturbance roll_pulse_1.75
+[02:01:05] disturbance roll_pulse_2.5
+[02:01:11] disturbance yaw_pulse_0.2
+[02:01:17] disturbance yaw_pulse_0.4
+[02:01:23] disturbance yaw_pulse_0.6
+[02:01:30] disturbance force_n_10
+[02:01:36] disturbance force_n_20
+[02:01:42] disturbance force_n_30
+[02:01:51] landing
+[02:01:57] disarmed
+[02:01:59] ULog: /home/luongduy/INDI_drone/indi_sim/logs/p5b_pulse_r3_pid_20261021_020159.ulg
+[02:02:01] starting SITL (headless, world default, model x500)
+[02:02:16] connected, waiting for position estimate
+[02:02:17] MC_RATE_MODE = 1 (INDI)
+[02:02:19] armed
+[02:02:19] takeoff to 1.5 m
+[02:02:31] at 1.45 m
+[02:02:33] hold heading 95.6 deg
+[02:02:41] disturbance roll_pulse_1
+[02:02:47] disturbance roll_pulse_1.75
+[02:02:53] disturbance roll_pulse_2.5
+[02:02:59] disturbance yaw_pulse_0.2
+[02:03:06] disturbance yaw_pulse_0.4
+[02:03:12] disturbance yaw_pulse_0.6
+[02:03:18] disturbance force_n_10
+[02:03:24] disturbance force_n_20
+[02:03:31] disturbance force_n_30
+[02:03:39] landing
+[02:03:46] disarmed
+[02:03:48] ULog: /home/luongduy/INDI_drone/indi_sim/logs/p5b_pulse_r3_indi_20261021_020348.ulg
+[02:03:49] starting SITL (headless, world default, model x500)
+[02:04:02] connected, waiting for position estimate
+[02:04:02] MC_RATE_MODE = 0 (PID)
+[02:04:04] armed
+[02:04:04] takeoff to 1.5 m
+[02:04:17] at 1.42 m
+[02:04:18] hold heading 95.6 deg
+[02:04:26] disturbance manip_low_roll_step
+[02:04:36] disturbance manip_low_roll_ramp
+[02:04:46] disturbance manip_low_roll_sin0.5
+[02:04:58] disturbance manip_low_roll_sin1
+[02:05:08] disturbance manip_low_pitch_step
+[02:05:18] disturbance manip_low_pitch_ramp
+[02:05:28] disturbance manip_low_pitch_sin0.5
+[02:05:40] disturbance manip_low_pitch_sin1
+[02:05:52] landing
+[02:05:59] disarmed
+[02:06:01] ULog: /home/luongduy/INDI_drone/indi_sim/logs/p5b_manip_low_r3_pid_20261021_020601.ulg
+[02:06:03] starting SITL (headless, world default, model x500)
+[02:06:18] connected, waiting for position estimate
+[02:06:18] MC_RATE_MODE = 1 (INDI)
+[02:06:20] armed
+[02:06:20] takeoff to 1.5 m
+[02:06:32] at 1.46 m
+[02:06:34] hold heading 95.9 deg
+[02:06:42] disturbance manip_low_roll_step
+[02:06:52] disturbance manip_low_roll_ramp
+[02:07:03] disturbance manip_low_roll_sin0.5
+[02:07:15] disturbance manip_low_roll_sin1
+[02:07:25] disturbance manip_low_pitch_step
+[02:07:35] disturbance manip_low_pitch_ramp
+[02:07:45] disturbance manip_low_pitch_sin0.5
+[02:07:57] disturbance manip_low_pitch_sin1
+[02:08:09] landing
+[02:08:16] disarmed
+[02:08:18] ULog: /home/luongduy/INDI_drone/indi_sim/logs/p5b_manip_low_r3_indi_20261021_020818.ulg
+[02:08:19] starting SITL (headless, world default, model x500)
+[02:08:34] connected, waiting for position estimate
+[02:08:35] MC_RATE_MODE = 0 (PID)
+[02:08:37] armed
+[02:08:37] takeoff to 1.5 m
+[02:08:49] at 1.45 m
+[02:08:51] hold heading 95.9 deg
+[02:08:59] disturbance manip_high_roll_step
+[02:09:09] disturbance manip_high_roll_ramp
+[02:09:19] disturbance manip_high_roll_sin0.5
+[02:09:31] disturbance manip_high_roll_sin1
+[02:09:41] disturbance manip_high_pitch_step
+[02:09:51] disturbance manip_high_pitch_ramp
+[02:10:01] disturbance manip_high_pitch_sin0.5
+[02:10:13] disturbance manip_high_pitch_sin1
+[02:10:25] landing
+[02:10:32] disarmed
+[02:10:34] ULog: /home/luongduy/INDI_drone/indi_sim/logs/p5b_manip_high_r3_pid_20261021_021034.ulg
+[02:10:35] starting SITL (headless, world default, model x500)
+[02:10:50] connected, waiting for position estimate
+[02:10:51] MC_RATE_MODE = 1 (INDI)
+[02:10:53] armed
+[02:10:53] takeoff to 1.5 m
+[02:11:05] at 1.42 m
+[02:11:07] hold heading 95.4 deg
+[02:11:15] disturbance manip_high_roll_step
+[02:11:25] disturbance manip_high_roll_ramp
+[02:11:35] disturbance manip_high_roll_sin0.5
+[02:11:47] disturbance manip_high_roll_sin1
+[02:11:57] disturbance manip_high_pitch_step
+[02:12:07] disturbance manip_high_pitch_ramp
+[02:12:17] disturbance manip_high_pitch_sin0.5
+[02:12:29] disturbance manip_high_pitch_sin1
+[02:12:41] landing
+[02:12:48] disarmed
+[02:12:50] ULog: /home/luongduy/INDI_drone/indi_sim/logs/p5b_manip_high_r3_indi_20261021_021250.ulg
+[02:12:51] starting SITL (headless, world default, model x500_payload)
+[02:13:06] connected, waiting for position estimate
+[02:13:07] MC_RATE_MODE = 0 (PID)
+[02:13:09] armed
+[02:13:09] takeoff to 1.5 m
+[02:13:22] at 1.43 m
+[02:13:23] hold heading 96.8 deg
+[02:13:53] landing
+[02:13:59] disarmed
+[02:14:01] ULog: /home/luongduy/INDI_drone/indi_sim/logs/p5b_payload_r3_pid_20261021_021401.ulg
+[02:14:03] starting SITL (headless, world default, model x500_payload)
+[02:14:15] connected, waiting for position estimate
+[02:14:16] MC_RATE_MODE = 1 (INDI)
+[02:14:18] armed
+[02:14:18] takeoff to 1.5 m
+[02:14:30] at 1.46 m
+[02:14:32] hold heading 94.4 deg
+[02:15:02] landing
+[02:15:08] disarmed
+[02:15:10] ULog: /home/luongduy/INDI_drone/indi_sim/logs/p5b_payload_r3_indi_20261021_021510.ulg
+[02:15:11] starting SITL (headless, world windy, model x500_wind)
+[02:15:26] connected, waiting for position estimate
+[02:15:27] MC_RATE_MODE = 0 (PID)
+[02:15:29] armed
+[02:15:29] takeoff to 1.5 m
+[02:15:41] at 1.45 m
+[02:15:43] hold heading 96.9 deg
+[02:15:51] wind_calm (0.0, 0.0, 0.0)
+[02:15:54] wind_steady_3 (3.0, 0.0, 0.0)
+[02:16:04] wind_gust_7a (7.0, 0.0, 0.0)
+[02:16:06] wind_steady_3b (3.0, 0.0, 0.0)
+[02:16:11] wind_gust_7b (7.0, 0.0, 0.0)
+[02:16:13] wind_steady_3c (3.0, 0.0, 0.0)
+[02:16:18] wind_gust_side (3.0, 5.0, 0.0)
+[02:16:20] wind_steady_3d (3.0, 0.0, 0.0)
+[02:16:25] wind_calm_end (0.0, 0.0, 0.0)
+[02:16:32] landing
+[02:16:39] disarmed
+[02:16:41] ULog: /home/luongduy/INDI_drone/indi_sim/logs/p5b_wind_r3_pid_20261021_021641.ulg
+[02:16:42] starting SITL (headless, world windy, model x500_wind)
+[02:16:58] connected, waiting for position estimate
+[02:16:58] MC_RATE_MODE = 1 (INDI)
+[02:17:00] armed
+[02:17:00] takeoff to 1.5 m
+[02:17:12] at 1.46 m
+[02:17:14] hold heading 95.9 deg
+[02:17:22] wind_calm (0.0, 0.0, 0.0)
+[02:17:25] wind_steady_3 (3.0, 0.0, 0.0)
+[02:17:35] wind_gust_7a (7.0, 0.0, 0.0)
+[02:17:37] wind_steady_3b (3.0, 0.0, 0.0)
+[02:17:42] wind_gust_7b (7.0, 0.0, 0.0)
+[02:17:44] wind_steady_3c (3.0, 0.0, 0.0)
+[02:17:49] wind_gust_side (3.0, 5.0, 0.0)
+[02:17:51] wind_steady_3d (3.0, 0.0, 0.0)
+[02:17:57] wind_calm_end (0.0, 0.0, 0.0)
+[02:18:04] landing
+[02:18:10] disarmed
+[02:18:12] ULog: /home/luongduy/INDI_drone/indi_sim/logs/p5b_wind_r3_indi_20261021_021812.ulg
+[02:18:14] starting SITL (headless, world default, model x500)
+[02:18:29] connected, waiting for position estimate
+[02:18:30] MC_RATE_MODE = 1 (INDI)
+[02:18:32] armed
+[02:18:32] takeoff to 1.5 m
+[02:18:44] at 1.43 m
+[02:18:46] hold heading 95.6 deg
+[02:18:54] disturbance roll_pulse_1
+[02:19:00] disturbance roll_pulse_1.75
+[02:19:06] disturbance roll_pulse_2.5
+[02:19:12] disturbance yaw_pulse_0.2
+[02:19:19] disturbance yaw_pulse_0.4
+[02:19:25] disturbance yaw_pulse_0.6
+[02:19:31] disturbance force_n_10
+[02:19:37] disturbance force_n_20
+[02:19:44] disturbance force_n_30
+[02:19:52] landing
+[02:19:59] disarmed
+[02:20:01] ULog: /home/luongduy/INDI_drone/indi_sim/logs/p5b_pulse_J0.7_r3_indi_20261021_022001.ulg
+[02:20:02] starting SITL (headless, world default, model x500)
+[02:20:17] connected, waiting for position estimate
+[02:20:18] MC_RATE_MODE = 1 (INDI)
+[02:20:20] armed
+[02:20:20] takeoff to 1.5 m
+[02:20:32] at 1.44 m
+[02:20:34] hold heading 95.4 deg
+[02:20:42] disturbance manip_low_roll_step
+[02:20:52] disturbance manip_low_roll_ramp
+[02:21:02] disturbance manip_low_roll_sin0.5
+[02:21:14] disturbance manip_low_roll_sin1
+[02:21:24] disturbance manip_low_pitch_step
+[02:21:34] disturbance manip_low_pitch_ramp
+[02:21:44] disturbance manip_low_pitch_sin0.5
+[02:21:56] disturbance manip_low_pitch_sin1
+[02:22:08] landing
+[02:22:15] disarmed
+[02:22:17] ULog: /home/luongduy/INDI_drone/indi_sim/logs/p5b_manip_low_J0.7_r3_indi_20261021_022217.ulg
+[02:22:18] starting SITL (headless, world default, model x500)
+[02:22:33] connected, waiting for position estimate
+[02:22:34] MC_RATE_MODE = 1 (INDI)
+[02:22:36] armed
+[02:22:36] takeoff to 1.5 m
+[02:22:49] at 1.44 m
+[02:22:50] hold heading 96.4 deg
+[02:22:58] disturbance manip_high_roll_step
+[02:23:08] disturbance manip_high_roll_ramp
+[02:23:18] disturbance manip_high_roll_sin0.5
+[02:23:30] disturbance manip_high_roll_sin1
+[02:23:40] disturbance manip_high_pitch_step
+[02:23:50] disturbance manip_high_pitch_ramp
+[02:24:00] disturbance manip_high_pitch_sin0.5
+[02:24:12] disturbance manip_high_pitch_sin1
+[02:24:24] landing
+[02:24:31] disarmed
+[02:24:33] ULog: /home/luongduy/INDI_drone/indi_sim/logs/p5b_manip_high_J0.7_r3_indi_20261021_022433.ulg
+[02:24:34] starting SITL (headless, world default, model x500)
+[02:24:50] connected, waiting for position estimate
+[02:24:50] MC_RATE_MODE = 1 (INDI)
+[02:24:52] armed
+[02:24:52] takeoff to 1.5 m
+[02:25:05] at 1.45 m
+[02:25:06] hold heading 96.0 deg
+[02:25:14] disturbance roll_pulse_1
+[02:25:21] disturbance roll_pulse_1.75
+[02:25:27] disturbance roll_pulse_2.5
+[02:25:33] disturbance yaw_pulse_0.2
+[02:25:39] disturbance yaw_pulse_0.4
+[02:25:46] disturbance yaw_pulse_0.6
+[02:25:52] disturbance force_n_10
+[02:25:58] disturbance force_n_20
+[02:26:04] disturbance force_n_30
+[02:26:13] landing
+[02:26:19] disarmed
+[02:26:21] ULog: /home/luongduy/INDI_drone/indi_sim/logs/p5b_pulse_J1.3_r3_indi_20261021_022621.ulg
+[02:26:23] starting SITL (headless, world default, model x500)
+[02:26:38] connected, waiting for position estimate
+[02:26:39] MC_RATE_MODE = 1 (INDI)
+[02:26:41] armed
+[02:26:41] takeoff to 1.5 m
+[02:26:53] at 1.43 m
+[02:26:55] hold heading 96.0 deg
+[02:27:03] disturbance manip_low_roll_step
+[02:27:13] disturbance manip_low_roll_ramp
+[02:27:23] disturbance manip_low_roll_sin0.5
+[02:27:35] disturbance manip_low_roll_sin1
+[02:27:45] disturbance manip_low_pitch_step
+[02:27:55] disturbance manip_low_pitch_ramp
+[02:28:05] disturbance manip_low_pitch_sin0.5
+[02:28:17] disturbance manip_low_pitch_sin1
+[02:28:29] landing
+[02:28:36] disarmed
+[02:28:38] ULog: /home/luongduy/INDI_drone/indi_sim/logs/p5b_manip_low_J1.3_r3_indi_20261021_022838.ulg
+[02:28:39] starting SITL (headless, world default, model x500)
+[02:28:54] connected, waiting for position estimate
+[02:28:55] MC_RATE_MODE = 1 (INDI)
+[02:28:57] armed
+[02:28:57] takeoff to 1.5 m
+[02:29:09] at 1.45 m
+[02:29:11] hold heading 95.5 deg
+[02:29:19] disturbance manip_high_roll_step
+[02:29:29] disturbance manip_high_roll_ramp
+[02:29:39] disturbance manip_high_roll_sin0.5
+[02:29:51] disturbance manip_high_roll_sin1
+[02:30:01] disturbance manip_high_pitch_step
+[02:30:11] disturbance manip_high_pitch_ramp
+[02:30:21] disturbance manip_high_pitch_sin0.5
+[02:30:33] disturbance manip_high_pitch_sin1
+[02:30:45] landing
+[02:30:52] disarmed
+[02:30:54] ULog: /home/luongduy/INDI_drone/indi_sim/logs/p5b_manip_high_J1.3_r3_indi_20261021_023054.ulg
+[02:30:55] starting SITL (headless, world default)
+[02:31:09] connected, waiting for position estimate
+[02:31:09] MC_RATE_MODE = 0 (PID)
+[02:31:12] armed
+[02:31:12] takeoff to 2.0 m
+[02:31:24] at 1.93 m
+[02:31:24] hover 20 s
+[02:31:44] landing
+[02:31:52] disarmed
+[02:31:54] ULog: /home/luongduy/INDI_drone/indi_sim/logs/p5b_hover_r3_pid_20261021_023154.ulg
+[02:31:55] starting SITL (headless, world default)
+[02:32:08] connected, waiting for position estimate
+[02:32:09] MC_RATE_MODE = 1 (INDI)
+[02:32:11] armed
+[02:32:11] takeoff to 2.0 m
+[02:32:23] at 1.94 m
+[02:32:23] hover 20 s
+[02:32:43] landing
+[02:32:50] disarmed
+[02:32:52] ULog: /home/luongduy/INDI_drone/indi_sim/logs/p5b_hover_r3_indi_20261021_023252.ulg
+[02:32:53] starting SITL (headless, world default)
+[02:33:07] connected, waiting for position estimate
+[02:33:07] MC_RATE_MODE = 1 (INDI)
+[02:33:09] armed
+[02:33:09] takeoff to 2.0 m
+[02:33:22] at 1.94 m
+[02:33:22] hover 20 s
+[02:33:42] landing
+[02:33:49] disarmed
+[02:33:51] ULog: /home/luongduy/INDI_drone/indi_sim/logs/p5b_hover_J0.7_r3_indi_20261021_023351.ulg
+[02:33:53] starting SITL (headless, world default)
+[02:34:06] connected, waiting for position estimate
+[02:34:07] MC_RATE_MODE = 1 (INDI)
+[02:34:09] armed
+[02:34:09] takeoff to 2.0 m
+[02:34:22] at 1.92 m
+[02:34:22] hover 20 s
+[02:34:42] landing
+[02:34:49] disarmed
+[02:34:51] ULog: /home/luongduy/INDI_drone/indi_sim/logs/p5b_hover_J1.3_r3_indi_20261021_023451.ulg
+[02:34:52] starting SITL (headless, world default, model x500)
+[02:35:07] connected, waiting for position estimate
+[02:35:08] MC_RATE_MODE = 1 (INDI)
+[02:35:10] armed
+[02:35:10] takeoff to 1.5 m
+[02:35:23] at 1.45 m
+[02:35:24] hold heading 96.3 deg
+[02:35:34] landing
+[02:35:40] disarmed
+[02:35:42] ULog: /home/luongduy/INDI_drone/indi_sim/logs/p5b_takeoff_vz0.15_dz0.08_r3_indi_20261021_023542.ulg
+[02:35:44] starting SITL (headless, world default, model x500_payload)
+[02:35:59] connected, waiting for position estimate
+[02:35:59] MC_RATE_MODE = 1 (INDI)
+[02:36:01] armed
+[02:36:02] takeoff to 1.5 m
+[02:36:14] at 1.45 m
+[02:36:15] hold heading 95.3 deg
+[02:36:26] landing
+[02:36:32] disarmed
+[02:36:34] ULog: /home/luongduy/INDI_drone/indi_sim/logs/p5b_takeoff_payload_vz0.15_dz0.08_r3_indi_20261021_023634.ulg
+[02:36:35] starting SITL (headless, world default, model x500)
+[02:36:47] connected, waiting for position estimate
+[02:36:48] MC_RATE_MODE = 1 (INDI)
+[02:36:50] armed
+[02:36:50] takeoff to 1.5 m
+[02:37:03] at 1.43 m
+[02:37:04] hold heading 95.7 deg
+[02:37:14] landing
+[02:37:20] disarmed
+[02:37:22] ULog: /home/luongduy/INDI_drone/indi_sim/logs/p5b_takeoff_vz0.1_dz0.08_r3_indi_20261021_023722.ulg
+[02:37:23] starting SITL (headless, world default, model x500_payload)
+[02:37:39] connected, waiting for position estimate
+[02:37:39] MC_RATE_MODE = 1 (INDI)
+[02:37:41] armed
+[02:37:41] takeoff to 1.5 m
+[02:37:55] at 1.43 m
+[02:37:55] hold heading 95.8 deg
+[02:38:05] landing
+[02:38:12] disarmed
+[02:38:14] ULog: /home/luongduy/INDI_drone/indi_sim/logs/p5b_takeoff_payload_vz0.1_dz0.08_r3_indi_20261021_023814.ulg
+/home/luongduy/.local/lib/python3.10/site-packages/matplotlib/projections/__init__.py:63: UserWarning: Unable to import Axes3D. This may be due to multiple versions of Matplotlib being installed (e.g. as a system package and as a pip package). As a result, the 3D projection is not available.
+  warnings.warn("Unable to import Axes3D. This may be due to multiple versions of "
+/home/luongduy/.local/lib/python3.10/site-packages/matplotlib/projections/__init__.py:63: UserWarning: Unable to import Axes3D. This may be due to multiple versions of Matplotlib being installed (e.g. as a system package and as a pip package). As a result, the 3D projection is not available.
+  warnings.warn("Unable to import Axes3D. This may be due to multiple versions of "
+/home/luongduy/INDI_drone/indi_sim/results/p5b_hover_compare.png
+/home/luongduy/INDI_drone/indi_sim/results/p5b_hover_J0.7_compare.png
+/home/luongduy/INDI_drone/indi_sim/results/p5b_hover_J1.3_compare.png
+/home/luongduy/INDI_drone/indi_sim/results/p5b_manip_high_compare.png
+/home/luongduy/INDI_drone/indi_sim/results/p5b_manip_high_J0.7_compare.png
+/home/luongduy/INDI_drone/indi_sim/results/p5b_manip_high_J1.3_compare.png
+/home/luongduy/INDI_drone/indi_sim/results/p5b_manip_low_compare.png
+/home/luongduy/INDI_drone/indi_sim/results/p5b_manip_low_J0.7_compare.png
+/home/luongduy/INDI_drone/indi_sim/results/p5b_manip_low_J1.3_compare.png
+/home/luongduy/INDI_drone/indi_sim/results/p5b_payload_compare.png
+/home/luongduy/INDI_drone/indi_sim/results/p5b_pulse_compare.png
+/home/luongduy/INDI_drone/indi_sim/results/p5b_pulse_J0.7_compare.png
+/home/luongduy/INDI_drone/indi_sim/results/p5b_pulse_J1.3_compare.png
+/home/luongduy/INDI_drone/indi_sim/results/p5b_takeoff_payload_vz0.15_dz0.08_compare.png
+/home/luongduy/INDI_drone/indi_sim/results/p5b_takeoff_payload_vz0.1_dz0.08_compare.png
+/home/luongduy/INDI_drone/indi_sim/results/p5b_takeoff_vz0.15_dz0.08_compare.png
+/home/luongduy/INDI_drone/indi_sim/results/p5b_takeoff_vz0.1_dz0.08_compare.png
+/home/luongduy/INDI_drone/indi_sim/results/p5b_wind_compare.png
+/home/luongduy/INDI_drone/indi_sim/results/p5b_pulse_variants.png
+/home/luongduy/INDI_drone/indi_sim/results/p5b_manip_low_variants.png
+/home/luongduy/INDI_drone/indi_sim/results/p5b_manip_high_variants.png

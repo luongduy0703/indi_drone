@@ -1,0 +1,88 @@
+{
+ "arm": [
+  {
+   "t_sim": 26.876,
+   "event": "move",
+   "pose": "extended",
+   "duration": 3.0
+  },
+  {
+   "t_sim": 29.92,
+   "event": "at",
+   "pose": "extended",
+   "err": 0.0063
+  },
+  {
+   "t_sim": 31.948,
+   "event": "move",
+   "pose": "home",
+   "duration": 3.0
+  },
+  {
+   "t_sim": 34.992,
+   "event": "at",
+   "pose": "home",
+   "err": 0.0071
+  },
+  {
+   "t_sim": 37.02,
+   "event": "move",
+   "pose": "home",
+   "duration": 2.0
+  }
+ ],
+ "sequence": [
+  {
+   "t": 13.612,
+   "from": "GROUND",
+   "to": "TAKEOFF"
+  },
+  {
+   "t": 20.268,
+   "from": "TAKEOFF",
+   "to": "AIRBORNE",
+   "height": 0.311
+  },
+  {
+   "t": 37.02,
+   "from": "AIRBORNE",
+   "to": "ARM_HOMING"
+  },
+  {
+   "t": 37.02,
+   "from": "ARM_HOMING",
+   "to": "ALIGN",
+   "arm_err": 0.0,
+   "height": 1.163
+  },
+  {
+   "t": 38.968,
+   "from": "ALIGN",
+   "to": "DESCEND",
+   "err": 0.0165,
+   "height": 1.168
+  },
+  {
+   "t": 44.668,
+   "from": "DESCEND",
+   "to": "COMMIT",
+   "err": 0.0141,
+   "height": 0.345
+  },
+  {
+   "t": 49.604,
+   "from": "COMMIT",
+   "to": "LANDED"
+  }
+ ],
+ "land_offset_stand": [
+  -0.1,
+  0.0
+ ],
+ "stand_setpoint_ne": [
+  0.0,
+  -0.1
+ ],
+ "landing_heading_deg": 95.96,
+ "contacts": []
+}

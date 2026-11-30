@@ -1,0 +1,83 @@
+{
+ "what": "flip",
+ "rate_mode": 1,
+ "terminated": true,
+ "time_to_termination": 1.868,
+ "armed_5s_later": true,
+ "ok": true,
+ "events": [
+  {
+   "t": 0.052,
+   "event": "home",
+   "reason": "lock"
+  },
+  {
+   "t": 5.052,
+   "event": "home",
+   "reason": "retry"
+  },
+  {
+   "t": 15.852,
+   "event": "nav_state",
+   "nav_state": 4,
+   "failsafe": false
+  },
+  {
+   "t": 15.9,
+   "event": "service",
+   "name": "/offboard_bridge/set_indi",
+   "ok": true
+  },
+  {
+   "t": 15.9,
+   "event": "rate_mode",
+   "value": 1
+  },
+  {
+   "t": 15.912,
+   "event": "service",
+   "name": "/offboard_bridge/takeoff",
+   "ok": true
+  },
+  {
+   "t": 16.416,
+   "event": "nav_state",
+   "nav_state": 14,
+   "failsafe": false
+  },
+  {
+   "t": 21.052,
+   "event": "unlocked"
+  },
+  {
+   "t": 25.6,
+   "event": "airborne"
+  },
+  {
+   "t": 30.252,
+   "event": "hover_settled"
+  },
+  {
+   "t": 34.604,
+   "event": "motor_failure",
+   "motor": 1,
+   "ok": true
+  },
+  {
+   "t": 36.472,
+   "event": "nav_state",
+   "nav_state": 13,
+   "failsafe": true
+  },
+  {
+   "t": 36.472,
+   "event": "terminated",
+   "nav_state": 13,
+   "armed": true
+  },
+  {
+   "t": 36.552,
+   "event": "locked"
+  }
+ ]
+}

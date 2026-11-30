@@ -1,0 +1,804 @@
+{
+ "what": "pick",
+ "rate_mode": 1,
+ "task_result": "GAVE_UP",
+ "ball_final_table_xy": [
+  0.11779104040001279,
+  -0.12362496150649561
+ ],
+ "landed_on_stand": true,
+ "events": [
+  {
+   "t": 0.052,
+   "event": "home",
+   "reason": "lock"
+  },
+  {
+   "t": 5.052,
+   "event": "home",
+   "reason": "retry"
+  },
+  {
+   "t": 15.004,
+   "event": "service",
+   "name": "/offboard_bridge/set_indi",
+   "ok": true
+  },
+  {
+   "t": 15.004,
+   "event": "rate_mode",
+   "value": 1
+  },
+  {
+   "t": 15.012,
+   "event": "service",
+   "name": "/offboard_bridge/takeoff",
+   "ok": true
+  },
+  {
+   "t": 16.1,
+   "event": "work_position",
+   "at_work": true,
+   "err": 0.016
+  },
+  {
+   "t": 17.652,
+   "event": "work_position",
+   "at_work": false,
+   "err": 0.0306
+  },
+  {
+   "t": 20.1,
+   "event": "unlocked"
+  },
+  {
+   "t": 20.156,
+   "event": "task_description_sent"
+  },
+  {
+   "t": 20.2,
+   "event": "task_state",
+   "state": "MOVING_TO_REST"
+  },
+  {
+   "t": 21.452,
+   "event": "work_position",
+   "at_work": true,
+   "err": 0.0208
+  },
+  {
+   "t": 21.652,
+   "event": "work_position",
+   "at_work": false,
+   "err": 0.0313
+  },
+  {
+   "t": 24.308,
+   "event": "task_state",
+   "state": "COOLDOWN: at rest"
+  },
+  {
+   "t": 24.504,
+   "event": "work_position",
+   "at_work": true,
+   "err": 0.0134
+  },
+  {
+   "t": 24.752,
+   "event": "airborne"
+  },
+  {
+   "t": 25.2,
+   "event": "work_position",
+   "at_work": false,
+   "err": 0.0303
+  },
+  {
+   "t": 26.4,
+   "event": "task_state",
+   "state": "IDLE"
+  },
+  {
+   "t": 26.5,
+   "event": "task_state",
+   "state": "IDLE: object not visible"
+  },
+  {
+   "t": 27.3,
+   "event": "work_position",
+   "at_work": true,
+   "err": 0.0134
+  },
+  {
+   "t": 27.4,
+   "event": "task_state",
+   "state": "SETTLING: object at (+0.029, -1.306), waiting for it to stop"
+  },
+  {
+   "t": 27.5,
+   "event": "task_state",
+   "state": "SETTLING: object at (+0.026, -1.306), waiting for it to stop"
+  },
+  {
+   "t": 27.6,
+   "event": "task_state",
+   "state": "SETTLING: object at (+0.021, -1.306), waiting for it to stop"
+  },
+  {
+   "t": 27.7,
+   "event": "task_state",
+   "state": "SETTLING: object at (+0.017, -1.307), waiting for it to stop"
+  },
+  {
+   "t": 27.8,
+   "event": "task_state",
+   "state": "SETTLING: object at (+0.015, -1.307), waiting for it to stop"
+  },
+  {
+   "t": 27.9,
+   "event": "task_state",
+   "state": "SETTLING: object at (+0.011, -1.308), waiting for it to stop"
+  },
+  {
+   "t": 28.0,
+   "event": "task_state",
+   "state": "SETTLING: object at (+0.009, -1.308), waiting for it to stop"
+  },
+  {
+   "t": 28.1,
+   "event": "task_state",
+   "state": "SETTLING: object at (+0.004, -1.309), waiting for it to stop"
+  },
+  {
+   "t": 28.3,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.001, -1.310), waiting for it to stop"
+  },
+  {
+   "t": 28.4,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.006, -1.311), waiting for it to stop"
+  },
+  {
+   "t": 28.5,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.010, -1.312), waiting for it to stop"
+  },
+  {
+   "t": 28.6,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.012, -1.312), waiting for it to stop"
+  },
+  {
+   "t": 28.7,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.018, -1.313), waiting for it to stop"
+  },
+  {
+   "t": 28.9,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.026, -1.314), waiting for it to stop"
+  },
+  {
+   "t": 29.1,
+   "event": "task_state",
+   "state": "SETTLING: object at (-0.032, -1.316), waiting for it to stop"
+  },
+  {
+   "t": 29.152,
+   "event": "work_position",
+   "at_work": false,
+   "err": 0.0321
+  },
+  {
+   "t": 29.408,
+   "event": "hover_settled"
+  },
+  {
+   "t": 29.5,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (-0.013, -1.312)"
+  },
+  {
+   "t": 29.504,
+   "event": "task_state",
+   "state": "IDLE: object out of reach"
+  },
+  {
+   "t": 29.6,
+   "event": "task_state",
+   "state": "IDLE: object not visible"
+  },
+  {
+   "t": 37.5,
+   "event": "work_position",
+   "at_work": true,
+   "err": 0.0291
+  },
+  {
+   "t": 37.552,
+   "event": "work_position",
+   "at_work": false,
+   "err": 0.0315
+  },
+  {
+   "t": 39.552,
+   "event": "work_position",
+   "at_work": true,
+   "err": 0.0243
+  },
+  {
+   "t": 39.6,
+   "event": "task_state",
+   "state": "IDLE"
+  },
+  {
+   "t": 42.532,
+   "event": "over_table"
+  },
+  {
+   "t": 42.532,
+   "event": "ball_moved",
+   "table_xy": [
+    0.1,
+    -0.05
+   ],
+   "ok": true
+  },
+  {
+   "t": 42.9,
+   "event": "task_state",
+   "state": "SETTLING: object at (+0.114, -0.040), waiting for it to stop"
+  },
+  {
+   "t": 43.0,
+   "event": "task_state",
+   "state": "SETTLING: object at (+0.114, -0.042), waiting for it to stop"
+  },
+  {
+   "t": 43.1,
+   "event": "task_state",
+   "state": "SETTLING: object at (+0.113, -0.044), waiting for it to stop"
+  },
+  {
+   "t": 43.2,
+   "event": "task_state",
+   "state": "SETTLING: object at (+0.113, -0.048), waiting for it to stop"
+  },
+  {
+   "t": 43.3,
+   "event": "task_state",
+   "state": "SETTLING: object at (+0.113, -0.049), waiting for it to stop"
+  },
+  {
+   "t": 43.352,
+   "event": "work_position",
+   "at_work": false,
+   "err": 0.0311
+  },
+  {
+   "t": 43.4,
+   "event": "task_state",
+   "state": "SETTLING: object at (+0.113, -0.051), waiting for it to stop"
+  },
+  {
+   "t": 43.9,
+   "event": "task_state",
+   "state": "IDLE: object not visible"
+  },
+  {
+   "t": 44.752,
+   "event": "work_position",
+   "at_work": true,
+   "err": 0.0155
+  },
+  {
+   "t": 44.8,
+   "event": "task_state",
+   "state": "SETTLING: object at (+0.161, -0.071), waiting for it to stop"
+  },
+  {
+   "t": 44.9,
+   "event": "task_state",
+   "state": "SETTLING: object at (+0.162, -0.069), waiting for it to stop"
+  },
+  {
+   "t": 45.0,
+   "event": "task_state",
+   "state": "SETTLING: object at (+0.166, -0.067), waiting for it to stop"
+  },
+  {
+   "t": 45.1,
+   "event": "task_state",
+   "state": "SETTLING: object at (+0.167, -0.070), waiting for it to stop"
+  },
+  {
+   "t": 45.152,
+   "event": "work_position",
+   "at_work": false,
+   "err": 0.0323
+  },
+  {
+   "t": 45.2,
+   "event": "task_state",
+   "state": "SETTLING: object at (+0.168, -0.071), waiting for it to stop"
+  },
+  {
+   "t": 45.7,
+   "event": "task_state",
+   "state": "IDLE: object not visible"
+  },
+  {
+   "t": 48.052,
+   "event": "work_position",
+   "at_work": true,
+   "err": 0.0113
+  },
+  {
+   "t": 48.1,
+   "event": "task_state",
+   "state": "SETTLING: object at (+0.157, -0.058), waiting for it to stop"
+  },
+  {
+   "t": 48.2,
+   "event": "task_state",
+   "state": "SETTLING: object at (+0.159, -0.058), waiting for it to stop"
+  },
+  {
+   "t": 48.3,
+   "event": "task_state",
+   "state": "SETTLING: object at (+0.162, -0.056), waiting for it to stop"
+  },
+  {
+   "t": 48.4,
+   "event": "task_state",
+   "state": "SETTLING: object at (+0.164, -0.056), waiting for it to stop"
+  },
+  {
+   "t": 48.6,
+   "event": "task_state",
+   "state": "SETTLING: object at (+0.167, -0.053), waiting for it to stop"
+  },
+  {
+   "t": 48.7,
+   "event": "task_state",
+   "state": "SETTLING: object at (+0.170, -0.051), waiting for it to stop"
+  },
+  {
+   "t": 48.8,
+   "event": "task_state",
+   "state": "SETTLING: object at (+0.172, -0.048), waiting for it to stop"
+  },
+  {
+   "t": 49.0,
+   "event": "task_state",
+   "state": "SETTLING: object at (+0.174, -0.044), waiting for it to stop"
+  },
+  {
+   "t": 49.2,
+   "event": "task_state",
+   "state": "SETTLING: object at (+0.175, -0.041), waiting for it to stop"
+  },
+  {
+   "t": 49.3,
+   "event": "task_state",
+   "state": "SETTLING: object at (+0.174, -0.037), waiting for it to stop"
+  },
+  {
+   "t": 49.4,
+   "event": "task_state",
+   "state": "SETTLING: object at (+0.174, -0.036), waiting for it to stop"
+  },
+  {
+   "t": 49.4,
+   "event": "work_position",
+   "at_work": false,
+   "err": 0.0303
+  },
+  {
+   "t": 49.5,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (+0.169, -0.049)"
+  },
+  {
+   "t": 49.644,
+   "event": "task_state",
+   "state": "RETURNING: object at (+0.169, -0.049), attempt 1"
+  },
+  {
+   "t": 62.052,
+   "event": "work_position",
+   "at_work": true,
+   "err": 0.0257
+  },
+  {
+   "t": 64.152,
+   "event": "work_position",
+   "at_work": false,
+   "err": 0.0314
+  },
+  {
+   "t": 65.664,
+   "event": "task_state",
+   "state": "COOLDOWN: object put back on the home point"
+  },
+  {
+   "t": 66.256,
+   "event": "work_position",
+   "at_work": true,
+   "err": 0.0266
+  },
+  {
+   "t": 67.7,
+   "event": "task_state",
+   "state": "IDLE"
+  },
+  {
+   "t": 67.8,
+   "event": "task_state",
+   "state": "SETTLING: object at (+0.103, -0.070), waiting for it to stop"
+  },
+  {
+   "t": 67.9,
+   "event": "task_state",
+   "state": "SETTLING: object at (+0.105, -0.070), waiting for it to stop"
+  },
+  {
+   "t": 68.2,
+   "event": "task_state",
+   "state": "SETTLING: object at (+0.106, -0.069), waiting for it to stop"
+  },
+  {
+   "t": 68.3,
+   "event": "task_state",
+   "state": "SETTLING: object at (+0.105, -0.068), waiting for it to stop"
+  },
+  {
+   "t": 68.4,
+   "event": "task_state",
+   "state": "SETTLING: object at (+0.105, -0.067), waiting for it to stop"
+  },
+  {
+   "t": 68.5,
+   "event": "task_state",
+   "state": "SETTLING: object at (+0.103, -0.065), waiting for it to stop"
+  },
+  {
+   "t": 68.6,
+   "event": "task_state",
+   "state": "SETTLING: object at (+0.102, -0.064), waiting for it to stop"
+  },
+  {
+   "t": 68.7,
+   "event": "task_state",
+   "state": "SETTLING: object at (+0.100, -0.062), waiting for it to stop"
+  },
+  {
+   "t": 68.8,
+   "event": "task_state",
+   "state": "SETTLING: object at (+0.099, -0.061), waiting for it to stop"
+  },
+  {
+   "t": 68.9,
+   "event": "task_state",
+   "state": "SETTLING: object at (+0.097, -0.059), waiting for it to stop"
+  },
+  {
+   "t": 69.0,
+   "event": "task_state",
+   "state": "SETTLING: object at (+0.096, -0.058), waiting for it to stop"
+  },
+  {
+   "t": 69.1,
+   "event": "task_state",
+   "state": "SETTLING: object at (+0.094, -0.056), waiting for it to stop"
+  },
+  {
+   "t": 69.204,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (+0.101, -0.064)"
+  },
+  {
+   "t": 69.348,
+   "event": "task_state",
+   "state": "RETURNING: object at (+0.101, -0.064), attempt 2"
+  },
+  {
+   "t": 72.4,
+   "event": "work_position",
+   "at_work": false,
+   "err": 0.0306
+  },
+  {
+   "t": 73.9,
+   "event": "work_position",
+   "at_work": true,
+   "err": 0.0092
+  },
+  {
+   "t": 79.356,
+   "event": "work_position",
+   "at_work": false,
+   "err": 0.0303
+  },
+  {
+   "t": 81.552,
+   "event": "work_position",
+   "at_work": true,
+   "err": 0.0166
+  },
+  {
+   "t": 81.9,
+   "event": "work_position",
+   "at_work": false,
+   "err": 0.0357
+  },
+  {
+   "t": 84.46,
+   "event": "task_state",
+   "state": "COOLDOWN: object put back on the home point"
+  },
+  {
+   "t": 86.052,
+   "event": "work_position",
+   "at_work": true,
+   "err": 0.0126
+  },
+  {
+   "t": 86.5,
+   "event": "task_state",
+   "state": "IDLE"
+  },
+  {
+   "t": 86.6,
+   "event": "task_state",
+   "state": "SETTLING: object at (+0.102, -0.079), waiting for it to stop"
+  },
+  {
+   "t": 86.7,
+   "event": "task_state",
+   "state": "SETTLING: object at (+0.102, -0.080), waiting for it to stop"
+  },
+  {
+   "t": 86.9,
+   "event": "task_state",
+   "state": "SETTLING: object at (+0.102, -0.082), waiting for it to stop"
+  },
+  {
+   "t": 87.1,
+   "event": "task_state",
+   "state": "SETTLING: object at (+0.101, -0.084), waiting for it to stop"
+  },
+  {
+   "t": 87.2,
+   "event": "task_state",
+   "state": "SETTLING: object at (+0.100, -0.085), waiting for it to stop"
+  },
+  {
+   "t": 87.3,
+   "event": "task_state",
+   "state": "SETTLING: object at (+0.100, -0.086), waiting for it to stop"
+  },
+  {
+   "t": 87.4,
+   "event": "task_state",
+   "state": "SETTLING: object at (+0.099, -0.087), waiting for it to stop"
+  },
+  {
+   "t": 87.5,
+   "event": "task_state",
+   "state": "SETTLING: object at (+0.098, -0.088), waiting for it to stop"
+  },
+  {
+   "t": 87.6,
+   "event": "task_state",
+   "state": "SETTLING: object at (+0.098, -0.089), waiting for it to stop"
+  },
+  {
+   "t": 87.7,
+   "event": "task_state",
+   "state": "SETTLING: object at (+0.097, -0.091), waiting for it to stop"
+  },
+  {
+   "t": 87.9,
+   "event": "task_state",
+   "state": "RETURNING: planning for object at (+0.099, -0.086)"
+  },
+  {
+   "t": 88.02,
+   "event": "task_state",
+   "state": "RETURNING: object at (+0.099, -0.086), attempt 3"
+  },
+  {
+   "t": 90.0,
+   "event": "work_position",
+   "at_work": false,
+   "err": 0.0313
+  },
+  {
+   "t": 92.752,
+   "event": "work_position",
+   "at_work": true,
+   "err": 0.0223
+  },
+  {
+   "t": 95.1,
+   "event": "work_position",
+   "at_work": false,
+   "err": 0.0306
+  },
+  {
+   "t": 97.752,
+   "event": "work_position",
+   "at_work": true,
+   "err": 0.0178
+  },
+  {
+   "t": 100.4,
+   "event": "work_position",
+   "at_work": false,
+   "err": 0.0303
+  },
+  {
+   "t": 103.028,
+   "event": "task_state",
+   "state": "GAVE_UP"
+  },
+  {
+   "t": 103.76,
+   "event": "work_position",
+   "at_work": true,
+   "err": 0.0087
+  },
+  {
+   "t": 111.028,
+   "event": "pick_done",
+   "task_state": "GAVE_UP"
+  },
+  {
+   "t": 111.6,
+   "event": "work_position",
+   "at_work": false,
+   "err": 0.033
+  },
+  {
+   "t": 117.6,
+   "event": "service",
+   "name": "/offboard_bridge/land",
+   "ok": true
+  },
+  {
+   "t": 117.652,
+   "event": "locked"
+  },
+  {
+   "t": 117.7,
+   "event": "work_position",
+   "at_work": true,
+   "err": 0.0269
+  },
+  {
+   "t": 117.7,
+   "event": "home",
+   "reason": "lock"
+  },
+  {
+   "t": 119.0,
+   "event": "work_position",
+   "at_work": false,
+   "err": 0.0304
+  },
+  {
+   "t": 121.252,
+   "event": "work_position",
+   "at_work": true,
+   "err": 0.0236
+  },
+  {
+   "t": 132.0,
+   "event": "work_position",
+   "at_work": false,
+   "err": 0.0305
+  },
+  {
+   "t": 133.8,
+   "event": "work_position",
+   "at_work": true,
+   "err": 0.0205
+  },
+  {
+   "t": 136.556,
+   "event": "work_position",
+   "at_work": false,
+   "err": 0.0304
+  },
+  {
+   "t": 137.8,
+   "event": "work_position",
+   "at_work": true,
+   "err": 0.0166
+  },
+  {
+   "t": 140.452,
+   "event": "work_position",
+   "at_work": false,
+   "err": 0.0304
+  },
+  {
+   "t": 142.0,
+   "event": "work_position",
+   "at_work": true,
+   "err": 0.0262
+  },
+  {
+   "t": 145.852,
+   "event": "work_position",
+   "at_work": false,
+   "err": 0.0315
+  },
+  {
+   "t": 148.1,
+   "event": "work_position",
+   "at_work": true,
+   "err": 0.0197
+  },
+  {
+   "t": 149.852,
+   "event": "work_position",
+   "at_work": false,
+   "err": 0.0306
+  },
+  {
+   "t": 151.752,
+   "event": "work_position",
+   "at_work": true,
+   "err": 0.0142
+  },
+  {
+   "t": 156.652,
+   "event": "work_position",
+   "at_work": false,
+   "err": 0.0307
+  },
+  {
+   "t": 158.152,
+   "event": "work_position",
+   "at_work": true,
+   "err": 0.0111
+  },
+  {
+   "t": 167.2,
+   "event": "work_position",
+   "at_work": false,
+   "err": 0.0301
+  },
+  {
+   "t": 168.9,
+   "event": "work_position",
+   "at_work": true,
+   "err": 0.0164
+  },
+  {
+   "t": 173.952,
+   "event": "work_position",
+   "at_work": false,
+   "err": 0.0321
+  },
+  {
+   "t": 176.252,
+   "event": "work_position",
+   "at_work": true,
+   "err": 0.0192
+  },
+  {
+   "t": 183.804,
+   "event": "work_position",
+   "at_work": false,
+   "err": 0.0325
+  },
+  {
+   "t": 187.152,
+   "event": "landed"
+  }
+ ]
+}

@@ -1,0 +1,9 @@
+{
+ "program": "payload",
+ "mode": 1,
+ "world": "default",
+ "model": "x500_payload",
+ "params": {
+  "MC_RATE_MODE": 1
+ }
+}

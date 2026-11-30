@@ -1,0 +1,54 @@
+{
+ "log": "p5b_payload_r1_indi_20261021_005907",
+ "meta": {
+  "program": "payload",
+  "mode": 1,
+  "world": "default",
+  "model": "x500_payload",
+  "params": {
+   "MC_RATE_MODE": 1
+  }
+ },
+ "events": [],
+ "fault": false,
+ "flight": {
+  "takeoff_att_err_max_deg": [
+   1.27,
+   9.46,
+   0.07
+  ],
+  "hold_release_after_liftoff_s": 0.496,
+  "takeoff_release_reason": "climb_rate",
+  "torque_sp_max_before_liftoff": [
+   0.0033,
+   0.0683,
+   0.0032
+  ],
+  "hover_window_s": [
+   14.68,
+   47.56
+  ],
+  "payload_window_s": [
+   27.56,
+   47.56
+  ],
+  "hover_att_err_rms_deg": [
+   0.07784244418144226,
+   0.09909725189208984,
+   0.03447562828660011
+  ],
+  "hover_motor_diff_rms": 0.00036822326364926994,
+  "hover_motor_mean": [
+   0.8263517022132874,
+   0.7556737661361694,
+   0.8263674974441528,
+   0.7556800842285156
+  ],
+  "motor_sat_frac": 0.0,
+  "delta_limited": 0,
+  "pos_dev_max_m": [
+   0.06874468922615051,
+   0.05472695827484131
+  ]
+ }
+}

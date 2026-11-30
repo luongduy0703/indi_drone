@@ -1,0 +1,11 @@
+{
+ "program": "takeoff_payload",
+ "mode": 1,
+ "world": "default",
+ "model": "x500_payload",
+ "params": {
+  "MC_RATE_MODE": 1,
+  "MC_INDI_TO_VZ": "0.15",
+  "MC_INDI_TO_DZ": "0.08"
+ }
+}

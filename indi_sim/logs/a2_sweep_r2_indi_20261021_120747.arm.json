@@ -1,0 +1,55 @@
+[
+ {
+  "t_sim": 26.296,
+  "event": "hover",
+  "altitude": 1.278
+ },
+ {
+  "t_sim": 26.296,
+  "event": "phase",
+  "phase": "home_before"
+ },
+ {
+  "t_sim": 34.312,
+  "event": "move",
+  "pose": "extended",
+  "duration": 3.0
+ },
+ {
+  "t_sim": 37.36,
+  "event": "at",
+  "pose": "extended",
+  "err": 0.0071
+ },
+ {
+  "t_sim": 37.36,
+  "event": "phase",
+  "phase": "extended"
+ },
+ {
+  "t_sim": 45.372,
+  "event": "move",
+  "pose": "home",
+  "duration": 3.0
+ },
+ {
+  "t_sim": 48.416,
+  "event": "at",
+  "pose": "home",
+  "err": 0.0063
+ },
+ {
+  "t_sim": 48.416,
+  "event": "phase",
+  "phase": "home_after"
+ },
+ {
+  "t_sim": 56.436,
+  "event": "phase",
+  "phase": "end"
+ },
+ {
+  "t_sim": 56.436,
+  "event": "land"
+ }
+]

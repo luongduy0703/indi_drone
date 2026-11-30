@@ -1,0 +1,17 @@
+event,ctrl,n,att_err_max_deg_mean,att_err_max_deg_std,recovery_s_mean,recovery_s_std,recovery_missing,pos_dev_xy_m_mean,pos_dev_xy_m_std,delta_limited_mean,motor_sat_pct_mean
+manip_low_roll_step,pid,3,4.777,0.049,1.364,0.021,0,0.204,0.023,,0.0
+manip_low_roll_step,indi,3,1.506,0.13,0.34,0.028,0,0.083,0.006,0.0,0.0
+manip_low_roll_ramp,pid,3,4.653,0.047,1.965,0.99,0,0.26,0.019,,0.0
+manip_low_roll_ramp,indi,3,1.453,0.015,0.359,0.018,0,0.08,0.046,0.0,0.0
+manip_low_roll_sin0.5,pid,3,7.182,0.072,1.443,0.046,0,0.192,0.029,,0.0
+manip_low_roll_sin0.5,indi,3,1.479,0.01,0.308,0.063,0,0.086,0.007,0.0,0.0
+manip_low_roll_sin1,pid,3,5.574,0.045,1.312,0.068,0,0.114,0.022,,0.0
+manip_low_roll_sin1,indi,3,1.815,0.005,0.209,0.044,0,0.068,0.004,0.0,0.0
+manip_low_pitch_step,pid,3,4.796,0.022,1.361,0.026,0,0.214,0.054,,0.0
+manip_low_pitch_step,indi,3,1.479,0.06,0.324,0.018,0,0.073,0.01,0.0,0.0
+manip_low_pitch_ramp,pid,3,4.665,0.052,1.38,0.014,0,0.238,0.037,,0.0
+manip_low_pitch_ramp,indi,3,1.412,0.094,0.317,0.019,0,0.076,0.005,0.0,0.0
+manip_low_pitch_sin0.5,pid,3,7.23,0.036,1.444,0.021,0,0.245,0.039,,0.0
+manip_low_pitch_sin0.5,indi,3,1.431,0.053,0.293,0.027,0,0.069,0.02,0.0,0.0
+manip_low_pitch_sin1,pid,3,5.547,0.106,1.357,0.022,0,0.088,0.007,,0.0
+manip_low_pitch_sin1,indi,3,1.727,0.021,0.249,0.049,0,0.064,0.022,0.0,0.0

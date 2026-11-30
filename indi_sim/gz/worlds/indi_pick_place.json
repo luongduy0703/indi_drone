@@ -1,0 +1,16 @@
+{
+ "world": "indi_pick_place",
+ "table_pose": [
+  1.189203,
+  6e-06,
+  1.1145,
+  1.570796
+ ],
+ "hover": [
+  1.2,
+  0.0,
+  1.3
+ ],
+ "hover_yaw": 0.0,
+ "table_top": 1.1145
+}

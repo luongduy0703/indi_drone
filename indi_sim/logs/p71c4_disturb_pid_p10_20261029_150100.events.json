@@ -1,0 +1,106 @@
+[
+ {
+  "kind": "start",
+  "id": "manip_high_roll_step#1",
+  "t_us": 39988000,
+  "label": "manip_high_roll_step",
+  "type": "pulse",
+  "torque_frd": [
+   0.73575,
+   0.0,
+   0.0
+  ],
+  "force_ned": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "duration": 5.0,
+  "ramp": 0.0,
+  "hold": 0.0,
+  "freq": 0.0
+ },
+ {
+  "kind": "end",
+  "id": "manip_high_roll_step#1",
+  "t_us": 44988000
+ },
+ {
+  "kind": "start",
+  "id": "manip_high_roll_sin0.5#2",
+  "t_us": 49232000,
+  "label": "manip_high_roll_sin0.5",
+  "type": "sine",
+  "torque_frd": [
+   0.73575,
+   0.0,
+   0.0
+  ],
+  "force_ned": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "duration": 8.0,
+  "ramp": 0.0,
+  "hold": 0.0,
+  "freq": 0.5
+ },
+ {
+  "kind": "end",
+  "id": "manip_high_roll_sin0.5#2",
+  "t_us": 57232000
+ },
+ {
+  "kind": "start",
+  "id": "manip_high_pitch_step#3",
+  "t_us": 61004000,
+  "label": "manip_high_pitch_step",
+  "type": "pulse",
+  "torque_frd": [
+   0.0,
+   0.73575,
+   0.0
+  ],
+  "force_ned": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "duration": 5.0,
+  "ramp": 0.0,
+  "hold": 0.0,
+  "freq": 0.0
+ },
+ {
+  "kind": "end",
+  "id": "manip_high_pitch_step#3",
+  "t_us": 66004000
+ },
+ {
+  "kind": "start",
+  "id": "manip_high_pitch_sin0.5#4",
+  "t_us": 70168000,
+  "label": "manip_high_pitch_sin0.5",
+  "type": "sine",
+  "torque_frd": [
+   0.0,
+   0.73575,
+   0.0
+  ],
+  "force_ned": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "duration": 8.0,
+  "ramp": 0.0,
+  "hold": 0.0,
+  "freq": 0.5
+ },
+ {
+  "kind": "end",
+  "id": "manip_high_pitch_sin0.5#4",
+  "t_us": 78168000
+ }
+]

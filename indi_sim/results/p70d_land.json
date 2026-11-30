@@ -1,0 +1,95 @@
+[
+ {
+  "name": "p70d_pick_gt_indi_db1_20261028_105909",
+  "landed_on_stand": true,
+  "verdict": {
+   "t": 109.464,
+   "event": "landing_verdict",
+   "land_detected": true,
+   "disarmed": true,
+   "tilt_deg": 0.0,
+   "max_tilt_deg": 2.4,
+   "terminated": false,
+   "est_xy_from_stand": 0.0453,
+   "flipped": false,
+   "range": 0.35511618852615356,
+   "range_on_stand": 0.3551153242588043,
+   "range_ok": true,
+   "on_stand": true
+  },
+  "dxy_cm": 0.14600111171603203,
+  "dx_cm": -0.13527876138687134,
+  "dy_cm": 0.054917968809604645,
+  "dz_cm": 0.0002816319465637207,
+  "tilt_end_deg": 0.0,
+  "tilt_max_last3s_deg": 0.0,
+  "contacts": {
+   "before": [],
+   "airborne": [],
+   "after": []
+  },
+  "flat": true
+ },
+ {
+  "name": "p70d_pick_gt_indi_db1_20261028_110214",
+  "landed_on_stand": true,
+  "verdict": {
+   "t": 140.152,
+   "event": "landing_verdict",
+   "land_detected": true,
+   "disarmed": true,
+   "tilt_deg": 0.0,
+   "max_tilt_deg": 2.7,
+   "terminated": false,
+   "est_xy_from_stand": 0.0146,
+   "flipped": false,
+   "range": 0.3551160991191864,
+   "range_on_stand": 0.3551153242588043,
+   "range_ok": true,
+   "on_stand": true
+  },
+  "dxy_cm": 0.42030978947877884,
+  "dx_cm": -0.4157572090625763,
+  "dy_cm": 0.06169480085372925,
+  "dz_cm": 0.000998377799987793,
+  "tilt_end_deg": 0.0,
+  "tilt_max_last3s_deg": 0.0,
+  "contacts": {
+   "before": [],
+   "airborne": [],
+   "after": []
+  },
+  "flat": true
+ },
+ {
+  "name": "p70d_pick_gt_indi_db1_20261028_110613",
+  "landed_on_stand": true,
+  "verdict": {
+   "t": 104.812,
+   "event": "landing_verdict",
+   "land_detected": true,
+   "disarmed": true,
+   "tilt_deg": 0.0,
+   "max_tilt_deg": 2.4,
+   "terminated": false,
+   "est_xy_from_stand": 0.0357,
+   "flipped": false,
+   "range": 0.3551161289215088,
+   "range_on_stand": 0.3551153242588043,
+   "range_ok": true,
+   "on_stand": true
+  },
+  "dxy_cm": 0.5098015535622835,
+  "dx_cm": -0.23669923841953278,
+  "dy_cm": 0.4515208899974823,
+  "dz_cm": 0.003191828727722168,
+  "tilt_end_deg": 0.0,
+  "tilt_max_last3s_deg": 0.0,
+  "contacts": {
+   "before": [],
+   "airborne": [],
+   "after": []
+  },
+  "flat": true
+ }
+]

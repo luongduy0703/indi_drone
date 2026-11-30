@@ -1,0 +1,356 @@
+{
+ "what": "pick",
+ "rate_mode": 1,
+ "pick_error": "timeout waiting for task_manager IDLE (object seen at home) (bridge FOLLOW / AIRBORNE, task )",
+ "task_result": "",
+ "ball_final_table_xy": [
+  -0.008839960760102327,
+  -0.1200750028888604
+ ],
+ "landed_on_stand": true,
+ "events": [
+  {
+   "t": 0.052,
+   "event": "home",
+   "reason": "lock"
+  },
+  {
+   "t": 5.052,
+   "event": "home",
+   "reason": "retry"
+  },
+  {
+   "t": 15.992,
+   "event": "nav_state",
+   "nav_state": 4,
+   "failsafe": false
+  },
+  {
+   "t": 16.0,
+   "event": "service",
+   "name": "/offboard_bridge/set_indi",
+   "ok": true
+  },
+  {
+   "t": 16.0,
+   "event": "rate_mode",
+   "value": 1
+  },
+  {
+   "t": 16.004,
+   "event": "service",
+   "name": "/offboard_bridge/takeoff",
+   "ok": true
+  },
+  {
+   "t": 16.564,
+   "event": "nav_state",
+   "nav_state": 14,
+   "failsafe": false
+  },
+  {
+   "t": 17.1,
+   "event": "work_position",
+   "at_work": true,
+   "err": 0.005
+  },
+  {
+   "t": 21.1,
+   "event": "unlocked"
+  },
+  {
+   "t": 21.152,
+   "event": "task_description_sent"
+  },
+  {
+   "t": 22.2,
+   "event": "work_position",
+   "at_work": false,
+   "err": 0.0318
+  },
+  {
+   "t": 24.252,
+   "event": "work_position",
+   "at_work": true,
+   "err": 0.0274
+  },
+  {
+   "t": 24.356,
+   "event": "work_position",
+   "at_work": false,
+   "err": 0.0325
+  },
+  {
+   "t": 25.852,
+   "event": "airborne"
+  },
+  {
+   "t": 27.8,
+   "event": "work_position",
+   "at_work": true,
+   "err": 0.0218
+  },
+  {
+   "t": 30.332,
+   "event": "hover_settled"
+  },
+  {
+   "t": 30.5,
+   "event": "work_position",
+   "at_work": false,
+   "err": 0.0451
+  },
+  {
+   "t": 38.404,
+   "event": "work_position",
+   "at_work": true,
+   "err": 0.0276
+  },
+  {
+   "t": 41.552,
+   "event": "work_position",
+   "at_work": false,
+   "err": 0.0316
+  },
+  {
+   "t": 43.328,
+   "event": "over_table"
+  },
+  {
+   "t": 43.456,
+   "event": "work_position",
+   "at_work": true,
+   "err": 0.0231
+  },
+  {
+   "t": 44.452,
+   "event": "work_position",
+   "at_work": false,
+   "err": 0.0313
+  },
+  {
+   "t": 56.372,
+   "event": "work_position",
+   "at_work": true,
+   "err": 0.0282
+  },
+  {
+   "t": 56.5,
+   "event": "work_position",
+   "at_work": false,
+   "err": 0.0305
+  },
+  {
+   "t": 58.916,
+   "event": "work_position",
+   "at_work": true,
+   "err": 0.0284
+  },
+  {
+   "t": 59.1,
+   "event": "work_position",
+   "at_work": false,
+   "err": 0.0301
+  },
+  {
+   "t": 61.288,
+   "event": "work_position",
+   "at_work": true,
+   "err": 0.0108
+  },
+  {
+   "t": 66.316,
+   "event": "work_position",
+   "at_work": false,
+   "err": 0.0318
+  },
+  {
+   "t": 69.508,
+   "event": "work_position",
+   "at_work": true,
+   "err": 0.0206
+  },
+  {
+   "t": 78.304,
+   "event": "work_position",
+   "at_work": false,
+   "err": 0.03
+  },
+  {
+   "t": 79.508,
+   "event": "work_position",
+   "at_work": true,
+   "err": 0.0056
+  },
+  {
+   "t": 82.604,
+   "event": "work_position",
+   "at_work": false,
+   "err": 0.0301
+  },
+  {
+   "t": 84.704,
+   "event": "work_position",
+   "at_work": true,
+   "err": 0.0086
+  },
+  {
+   "t": 86.5,
+   "event": "work_position",
+   "at_work": false,
+   "err": 0.0302
+  },
+  {
+   "t": 88.0,
+   "event": "work_position",
+   "at_work": true,
+   "err": 0.0232
+  },
+  {
+   "t": 88.2,
+   "event": "work_position",
+   "at_work": false,
+   "err": 0.0302
+  },
+  {
+   "t": 91.552,
+   "event": "work_position",
+   "at_work": true,
+   "err": 0.0167
+  },
+  {
+   "t": 94.052,
+   "event": "work_position",
+   "at_work": false,
+   "err": 0.0302
+  },
+  {
+   "t": 95.2,
+   "event": "work_position",
+   "at_work": true,
+   "err": 0.0118
+  },
+  {
+   "t": 98.1,
+   "event": "work_position",
+   "at_work": false,
+   "err": 0.0301
+  },
+  {
+   "t": 99.308,
+   "event": "work_position",
+   "at_work": true,
+   "err": 0.0153
+  },
+  {
+   "t": 111.356,
+   "event": "work_position",
+   "at_work": false,
+   "err": 0.0303
+  },
+  {
+   "t": 113.152,
+   "event": "work_position",
+   "at_work": true,
+   "err": 0.0048
+  },
+  {
+   "t": 114.6,
+   "event": "work_position",
+   "at_work": false,
+   "err": 0.0308
+  },
+  {
+   "t": 116.008,
+   "event": "work_position",
+   "at_work": true,
+   "err": 0.0092
+  },
+  {
+   "t": 120.652,
+   "event": "work_position",
+   "at_work": false,
+   "err": 0.0303
+  },
+  {
+   "t": 122.256,
+   "event": "work_position",
+   "at_work": true,
+   "err": 0.0074
+  },
+  {
+   "t": 125.504,
+   "event": "work_position",
+   "at_work": false,
+   "err": 0.0313
+  },
+  {
+   "t": 131.42,
+   "event": "service",
+   "name": "/offboard_bridge/land",
+   "ok": true
+  },
+  {
+   "t": 131.452,
+   "event": "locked"
+  },
+  {
+   "t": 133.152,
+   "event": "work_position",
+   "at_work": true,
+   "err": 0.0085
+  },
+  {
+   "t": 137.2,
+   "event": "work_position",
+   "at_work": false,
+   "err": 0.03
+  },
+  {
+   "t": 138.352,
+   "event": "work_position",
+   "at_work": true,
+   "err": 0.0114
+  },
+  {
+   "t": 145.352,
+   "event": "work_position",
+   "at_work": false,
+   "err": 0.0316
+  },
+  {
+   "t": 149.252,
+   "event": "work_position",
+   "at_work": true,
+   "err": 0.014
+  },
+  {
+   "t": 153.204,
+   "event": "work_position",
+   "at_work": false,
+   "err": 0.0301
+  },
+  {
+   "t": 154.952,
+   "event": "work_position",
+   "at_work": true,
+   "err": 0.013
+  },
+  {
+   "t": 158.176,
+   "event": "nav_state",
+   "nav_state": 18,
+   "failsafe": false
+  },
+  {
+   "t": 162.328,
+   "event": "nav_state",
+   "nav_state": 14,
+   "failsafe": false
+  },
+  {
+   "t": 162.356,
+   "event": "landed"
+  }
+ ]
+}

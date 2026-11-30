@@ -1,0 +1,34 @@
+{
+ "log": "p5b_takeoff_vz0.15_dz0.08_r1_indi_20261021_011933",
+ "meta": {
+  "program": "takeoff",
+  "mode": 1,
+  "world": "default",
+  "model": "x500",
+  "params": {
+   "MC_RATE_MODE": 1,
+   "MC_INDI_TO_VZ": "0.15",
+   "MC_INDI_TO_DZ": "0.08"
+  }
+ },
+ "events": [],
+ "fault": false,
+ "flight": {
+  "takeoff_att_err_max_deg": [
+   2.74,
+   0.71,
+   0.01
+  ],
+  "hold_release_after_liftoff_s": 0.044,
+  "takeoff_release_reason": "climb_rate",
+  "torque_sp_max_before_liftoff": [
+   0.0016,
+   0.0014,
+   0.0014
+  ],
+  "hover_window_s": [
+   14.62,
+   27.6
+  ]
+ }
+}

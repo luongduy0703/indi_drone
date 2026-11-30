@@ -1,0 +1,21 @@
+<?xml version="1.0"?>
+<sdf version="1.8">
+  <model name="aruco_marker_3">
+    <static>true</static>
+    <link name="link">
+      <visual name="visual">
+        <pose>0 0 0.00025 0 0 0</pose>
+        <geometry><box><size>0.0625 0.0625 0.0005</size></box></geometry>
+        <material>
+          <diffuse>1 1 1 1</diffuse>
+          <specular>0 0 0 1</specular>
+          <pbr><metal>
+            <albedo_map>model://aruco_marker_3/materials/textures/aruco_3.png</albedo_map>
+            <roughness>1.0</roughness>
+            <metalness>0.0</metalness>
+          </metal></pbr>
+        </material>
+      </visual>
+    </link>
+  </model>
+</sdf>

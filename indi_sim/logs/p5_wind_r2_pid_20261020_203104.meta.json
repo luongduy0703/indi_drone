@@ -1,0 +1,9 @@
+{
+ "program": "wind",
+ "mode": 0,
+ "world": "windy",
+ "model": "x500_wind",
+ "params": {
+  "MC_RATE_MODE": 0
+ }
+}

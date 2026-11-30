@@ -1,0 +1,11 @@
+{
+ "program": "pulse",
+ "mode": 1,
+ "world": "default",
+ "model": "x500",
+ "params": {
+  "MC_RATE_MODE": 1,
+  "MC_INDI_JXX": "0.031057",
+  "MC_INDI_JYY": "0.031057"
+ }
+}

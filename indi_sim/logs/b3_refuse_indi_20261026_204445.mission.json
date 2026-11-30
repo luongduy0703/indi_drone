@@ -1,0 +1,110 @@
+{
+ "what": "refuse",
+ "rate_mode": 1,
+ "refusals": [
+  {
+   "case": "MC_RATE_MODE 0, INDI asked",
+   "refused": true,
+   "message": "/offboard_bridge/takeoff failed: takeoff refused: MC_RATE_MODE is 0, asked 1 (INDI): parameter not applied",
+   "state_after": "IDLE"
+  },
+  {
+   "case": "INDI unavailable (CA_ROTOR_COUNT 0)",
+   "refused": true,
+   "message": "/offboard_bridge/takeoff failed: takeoff refused: indi_status 2.0 s old (PX4 stops it when the INDI rotor geometry is invalid)",
+   "state_after": "IDLE"
+  }
+ ],
+ "landed_on_stand": true,
+ "events": [
+  {
+   "t": 0.052,
+   "event": "home",
+   "reason": "lock"
+  },
+  {
+   "t": 5.052,
+   "event": "home",
+   "reason": "retry"
+  },
+  {
+   "t": 15.784,
+   "event": "nav_state",
+   "nav_state": 4,
+   "failsafe": false
+  },
+  {
+   "t": 15.8,
+   "event": "service",
+   "name": "/offboard_bridge/set_indi",
+   "ok": true
+  },
+  {
+   "t": 15.8,
+   "event": "rate_mode",
+   "value": 1
+  },
+  {
+   "t": 21.848,
+   "event": "service",
+   "name": "/offboard_bridge/takeoff",
+   "ok": false
+  },
+  {
+   "t": 25.908,
+   "event": "service",
+   "name": "/offboard_bridge/takeoff",
+   "ok": false
+  },
+  {
+   "t": 29.932,
+   "event": "service",
+   "name": "/offboard_bridge/takeoff",
+   "ok": true
+  },
+  {
+   "t": 30.468,
+   "event": "nav_state",
+   "nav_state": 14,
+   "failsafe": false
+  },
+  {
+   "t": 35.052,
+   "event": "unlocked"
+  },
+  {
+   "t": 40.1,
+   "event": "airborne"
+  },
+  {
+   "t": 44.644,
+   "event": "hover_settled"
+  },
+  {
+   "t": 49.644,
+   "event": "service",
+   "name": "/offboard_bridge/land",
+   "ok": true
+  },
+  {
+   "t": 49.652,
+   "event": "locked"
+  },
+  {
+   "t": 78.044,
+   "event": "nav_state",
+   "nav_state": 18,
+   "failsafe": false
+  },
+  {
+   "t": 82.08,
+   "event": "nav_state",
+   "nav_state": 14,
+   "failsafe": false
+  },
+  {
+   "t": 82.1,
+   "event": "landed"
+  }
+ ]
+}

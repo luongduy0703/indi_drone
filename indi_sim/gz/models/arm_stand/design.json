@@ -1,0 +1,19 @@
+{
+ "world": "indi_arm_stand",
+ "pose": [
+  0.0,
+  0.0,
+  0.0
+ ],
+ "pad_height": 0.15809,
+ "wall_height": 0.247,
+ "capture_x": 0.14761,
+ "capture_y": 0.07107,
+ "side_angle": 1.30943,
+ "end_angle": 1.0472,
+ "pad_inner_y": 0.12,
+ "wall_foot_y": 0.1445,
+ "offset_free": 0.0441,
+ "y_out": 0.21057,
+ "x_len": 0.54521
+}

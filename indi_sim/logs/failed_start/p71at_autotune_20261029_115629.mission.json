@@ -1,0 +1,281 @@
+{
+ "what": "autotune",
+ "rate_mode": 0,
+ "gains_before": {
+  "MC_ROLLRATE_K": 1.0,
+  "MC_ROLLRATE_P": 0.15,
+  "MC_ROLLRATE_I": 0.2,
+  "MC_ROLLRATE_D": 0.003,
+  "MC_ROLL_P": 4.0,
+  "MC_PITCHRATE_K": 1.0,
+  "MC_PITCHRATE_P": 0.15,
+  "MC_PITCHRATE_I": 0.2,
+  "MC_PITCHRATE_D": 0.003,
+  "MC_PITCH_P": 4.0,
+  "MC_YAWRATE_K": 1.0,
+  "MC_YAWRATE_P": 0.2,
+  "MC_YAWRATE_I": 0.1,
+  "MC_YAWRATE_D": 0.0,
+  "MC_YAW_P": 2.8
+ },
+ "error": "/offboard_bridge/takeoff failed: already FOLLOW",
+ "landed_on_stand": false,
+ "events": [
+  {
+   "t": 0.052,
+   "event": "home",
+   "reason": "lock"
+  },
+  {
+   "t": 5.052,
+   "event": "home",
+   "reason": "retry"
+  },
+  {
+   "t": 11.928,
+   "event": "nav_state",
+   "nav_state": 4,
+   "failsafe": false
+  },
+  {
+   "t": 11.952,
+   "event": "bridge_state",
+   "state": "IDLE"
+  },
+  {
+   "t": 12.08,
+   "event": "service",
+   "name": "/offboard_bridge/set_indi",
+   "ok": true
+  },
+  {
+   "t": 12.08,
+   "event": "rate_mode",
+   "value": 0
+  },
+  {
+   "t": 13.052,
+   "event": "range_on_stand",
+   "range": 0.3551153242588043
+  },
+  {
+   "t": 13.052,
+   "event": "service",
+   "name": "/offboard_bridge/takeoff",
+   "ok": true
+  },
+  {
+   "t": 13.1,
+   "event": "bridge_state",
+   "state": "TAKEOFF / TAKEOFF"
+  },
+  {
+   "t": 13.608,
+   "event": "nav_state",
+   "nav_state": 14,
+   "failsafe": false
+  },
+  {
+   "t": 18.152,
+   "event": "bridge_state",
+   "state": "TAKEOFF / AIRBORNE"
+  },
+  {
+   "t": 18.2,
+   "event": "unlocked"
+  },
+  {
+   "t": 22.8,
+   "event": "bridge_state",
+   "state": "FOLLOW / AIRBORNE"
+  },
+  {
+   "t": 22.8,
+   "event": "airborne"
+  },
+  {
+   "t": 27.388,
+   "event": "hover_settled"
+  },
+  {
+   "t": 27.596,
+   "event": "service",
+   "name": "/offboard_bridge/takeoff",
+   "ok": false
+  },
+  {
+   "t": 29.264,
+   "event": "service",
+   "name": "/offboard_bridge/takeoff",
+   "ok": false
+  },
+  {
+   "t": 30.928,
+   "event": "service",
+   "name": "/offboard_bridge/takeoff",
+   "ok": false
+  },
+  {
+   "t": 32.66,
+   "event": "service",
+   "name": "/offboard_bridge/takeoff",
+   "ok": false
+  },
+  {
+   "t": 34.636,
+   "event": "service",
+   "name": "/offboard_bridge/takeoff",
+   "ok": false
+  },
+  {
+   "t": 36.292,
+   "event": "service",
+   "name": "/offboard_bridge/takeoff",
+   "ok": false
+  },
+  {
+   "t": 37.976,
+   "event": "service",
+   "name": "/offboard_bridge/takeoff",
+   "ok": false
+  },
+  {
+   "t": 39.652,
+   "event": "service",
+   "name": "/offboard_bridge/takeoff",
+   "ok": false
+  },
+  {
+   "t": 41.508,
+   "event": "service",
+   "name": "/offboard_bridge/takeoff",
+   "ok": false
+  },
+  {
+   "t": 43.488,
+   "event": "service",
+   "name": "/offboard_bridge/takeoff",
+   "ok": false
+  },
+  {
+   "t": 45.4,
+   "event": "service",
+   "name": "/offboard_bridge/takeoff",
+   "ok": false
+  },
+  {
+   "t": 47.324,
+   "event": "service",
+   "name": "/offboard_bridge/takeoff",
+   "ok": false
+  },
+  {
+   "t": 49.292,
+   "event": "service",
+   "name": "/offboard_bridge/takeoff",
+   "ok": false
+  },
+  {
+   "t": 51.2,
+   "event": "service",
+   "name": "/offboard_bridge/takeoff",
+   "ok": false
+  },
+  {
+   "t": 53.148,
+   "event": "service",
+   "name": "/offboard_bridge/takeoff",
+   "ok": false
+  },
+  {
+   "t": 55.128,
+   "event": "service",
+   "name": "/offboard_bridge/takeoff",
+   "ok": false
+  },
+  {
+   "t": 57.08,
+   "event": "service",
+   "name": "/offboard_bridge/takeoff",
+   "ok": false
+  },
+  {
+   "t": 58.992,
+   "event": "service",
+   "name": "/offboard_bridge/takeoff",
+   "ok": false
+  },
+  {
+   "t": 60.84,
+   "event": "service",
+   "name": "/offboard_bridge/takeoff",
+   "ok": false
+  },
+  {
+   "t": 62.652,
+   "event": "service",
+   "name": "/offboard_bridge/takeoff",
+   "ok": false
+  },
+  {
+   "t": 64.312,
+   "event": "service",
+   "name": "/offboard_bridge/takeoff",
+   "ok": false
+  },
+  {
+   "t": 65.924,
+   "event": "service",
+   "name": "/offboard_bridge/takeoff",
+   "ok": false
+  },
+  {
+   "t": 67.488,
+   "event": "service",
+   "name": "/offboard_bridge/takeoff",
+   "ok": false
+  },
+  {
+   "t": 69.176,
+   "event": "service",
+   "name": "/offboard_bridge/takeoff",
+   "ok": false
+  },
+  {
+   "t": 70.856,
+   "event": "service",
+   "name": "/offboard_bridge/takeoff",
+   "ok": false
+  },
+  {
+   "t": 72.86,
+   "event": "service",
+   "name": "/offboard_bridge/takeoff",
+   "ok": false
+  },
+  {
+   "t": 74.868,
+   "event": "service",
+   "name": "/offboard_bridge/takeoff",
+   "ok": false
+  },
+  {
+   "t": 76.824,
+   "event": "service",
+   "name": "/offboard_bridge/takeoff",
+   "ok": false
+  },
+  {
+   "t": 78.776,
+   "event": "service",
+   "name": "/offboard_bridge/takeoff",
+   "ok": false
+  },
+  {
+   "t": 80.724,
+   "event": "service",
+   "name": "/offboard_bridge/takeoff",
+   "ok": false
+  }
+ ]
+}

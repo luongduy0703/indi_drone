@@ -1,0 +1,347 @@
+{
+ "hover:att_err_max:pid_def-indi": {
+  "welch_p": 0.0819014369156,
+  "mw_p": 0.09523809523809523,
+  "ratio": 1.149249089010609
+ },
+ "hover:att_err_max:pid_at-indi": {
+  "welch_p": 0.48856772805957877,
+  "mw_p": 0.42063492063492064,
+  "ratio": 0.9532180958592421
+ },
+ "hover:att_err_max:pid_def-pid_at": {
+  "welch_p": 0.00757795633254188,
+  "mw_p": 0.007936507936507936,
+  "ratio": 1.2056517747647901
+ },
+ "hover:att_err_rms:pid_def-indi": {
+  "welch_p": 0.0014711843948673707,
+  "mw_p": 0.007936507936507936,
+  "ratio": 1.1673664719147963
+ },
+ "hover:att_err_rms:pid_at-indi": {
+  "welch_p": 0.09660654143445442,
+  "mw_p": 0.2222222222222222,
+  "ratio": 0.9425848820122186
+ },
+ "hover:att_err_rms:pid_def-pid_at": {
+  "welch_p": 0.00031421672183431116,
+  "mw_p": 0.007936507936507936,
+  "ratio": 1.238473578552116
+ },
+ "hover:xy_max:pid_def-indi": {
+  "welch_p": 0.33234127050139395,
+  "mw_p": 0.8412698412698413,
+  "ratio": 0.8817748297376513
+ },
+ "hover:xy_max:pid_at-indi": {
+  "welch_p": 0.5429285556364012,
+  "mw_p": 0.42063492063492064,
+  "ratio": 0.9308165729410698
+ },
+ "hover:xy_max:pid_def-pid_at": {
+  "welch_p": 0.656371033443468,
+  "mw_p": 0.8412698412698413,
+  "ratio": 0.9473132036653978
+ },
+ "reach:att_err_max:pid_def-indi": {
+  "welch_p": 3.3815773169932005e-12,
+  "mw_p": 0.007936507936507936,
+  "ratio": 4.938004647957352
+ },
+ "reach:att_err_max:pid_at-indi": {
+  "welch_p": 6.083997522626159e-07,
+  "mw_p": 0.007936507936507936,
+  "ratio": 3.2577778177454153
+ },
+ "reach:att_err_max:pid_def-pid_at": {
+  "welch_p": 7.427419064035295e-06,
+  "mw_p": 0.007936507936507936,
+  "ratio": 1.5157585704769634
+ },
+ "reach:xy_max:pid_def-indi": {
+  "welch_p": 1.3489435115114688e-08,
+  "mw_p": 0.007936507936507936,
+  "ratio": 10.612713209820841
+ },
+ "reach:xy_max:pid_at-indi": {
+  "welch_p": 4.443267315774925e-11,
+  "mw_p": 0.007936507936507936,
+  "ratio": 6.857604792671556
+ },
+ "reach:xy_max:pid_def-pid_at": {
+  "welch_p": 7.398831351749296e-06,
+  "mw_p": 0.007936507936507936,
+  "ratio": 1.5475830892387115
+ },
+ "reach:recovery_out:pid_def-indi": {
+  "welch_p": 0.003974498849650591,
+  "mw_p": 0.007936507936507936,
+  "ratio": 20.360294117647175
+ },
+ "reach:recovery_out:pid_at-indi": {
+  "welch_p": 4.0878110871913745e-06,
+  "mw_p": 0.0119252335930176,
+  "ratio": 6.735294117647093
+ },
+ "reach:recovery_out:pid_def-pid_at": {
+  "welch_p": 0.014078688320839456,
+  "mw_p": 0.0119252335930176,
+  "ratio": 3.022925764192142
+ },
+ "reach:recovery_home:pid_def-indi": {
+  "welch_p": 0.004214665174822543,
+  "mw_p": 0.007936507936507936,
+  "ratio": 13.812500000000076
+ },
+ "reach:recovery_home:pid_at-indi": {
+  "welch_p": 2.2439722463704754e-07,
+  "mw_p": 0.007936507936507936,
+  "ratio": 9.156250000000018
+ },
+ "reach:recovery_home:pid_def-pid_at": {
+  "welch_p": 0.10496111684715091,
+  "mw_p": 0.031746031746031744,
+  "ratio": 1.5085324232081965
+ },
+ "disturb:roll_step/att_err_max:pid_def-indi": {
+  "welch_p": 4.654124618468751e-13,
+  "mw_p": 0.007936507936507936,
+  "ratio": 4.083816199182877
+ },
+ "disturb:roll_step/att_err_max:pid_at-indi": {
+  "welch_p": 5.348838959773751e-12,
+  "mw_p": 0.007936507936507936,
+  "ratio": 3.212145684383529
+ },
+ "disturb:roll_step/att_err_max:pid_def-pid_at": {
+  "welch_p": 8.875097173105595e-09,
+  "mw_p": 0.007936507936507936,
+  "ratio": 1.2713670550614014
+ },
+ "disturb:roll_step/recovery_on:pid_def-indi": {
+  "welch_p": 5.481046392516229e-06,
+  "mw_p": 0.007936507936507936,
+  "ratio": 9.233716475095799
+ },
+ "disturb:roll_step/recovery_on:pid_at-indi": {
+  "welch_p": 7.78801763665634e-12,
+  "mw_p": 0.007936507936507936,
+  "ratio": 3.5191570881226126
+ },
+ "disturb:roll_step/recovery_on:pid_def-pid_at": {
+  "welch_p": 2.553967195600893e-05,
+  "mw_p": 0.007936507936507936,
+  "ratio": 2.623843222645616
+ },
+ "disturb:roll_step/recovery_off:pid_def-indi": {
+  "welch_p": 4.025844745494916e-05,
+  "mw_p": 0.015873015873015872,
+  "ratio": 5.958385876418654
+ },
+ "disturb:roll_step/recovery_off:pid_at-indi": {
+  "welch_p": 0.010847446614430456,
+  "mw_p": 0.09523809523809523,
+  "ratio": 2.5598991172761645
+ },
+ "disturb:roll_step/recovery_off:pid_def-pid_at": {
+  "welch_p": 4.674551464291729e-05,
+  "mw_p": 0.015873015873015872,
+  "ratio": 2.32758620689655
+ },
+ "disturb:roll_step/xy_max:pid_def-indi": {
+  "welch_p": 2.3449338051877916e-15,
+  "mw_p": 0.007936507936507936,
+  "ratio": 10.64449877471619
+ },
+ "disturb:roll_step/xy_max:pid_at-indi": {
+  "welch_p": 7.435962313223587e-14,
+  "mw_p": 0.007936507936507936,
+  "ratio": 6.891793816245158
+ },
+ "disturb:roll_step/xy_max:pid_def-pid_at": {
+  "welch_p": 4.442879101824687e-12,
+  "mw_p": 0.007936507936507936,
+  "ratio": 1.5445178800365809
+ },
+ "disturb:roll_sin0.5/att_err_max:pid_def-indi": {
+  "welch_p": 1.3353555973397392e-16,
+  "mw_p": 0.007936507936507936,
+  "ratio": 6.523553140953759
+ },
+ "disturb:roll_sin0.5/att_err_max:pid_at-indi": {
+  "welch_p": 2.377664838427064e-13,
+  "mw_p": 0.007936507936507936,
+  "ratio": 4.3422721927442725
+ },
+ "disturb:roll_sin0.5/att_err_max:pid_def-pid_at": {
+  "welch_p": 1.3674141225320793e-11,
+  "mw_p": 0.007936507936507936,
+  "ratio": 1.5023363003024781
+ },
+ "disturb:roll_sin0.5/att_err_rms:pid_def-indi": {
+  "welch_p": 1.3775938171331775e-08,
+  "mw_p": 0.007936507936507936,
+  "ratio": 6.789332814864018
+ },
+ "disturb:roll_sin0.5/att_err_rms:pid_at-indi": {
+  "welch_p": 5.8895804732422415e-12,
+  "mw_p": 0.007936507936507936,
+  "ratio": 4.660497743044821
+ },
+ "disturb:roll_sin0.5/att_err_rms:pid_def-pid_at": {
+  "welch_p": 1.4429735675663855e-07,
+  "mw_p": 0.007936507936507936,
+  "ratio": 1.4567827706807077
+ },
+ "disturb:roll_sin0.5/xy_max:pid_def-indi": {
+  "welch_p": 3.535258390021579e-11,
+  "mw_p": 0.007936507936507936,
+  "ratio": 8.17786919727469
+ },
+ "disturb:roll_sin0.5/xy_max:pid_at-indi": {
+  "welch_p": 8.519973910217762e-06,
+  "mw_p": 0.007936507936507936,
+  "ratio": 5.055714114525853
+ },
+ "disturb:roll_sin0.5/xy_max:pid_def-pid_at": {
+  "welch_p": 8.921987481170579e-06,
+  "mw_p": 0.007936507936507936,
+  "ratio": 1.6175497688404492
+ },
+ "disturb:pitch_step/att_err_max:pid_def-indi": {
+  "welch_p": 3.27638432581365e-13,
+  "mw_p": 0.007936507936507936,
+  "ratio": 5.507440865706898
+ },
+ "disturb:pitch_step/att_err_max:pid_at-indi": {
+  "welch_p": 1.8270471043849647e-10,
+  "mw_p": 0.007936507936507936,
+  "ratio": 4.325569397005777
+ },
+ "disturb:pitch_step/att_err_max:pid_def-pid_at": {
+  "welch_p": 4.2088417423783965e-07,
+  "mw_p": 0.007936507936507936,
+  "ratio": 1.2732291081768863
+ },
+ "disturb:pitch_step/recovery_on:pid_def-indi": {
+  "welch_p": 5.35557000884268e-05,
+  "mw_p": 0.007936507936507936,
+  "ratio": 6.575101488497929
+ },
+ "disturb:pitch_step/recovery_on:pid_at-indi": {
+  "welch_p": 0.021139821163724492,
+  "mw_p": 0.15079365079365079,
+  "ratio": 2.4397834912043144
+ },
+ "disturb:pitch_step/recovery_on:pid_def-pid_at": {
+  "welch_p": 1.478991286487961e-06,
+  "mw_p": 0.007936507936507936,
+  "ratio": 2.694952856350527
+ },
+ "disturb:pitch_step/recovery_off:pid_def-indi": {
+  "welch_p": 7.260203191921355e-05,
+  "mw_p": 0.015873015873015872,
+  "ratio": 6.8018802228412065
+ },
+ "disturb:pitch_step/recovery_off:pid_at-indi": {
+  "welch_p": 0.0411045116333551,
+  "mw_p": 0.05555555555555555,
+  "ratio": 3.272980501392742
+ },
+ "disturb:pitch_step/recovery_off:pid_def-pid_at": {
+  "welch_p": 0.010306078038730456,
+  "mw_p": 0.015873015873015872,
+  "ratio": 2.078191489361706
+ },
+ "disturb:pitch_step/xy_max:pid_def-indi": {
+  "welch_p": 1.6727884826301281e-09,
+  "mw_p": 0.007936507936507936,
+  "ratio": 11.084069949312775
+ },
+ "disturb:pitch_step/xy_max:pid_at-indi": {
+  "welch_p": 5.817148153667003e-10,
+  "mw_p": 0.007936507936507936,
+  "ratio": 7.010763049198722
+ },
+ "disturb:pitch_step/xy_max:pid_def-pid_at": {
+  "welch_p": 2.277425971449696e-08,
+  "mw_p": 0.007936507936507936,
+  "ratio": 1.581007640898604
+ },
+ "disturb:pitch_sin0.5/att_err_max:pid_def-indi": {
+  "welch_p": 1.455222122184285e-10,
+  "mw_p": 0.007936507936507936,
+  "ratio": 8.268660868812399
+ },
+ "disturb:pitch_sin0.5/att_err_max:pid_at-indi": {
+  "welch_p": 1.7424997496382712e-11,
+  "mw_p": 0.007936507936507936,
+  "ratio": 5.429681089904327
+ },
+ "disturb:pitch_sin0.5/att_err_max:pid_def-pid_at": {
+  "welch_p": 1.4096158362929397e-10,
+  "mw_p": 0.007936507936507936,
+  "ratio": 1.5228630801515632
+ },
+ "disturb:pitch_sin0.5/att_err_rms:pid_def-indi": {
+  "welch_p": 1.4358703878600736e-16,
+  "mw_p": 0.007936507936507936,
+  "ratio": 8.650197498469463
+ },
+ "disturb:pitch_sin0.5/att_err_rms:pid_at-indi": {
+  "welch_p": 6.772400024150692e-16,
+  "mw_p": 0.007936507936507936,
+  "ratio": 5.927233654069621
+ },
+ "disturb:pitch_sin0.5/att_err_rms:pid_def-pid_at": {
+  "welch_p": 3.2487268009071606e-14,
+  "mw_p": 0.007936507936507936,
+  "ratio": 1.4593987690244443
+ },
+ "disturb:pitch_sin0.5/xy_max:pid_def-indi": {
+  "welch_p": 9.148864620543029e-14,
+  "mw_p": 0.007936507936507936,
+  "ratio": 9.627301250279537
+ },
+ "disturb:pitch_sin0.5/xy_max:pid_at-indi": {
+  "welch_p": 4.2933480844295686e-08,
+  "mw_p": 0.007936507936507936,
+  "ratio": 5.969690412021233
+ },
+ "disturb:pitch_sin0.5/xy_max:pid_def-pid_at": {
+  "welch_p": 9.338751914139903e-08,
+  "mw_p": 0.007936507936507936,
+  "ratio": 1.6126969048332778
+ },
+ "pick:att_err_max:pid_def-indi": {
+  "welch_p": 0.00044231489028945893,
+  "mw_p": 0.007936507936507936,
+  "ratio": 4.908475938706845
+ },
+ "pick:att_err_max:pid_at-indi": {
+  "welch_p": 5.15523559597095e-07,
+  "mw_p": 0.007936507936507936,
+  "ratio": 2.987005521638556
+ },
+ "pick:att_err_max:pid_def-pid_at": {
+  "welch_p": 0.007049959710716618,
+  "mw_p": 0.007936507936507936,
+  "ratio": 1.643276486484111
+ },
+ "pick:xy_max:pid_def-indi": {
+  "welch_p": 1.83332926147417e-08,
+  "mw_p": 0.007936507936507936,
+  "ratio": 7.464195367232912
+ },
+ "pick:xy_max:pid_at-indi": {
+  "welch_p": 1.7867957537453573e-09,
+  "mw_p": 0.007936507936507936,
+  "ratio": 4.453882905001008
+ },
+ "pick:xy_max:pid_def-pid_at": {
+  "welch_p": 5.5623914429713e-06,
+  "mw_p": 0.007936507936507936,
+  "ratio": 1.675884958459909
+ }
+}

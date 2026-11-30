@@ -1,0 +1,132 @@
+[
+ {
+  "kind": "start",
+  "id": "force_n_5#1",
+  "t_us": 30236000,
+  "label": "force_n_5",
+  "type": "pulse",
+  "torque_frd": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "force_ned": [
+   5.0,
+   0.0,
+   0.0
+  ],
+  "duration": 0.2,
+  "ramp": 0.0,
+  "hold": 0.0,
+  "freq": 0.0
+ },
+ {
+  "kind": "end",
+  "id": "force_n_5#1",
+  "t_us": 30440000
+ },
+ {
+  "kind": "start",
+  "id": "force_n_10#2",
+  "t_us": 35468000,
+  "label": "force_n_10",
+  "type": "pulse",
+  "torque_frd": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "force_ned": [
+   10.0,
+   0.0,
+   0.0
+  ],
+  "duration": 0.2,
+  "ramp": 0.0,
+  "hold": 0.0,
+  "freq": 0.0
+ },
+ {
+  "kind": "end",
+  "id": "force_n_10#2",
+  "t_us": 35672000
+ },
+ {
+  "kind": "start",
+  "id": "force_n_15#3",
+  "t_us": 40704000,
+  "label": "force_n_15",
+  "type": "pulse",
+  "torque_frd": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "force_ned": [
+   15.0,
+   0.0,
+   0.0
+  ],
+  "duration": 0.2,
+  "ramp": 0.0,
+  "hold": 0.0,
+  "freq": 0.0
+ },
+ {
+  "kind": "end",
+  "id": "force_n_15#3",
+  "t_us": 40904000
+ },
+ {
+  "kind": "start",
+  "id": "force_n_20#4",
+  "t_us": 45944000,
+  "label": "force_n_20",
+  "type": "pulse",
+  "torque_frd": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "force_ned": [
+   20.0,
+   0.0,
+   0.0
+  ],
+  "duration": 0.2,
+  "ramp": 0.0,
+  "hold": 0.0,
+  "freq": 0.0
+ },
+ {
+  "kind": "end",
+  "id": "force_n_20#4",
+  "t_us": 46148000
+ },
+ {
+  "kind": "start",
+  "id": "force_n_30#5",
+  "t_us": 51176000,
+  "label": "force_n_30",
+  "type": "pulse",
+  "torque_frd": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "force_ned": [
+   30.0,
+   0.0,
+   0.0
+  ],
+  "duration": 0.2,
+  "ramp": 0.0,
+  "hold": 0.0,
+  "freq": 0.0
+ },
+ {
+  "kind": "end",
+  "id": "force_n_30#5",
+  "t_us": 51380000
+ }
+]

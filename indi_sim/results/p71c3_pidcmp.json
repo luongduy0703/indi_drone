@@ -1,0 +1,1157 @@
+[
+ {
+  "name": "p71c3_disturb_indi_20261029_122718",
+  "scenario": "disturb",
+  "ctrl": "indi",
+  "landed_on_stand": true,
+  "error": null,
+  "events": {
+   "roll_step": {
+    "att_err_max": 2.096787214279175,
+    "att_err_rms": 0.4567444920539856,
+    "xy_max": 0.03947073221206665,
+    "recovery_on": 0.4399999999999977,
+    "recovery_off": 0.3960000000000008,
+    "motor_sat": 0.0
+   },
+   "roll_sin0.5": {
+    "att_err_max": 2.112123966217041,
+    "att_err_rms": 1.0593454837799072,
+    "xy_max": 0.059013646095991135,
+    "recovery_on": null,
+    "recovery_off": 0.5360000000000014,
+    "motor_sat": 0.0
+   },
+   "pitch_step": {
+    "att_err_max": 1.8162972927093506,
+    "att_err_rms": 0.38635995984077454,
+    "xy_max": 0.047993890941143036,
+    "recovery_on": 0.30000000000000426,
+    "recovery_off": 0.3639999999999972,
+    "motor_sat": 0.0
+   },
+   "pitch_sin0.5": {
+    "att_err_max": 1.6329342126846313,
+    "att_err_rms": 0.8112413287162781,
+    "xy_max": 0.05523977428674698,
+    "recovery_on": null,
+    "recovery_off": 0.29999999999999716,
+    "motor_sat": 0.0
+   }
+  }
+ },
+ {
+  "name": "p71c3_disturb_indi_20261029_124918",
+  "scenario": "disturb",
+  "ctrl": "indi",
+  "landed_on_stand": true,
+  "error": null,
+  "events": {
+   "roll_step": {
+    "att_err_max": 2.405050277709961,
+    "att_err_rms": 0.5010978579521179,
+    "xy_max": 0.04346444830298424,
+    "recovery_on": 0.4239999999999995,
+    "recovery_off": 0.4200000000000017,
+    "motor_sat": 0.0
+   },
+   "roll_sin0.5": {
+    "att_err_max": 2.0553488731384277,
+    "att_err_rms": 1.007338047027588,
+    "xy_max": 0.06896267831325531,
+    "recovery_on": null,
+    "recovery_off": 0.8840000000000003,
+    "motor_sat": 0.0
+   },
+   "pitch_step": {
+    "att_err_max": 1.641942024230957,
+    "att_err_rms": 0.37385186553001404,
+    "xy_max": 0.03956564888358116,
+    "recovery_on": 0.3480000000000061,
+    "recovery_off": 0.32799999999999585,
+    "motor_sat": 0.0
+   },
+   "pitch_sin0.5": {
+    "att_err_max": 1.6311919689178467,
+    "att_err_rms": 0.8141466975212097,
+    "xy_max": 0.0414968803524971,
+    "recovery_on": null,
+    "recovery_off": 0.19599999999999795,
+    "motor_sat": 0.0
+   }
+  }
+ },
+ {
+  "name": "p71c3_disturb_indi_20261029_131258",
+  "scenario": "disturb",
+  "ctrl": "indi",
+  "landed_on_stand": true,
+  "error": null,
+  "events": {
+   "roll_step": {
+    "att_err_max": 2.1848766803741455,
+    "att_err_rms": 0.4859744608402252,
+    "xy_max": 0.049805041402578354,
+    "recovery_on": 0.4480000000000004,
+    "recovery_off": 1.564,
+    "motor_sat": 0.0
+   },
+   "roll_sin0.5": {
+    "att_err_max": 1.9695169925689697,
+    "att_err_rms": 1.0238345861434937,
+    "xy_max": 0.053201429545879364,
+    "recovery_on": null,
+    "recovery_off": 0.8520000000000039,
+    "motor_sat": 0.0
+   },
+   "pitch_step": {
+    "att_err_max": 1.5190260410308838,
+    "att_err_rms": 0.3418504595756531,
+    "xy_max": 0.0334085114300251,
+    "recovery_on": 0.32800000000000296,
+    "recovery_off": 0.35200000000000387,
+    "motor_sat": 0.0
+   },
+   "pitch_sin0.5": {
+    "att_err_max": 1.5324108600616455,
+    "att_err_rms": 0.7696998119354248,
+    "xy_max": 0.05455398187041283,
+    "recovery_on": null,
+    "recovery_off": 0.7600000000000051,
+    "motor_sat": 0.0
+   }
+  }
+ },
+ {
+  "name": "p71c3_disturb_indi_20261029_133516",
+  "scenario": "disturb",
+  "ctrl": "indi",
+  "landed_on_stand": true,
+  "error": null,
+  "events": {
+   "roll_step": {
+    "att_err_max": 2.18591570854187,
+    "att_err_rms": 0.4839715361595154,
+    "xy_max": 0.0414167195558548,
+    "recovery_on": 0.3839999999999968,
+    "recovery_off": 0.3999999999999986,
+    "motor_sat": 0.0
+   },
+   "roll_sin0.5": {
+    "att_err_max": 2.094398021697998,
+    "att_err_rms": 1.0406776666641235,
+    "xy_max": 0.05812661722302437,
+    "recovery_on": null,
+    "recovery_off": 0.8560000000000016,
+    "motor_sat": 0.0
+   },
+   "pitch_step": {
+    "att_err_max": 1.748043417930603,
+    "att_err_rms": 0.42186152935028076,
+    "xy_max": 0.04634757339954376,
+    "recovery_on": 0.4680000000000035,
+    "recovery_off": 1.4680000000000035,
+    "motor_sat": 0.0
+   },
+   "pitch_sin0.5": {
+    "att_err_max": 1.589125394821167,
+    "att_err_rms": 0.8215228319168091,
+    "xy_max": 0.052658580243587494,
+    "recovery_on": null,
+    "recovery_off": 0.7759999999999962,
+    "motor_sat": 0.0
+   }
+  }
+ },
+ {
+  "name": "p71c3_disturb_indi_20261029_135736",
+  "scenario": "disturb",
+  "ctrl": "indi",
+  "landed_on_stand": true,
+  "error": null,
+  "events": {
+   "roll_step": {
+    "att_err_max": 2.360062599182129,
+    "att_err_rms": 0.4963180720806122,
+    "xy_max": 0.045231595635414124,
+    "recovery_on": 0.392000000000003,
+    "recovery_off": 0.392000000000003,
+    "motor_sat": 0.0
+   },
+   "roll_sin0.5": {
+    "att_err_max": 1.952207088470459,
+    "att_err_rms": 1.017907977104187,
+    "xy_max": 0.054069627076387405,
+    "recovery_on": null,
+    "recovery_off": 0.8559999999999945,
+    "motor_sat": 0.0
+   },
+   "pitch_step": {
+    "att_err_max": 1.6399027109146118,
+    "att_err_rms": 0.41097885370254517,
+    "xy_max": 0.04382045939564705,
+    "recovery_on": 1.5120000000000005,
+    "recovery_off": 0.36000000000000654,
+    "motor_sat": 0.0
+   },
+   "pitch_sin0.5": {
+    "att_err_max": 1.6998693943023682,
+    "att_err_rms": 0.8168744444847107,
+    "xy_max": 0.04864020645618439,
+    "recovery_on": null,
+    "recovery_off": 0.20000000000001705,
+    "motor_sat": 0.0
+   }
+  }
+ },
+ {
+  "name": "p71c3_disturb_pid_at_20261029_122519",
+  "scenario": "disturb",
+  "ctrl": "pid_at",
+  "landed_on_stand": true,
+  "error": null,
+  "events": {
+   "roll_step": {
+    "att_err_max": 7.214844703674316,
+    "att_err_rms": 2.2459990978240967,
+    "xy_max": 0.30419299006462097,
+    "recovery_on": 1.436,
+    "recovery_off": 1.5239999999999938,
+    "motor_sat": 0.0
+   },
+   "roll_sin0.5": {
+    "att_err_max": 8.79887866973877,
+    "att_err_rms": 4.736919403076172,
+    "xy_max": 0.3114713430404663,
+    "recovery_on": null,
+    "recovery_off": 1.436,
+    "motor_sat": 0.0
+   },
+   "pitch_step": {
+    "att_err_max": 7.2725911140441895,
+    "att_err_rms": 2.2689523696899414,
+    "xy_max": 0.2860799729824066,
+    "recovery_on": 1.3960000000000008,
+    "recovery_off": 1.4399999999999906,
+    "motor_sat": 0.0
+   },
+   "pitch_sin0.5": {
+    "att_err_max": 8.604214668273926,
+    "att_err_rms": 4.734930515289307,
+    "xy_max": 0.30661308765411377,
+    "recovery_on": null,
+    "recovery_off": 1.4320000000000022,
+    "motor_sat": 0.0
+   }
+  }
+ },
+ {
+  "name": "p71c3_disturb_pid_at_20261029_124718",
+  "scenario": "disturb",
+  "ctrl": "pid_at",
+  "landed_on_stand": true,
+  "error": null,
+  "events": {
+   "roll_step": {
+    "att_err_max": 7.1825785636901855,
+    "att_err_rms": 2.260361433029175,
+    "xy_max": 0.30340030789375305,
+    "recovery_on": 1.4680000000000035,
+    "recovery_off": 1.4120000000000061,
+    "motor_sat": 0.0
+   },
+   "roll_sin0.5": {
+    "att_err_max": 8.857499122619629,
+    "att_err_rms": 4.818276405334473,
+    "xy_max": 0.3187529742717743,
+    "recovery_on": null,
+    "recovery_off": 1.411999999999999,
+    "motor_sat": 0.0
+   },
+   "pitch_step": {
+    "att_err_max": 7.235872745513916,
+    "att_err_rms": 2.2581822872161865,
+    "xy_max": 0.3037022054195404,
+    "recovery_on": 1.4520000000000053,
+    "recovery_off": 1.3799999999999955,
+    "motor_sat": 0.0
+   },
+   "pitch_sin0.5": {
+    "att_err_max": 8.721627235412598,
+    "att_err_rms": 4.810693264007568,
+    "xy_max": 0.3081633746623993,
+    "recovery_on": null,
+    "recovery_off": 1.4919999999999902,
+    "motor_sat": 0.0
+   }
+  }
+ },
+ {
+  "name": "p71c3_disturb_pid_at_20261029_131056",
+  "scenario": "disturb",
+  "ctrl": "pid_at",
+  "landed_on_stand": true,
+  "error": null,
+  "events": {
+   "roll_step": {
+    "att_err_max": 7.1351318359375,
+    "att_err_rms": 2.2599101066589355,
+    "xy_max": 0.30705875158309937,
+    "recovery_on": 1.4839999999999982,
+    "recovery_off": 2.344000000000001,
+    "motor_sat": 0.0
+   },
+   "roll_sin0.5": {
+    "att_err_max": 8.83023738861084,
+    "att_err_rms": 4.851524353027344,
+    "xy_max": 0.26824072003364563,
+    "recovery_on": null,
+    "recovery_off": 1.4919999999999973,
+    "motor_sat": 0.0
+   },
+   "pitch_step": {
+    "att_err_max": 7.177380084991455,
+    "att_err_rms": 2.2386090755462646,
+    "xy_max": 0.2886195182800293,
+    "recovery_on": 1.4879999999999924,
+    "recovery_off": 1.4719999999999942,
+    "motor_sat": 0.0
+   },
+   "pitch_sin0.5": {
+    "att_err_max": 8.822171211242676,
+    "att_err_rms": 4.788534641265869,
+    "xy_max": 0.2794775068759918,
+    "recovery_on": null,
+    "recovery_off": 1.4519999999999982,
+    "motor_sat": 0.0
+   }
+  }
+ },
+ {
+  "name": "p71c3_disturb_pid_at_20261029_133317",
+  "scenario": "disturb",
+  "ctrl": "pid_at",
+  "landed_on_stand": true,
+  "error": null,
+  "events": {
+   "roll_step": {
+    "att_err_max": 7.129359245300293,
+    "att_err_rms": 2.270098924636841,
+    "xy_max": 0.2990621030330658,
+    "recovery_on": 1.500000000000007,
+    "recovery_off": 1.4040000000000035,
+    "motor_sat": 0.0
+   },
+   "roll_sin0.5": {
+    "att_err_max": 8.912140846252441,
+    "att_err_rms": 4.807720184326172,
+    "xy_max": 0.31057924032211304,
+    "recovery_on": null,
+    "recovery_off": 1.4600000000000009,
+    "motor_sat": 0.0
+   },
+   "pitch_step": {
+    "att_err_max": 7.306811332702637,
+    "att_err_rms": 2.253537893295288,
+    "xy_max": 0.2941451668739319,
+    "recovery_on": 1.3999999999999986,
+    "recovery_off": 3.671999999999997,
+    "motor_sat": 0.0
+   },
+   "pitch_sin0.5": {
+    "att_err_max": 8.870452880859375,
+    "att_err_rms": 4.788873195648193,
+    "xy_max": 0.30359113216400146,
+    "recovery_on": null,
+    "recovery_off": 1.4440000000000026,
+    "motor_sat": 0.0
+   }
+  }
+ },
+ {
+  "name": "p71c3_disturb_pid_at_20261029_135536",
+  "scenario": "disturb",
+  "ctrl": "pid_at",
+  "landed_on_stand": true,
+  "error": null,
+  "events": {
+   "roll_step": {
+    "att_err_max": 7.419130325317383,
+    "att_err_rms": 2.273392915725708,
+    "xy_max": 0.2982664108276367,
+    "recovery_on": 1.4599999999999973,
+    "recovery_off": 1.436,
+    "motor_sat": 0.0
+   },
+   "roll_sin0.5": {
+    "att_err_max": 8.821185111999512,
+    "att_err_rms": 4.7829461097717285,
+    "xy_max": 0.27417078614234924,
+    "recovery_on": null,
+    "recovery_off": 1.3799999999999955,
+    "motor_sat": 0.0
+   },
+   "pitch_step": {
+    "att_err_max": 7.191647529602051,
+    "att_err_rms": 2.2471516132354736,
+    "xy_max": 0.3076781928539276,
+    "recovery_on": 1.475999999999999,
+    "recovery_off": 1.436,
+    "motor_sat": 0.0
+   },
+   "pitch_sin0.5": {
+    "att_err_max": 8.883393287658691,
+    "att_err_rms": 4.784377098083496,
+    "xy_max": 0.3100355565547943,
+    "recovery_on": null,
+    "recovery_off": 1.4799999999999898,
+    "motor_sat": 0.0
+   }
+  }
+ },
+ {
+  "name": "p71c3_disturb_pid_def_20261029_122321",
+  "scenario": "disturb",
+  "ctrl": "pid_def",
+  "landed_on_stand": true,
+  "error": null,
+  "events": {
+   "roll_step": {
+    "att_err_max": 9.266989707946777,
+    "att_err_rms": 3.475618362426758,
+    "xy_max": 0.4734478294849396,
+    "recovery_on": 3.5279999999999987,
+    "recovery_off": 3.9039999999999964,
+    "motor_sat": 0.0
+   },
+   "roll_sin0.5": {
+    "att_err_max": 13.247864723205566,
+    "att_err_rms": 6.868049621582031,
+    "xy_max": 0.4804636240005493,
+    "recovery_on": null,
+    "recovery_off": 2.9200000000000017,
+    "motor_sat": 0.0
+   },
+   "pitch_step": {
+    "att_err_max": 9.21722412109375,
+    "att_err_rms": 3.462465524673462,
+    "xy_max": 0.4676031768321991,
+    "recovery_on": 3.6679999999999993,
+    "recovery_off": 3.9919999999999973,
+    "motor_sat": 0.0
+   },
+   "pitch_sin0.5": {
+    "att_err_max": 13.415102005004883,
+    "att_err_rms": 6.940582275390625,
+    "xy_max": 0.49027901887893677,
+    "recovery_on": null,
+    "recovery_off": 3.975999999999999,
+    "motor_sat": 0.0
+   }
+  }
+ },
+ {
+  "name": "p71c3_disturb_pid_def_20261029_124521",
+  "scenario": "disturb",
+  "ctrl": "pid_def",
+  "landed_on_stand": true,
+  "error": null,
+  "events": {
+   "roll_step": {
+    "att_err_max": 9.067161560058594,
+    "att_err_rms": 3.43526291847229,
+    "xy_max": 0.4622272849082947,
+    "recovery_on": 4.216000000000001,
+    "recovery_off": 3.9480000000000004,
+    "motor_sat": 0.0
+   },
+   "roll_sin0.5": {
+    "att_err_max": 13.176727294921875,
+    "att_err_rms": 6.90987491607666,
+    "xy_max": 0.47101855278015137,
+    "recovery_on": null,
+    "recovery_off": 2.956000000000003,
+    "motor_sat": 0.0
+   },
+   "pitch_step": {
+    "att_err_max": 9.02667236328125,
+    "att_err_rms": 3.440110445022583,
+    "xy_max": 0.46302297711372375,
+    "recovery_on": 3.863999999999997,
+    "recovery_off": 3.9840000000000018,
+    "motor_sat": 0.0
+   },
+   "pitch_sin0.5": {
+    "att_err_max": 13.621055603027344,
+    "att_err_rms": 6.969737529754639,
+    "xy_max": 0.48941823840141296,
+    "recovery_on": null,
+    "recovery_off": 2.984000000000009,
+    "motor_sat": 0.0
+   }
+  }
+ },
+ {
+  "name": "p71c3_disturb_pid_def_20261029_130854",
+  "scenario": "disturb",
+  "ctrl": "pid_def",
+  "landed_on_stand": true,
+  "error": null,
+  "events": {
+   "roll_step": {
+    "att_err_max": 9.001875877380371,
+    "att_err_rms": 3.4032399654388428,
+    "xy_max": 0.4647400379180908,
+    "recovery_on": 3.936,
+    "recovery_off": 3.7439999999999998,
+    "motor_sat": 0.0
+   },
+   "roll_sin0.5": {
+    "att_err_max": 13.374590873718262,
+    "att_err_rms": 7.1529412269592285,
+    "xy_max": 0.4762416183948517,
+    "recovery_on": null,
+    "recovery_off": 3.0080000000000027,
+    "motor_sat": 0.0
+   },
+   "pitch_step": {
+    "att_err_max": 9.40900993347168,
+    "att_err_rms": 3.4931440353393555,
+    "xy_max": 0.48782750964164734,
+    "recovery_on": 4.119999999999997,
+    "recovery_off": 3.847999999999999,
+    "motor_sat": 0.0
+   },
+   "pitch_sin0.5": {
+    "att_err_max": 13.219923973083496,
+    "att_err_rms": 6.9655561447143555,
+    "xy_max": 0.4754078984260559,
+    "recovery_on": null,
+    "recovery_off": 2.935999999999993,
+    "motor_sat": 0.0
+   }
+  }
+ },
+ {
+  "name": "p71c3_disturb_pid_def_20261029_133120",
+  "scenario": "disturb",
+  "ctrl": "pid_def",
+  "landed_on_stand": true,
+  "error": null,
+  "events": {
+   "roll_step": {
+    "att_err_max": 9.298152923583984,
+    "att_err_rms": 3.469205141067505,
+    "xy_max": 0.46795418858528137,
+    "recovery_on": 3.8359999999999985,
+    "recovery_off": 3.524000000000001,
+    "motor_sat": 0.0
+   },
+   "roll_sin0.5": {
+    "att_err_max": 13.294218063354492,
+    "att_err_rms": 6.972185134887695,
+    "xy_max": 0.4745633006095886,
+    "recovery_on": null,
+    "recovery_off": 2.8959999999999937,
+    "motor_sat": 0.0
+   },
+   "pitch_step": {
+    "att_err_max": 9.213519096374512,
+    "att_err_rms": 3.4562385082244873,
+    "xy_max": 0.45347121357917786,
+    "recovery_on": 3.931999999999995,
+    "recovery_off": 3.803999999999995,
+    "motor_sat": 0.0
+   },
+   "pitch_sin0.5": {
+    "att_err_max": 13.364644050598145,
+    "att_err_rms": 6.994415283203125,
+    "xy_max": 0.4918888211250305,
+    "recovery_on": null,
+    "recovery_off": 2.980000000000004,
+    "motor_sat": 0.0
+   }
+  }
+ },
+ {
+  "name": "p71c3_disturb_pid_def_20261029_135337",
+  "scenario": "disturb",
+  "ctrl": "pid_def",
+  "landed_on_stand": true,
+  "error": null,
+  "events": {
+   "roll_step": {
+    "att_err_max": 9.23807144165039,
+    "att_err_rms": 3.445910930633545,
+    "xy_max": 0.4669116735458374,
+    "recovery_on": 3.764000000000003,
+    "recovery_off": null,
+    "motor_sat": 0.0
+   },
+   "roll_sin0.5": {
+    "att_err_max": 13.339821815490723,
+    "att_err_rms": 7.0559282302856445,
+    "xy_max": 0.49688708782196045,
+    "recovery_on": null,
+    "recovery_off": 3.780000000000001,
+    "motor_sat": 0.0
+   },
+   "pitch_step": {
+    "att_err_max": 9.204482078552246,
+    "att_err_rms": 3.487565279006958,
+    "xy_max": 0.4683222472667694,
+    "recovery_on": 3.852000000000004,
+    "recovery_off": null,
+    "motor_sat": 0.0
+   },
+   "pitch_sin0.5": {
+    "att_err_max": 13.235795021057129,
+    "att_err_rms": 7.020151615142822,
+    "xy_max": 0.48476049304008484,
+    "recovery_on": null,
+    "recovery_off": 2.960000000000008,
+    "motor_sat": 0.0
+   }
+  }
+ },
+ {
+  "name": "p71c3_hover_indi_20261029_121740",
+  "scenario": "hover",
+  "ctrl": "indi",
+  "landed_on_stand": true,
+  "error": null,
+  "att_err_max": 0.41549596190452576,
+  "att_err_rms": 0.1720830798149109,
+  "xy_max": 0.01883060112595558
+ },
+ {
+  "name": "p71c3_hover_indi_20261029_124006",
+  "scenario": "hover",
+  "ctrl": "indi",
+  "landed_on_stand": true,
+  "error": null,
+  "att_err_max": 0.2882022559642792,
+  "att_err_rms": 0.15909653902053833,
+  "xy_max": 0.012664641253650188
+ },
+ {
+  "name": "p71c3_hover_indi_20261029_130318",
+  "scenario": "hover",
+  "ctrl": "indi",
+  "landed_on_stand": true,
+  "error": null,
+  "att_err_max": 0.34152746200561523,
+  "att_err_rms": 0.1599821001291275,
+  "xy_max": 0.013809479773044586
+ },
+ {
+  "name": "p71c3_hover_indi_20261029_132546",
+  "scenario": "hover",
+  "ctrl": "indi",
+  "landed_on_stand": true,
+  "error": null,
+  "att_err_max": 0.39054247736930847,
+  "att_err_rms": 0.1611369103193283,
+  "xy_max": 0.013936017639935017
+ },
+ {
+  "name": "p71c3_hover_indi_20261029_134817",
+  "scenario": "hover",
+  "ctrl": "indi",
+  "landed_on_stand": true,
+  "error": null,
+  "att_err_max": 0.3673015236854553,
+  "att_err_rms": 0.15984192490577698,
+  "xy_max": 0.012202930636703968
+ },
+ {
+  "name": "p71c3_hover_pid_at_20261029_121621",
+  "scenario": "hover",
+  "ctrl": "pid_at",
+  "landed_on_stand": true,
+  "error": null,
+  "att_err_max": 0.3386901915073395,
+  "att_err_rms": 0.1447572410106659,
+  "xy_max": 0.01176717970520258
+ },
+ {
+  "name": "p71c3_hover_pid_at_20261029_123849",
+  "scenario": "hover",
+  "ctrl": "pid_at",
+  "landed_on_stand": true,
+  "error": null,
+  "att_err_max": 0.34218791127204895,
+  "att_err_rms": 0.1599005162715912,
+  "xy_max": 0.011781168170273304
+ },
+ {
+  "name": "p71c3_hover_pid_at_20261029_130157",
+  "scenario": "hover",
+  "ctrl": "pid_at",
+  "landed_on_stand": true,
+  "error": null,
+  "att_err_max": 0.3525336682796478,
+  "att_err_rms": 0.15488815307617188,
+  "xy_max": 0.012760220095515251
+ },
+ {
+  "name": "p71c3_hover_pid_at_20261029_132422",
+  "scenario": "hover",
+  "ctrl": "pid_at",
+  "landed_on_stand": true,
+  "error": null,
+  "att_err_max": 0.3307483494281769,
+  "att_err_rms": 0.14241325855255127,
+  "xy_max": 0.01720997504889965
+ },
+ {
+  "name": "p71c3_hover_pid_at_20261029_134700",
+  "scenario": "hover",
+  "ctrl": "pid_at",
+  "landed_on_stand": true,
+  "error": null,
+  "att_err_max": 0.354558527469635,
+  "att_err_rms": 0.16355223953723907,
+  "xy_max": 0.012982409447431564
+ },
+ {
+  "name": "p71c3_hover_pid_def_20261029_121441",
+  "scenario": "hover",
+  "ctrl": "pid_def",
+  "landed_on_stand": true,
+  "error": null,
+  "att_err_max": 0.3732399046421051,
+  "att_err_rms": 0.18977680802345276,
+  "xy_max": 0.008346191607415676
+ },
+ {
+  "name": "p71c3_hover_pid_def_20261029_123729",
+  "scenario": "hover",
+  "ctrl": "pid_def",
+  "landed_on_stand": true,
+  "error": null,
+  "att_err_max": 0.39484548568725586,
+  "att_err_rms": 0.19481505453586578,
+  "xy_max": 0.012930874712765217
+ },
+ {
+  "name": "p71c3_hover_pid_def_20261029_130035",
+  "scenario": "hover",
+  "ctrl": "pid_def",
+  "landed_on_stand": true,
+  "error": null,
+  "att_err_max": 0.4072377383708954,
+  "att_err_rms": 0.20298156142234802,
+  "xy_max": 0.014971880242228508
+ },
+ {
+  "name": "p71c3_hover_pid_def_20261029_132303",
+  "scenario": "hover",
+  "ctrl": "pid_def",
+  "landed_on_stand": true,
+  "error": null,
+  "att_err_max": 0.4404306411743164,
+  "att_err_rms": 0.17836907505989075,
+  "xy_max": 0.013919949531555176
+ },
+ {
+  "name": "p71c3_hover_pid_def_20261029_134539",
+  "scenario": "hover",
+  "ctrl": "pid_def",
+  "landed_on_stand": true,
+  "error": null,
+  "att_err_max": 0.4564224183559418,
+  "att_err_rms": 0.18212315440177917,
+  "xy_max": 0.012828334234654903
+ },
+ {
+  "name": "p71c3_pick_indi_20261029_123500",
+  "scenario": "pick",
+  "ctrl": "indi",
+  "landed_on_stand": true,
+  "error": null,
+  "att_err_max": 0.8968591690063477,
+  "att_err_rms": 0.2293727695941925,
+  "xy_max": 0.03484632074832916,
+  "success": true,
+  "table_contacts": 0,
+  "hits": 1,
+  "attempts": 1
+ },
+ {
+  "name": "p71c3_pick_indi_20261029_125758",
+  "scenario": "pick",
+  "ctrl": "indi",
+  "landed_on_stand": true,
+  "error": null,
+  "att_err_max": 1.1947951316833496,
+  "att_err_rms": 0.26367324590682983,
+  "xy_max": 0.036228034645318985,
+  "success": true,
+  "table_contacts": 0,
+  "hits": 1,
+  "attempts": 1
+ },
+ {
+  "name": "p71c3_pick_indi_20261029_132047",
+  "scenario": "pick",
+  "ctrl": "indi",
+  "landed_on_stand": true,
+  "error": null,
+  "att_err_max": 0.847180962562561,
+  "att_err_rms": 0.23974885046482086,
+  "xy_max": 0.032982513308525085,
+  "success": true,
+  "table_contacts": 0,
+  "hits": 1,
+  "attempts": 1
+ },
+ {
+  "name": "p71c3_pick_indi_20261029_134313",
+  "scenario": "pick",
+  "ctrl": "indi",
+  "landed_on_stand": true,
+  "error": null,
+  "att_err_max": 1.095787763595581,
+  "att_err_rms": 0.2695179581642151,
+  "xy_max": 0.04782763496041298,
+  "success": false,
+  "table_contacts": 0,
+  "hits": 1,
+  "attempts": 1
+ },
+ {
+  "name": "p71c3_pick_indi_20261029_140610",
+  "scenario": "pick",
+  "ctrl": "indi",
+  "landed_on_stand": true,
+  "error": null,
+  "att_err_max": 1.2958836555480957,
+  "att_err_rms": 0.26492470502853394,
+  "xy_max": 0.031270042061805725,
+  "success": false,
+  "table_contacts": 0,
+  "hits": 1,
+  "attempts": 1
+ },
+ {
+  "name": "p71c3_pick_pid_at_20261029_123230",
+  "scenario": "pick",
+  "ctrl": "pid_at",
+  "landed_on_stand": true,
+  "error": null,
+  "att_err_max": 3.3988704681396484,
+  "att_err_rms": 0.7710946798324585,
+  "xy_max": 0.17126718163490295,
+  "success": false,
+  "table_contacts": 0,
+  "hits": 0,
+  "attempts": 1
+ },
+ {
+  "name": "p71c3_pick_pid_at_20261029_125435",
+  "scenario": "pick",
+  "ctrl": "pid_at",
+  "landed_on_stand": true,
+  "error": null,
+  "att_err_max": 2.973534107208252,
+  "att_err_rms": 0.7360216379165649,
+  "xy_max": 0.15868325531482697,
+  "success": false,
+  "table_contacts": 1,
+  "hits": 0,
+  "attempts": 2
+ },
+ {
+  "name": "p71c3_pick_pid_at_20261029_131827",
+  "scenario": "pick",
+  "ctrl": "pid_at",
+  "landed_on_stand": true,
+  "error": null,
+  "att_err_max": 3.3628904819488525,
+  "att_err_rms": 0.7940837144851685,
+  "xy_max": 0.16085495054721832,
+  "success": true,
+  "table_contacts": 0,
+  "hits": 1,
+  "attempts": 1
+ },
+ {
+  "name": "p71c3_pick_pid_at_20261029_134021",
+  "scenario": "pick",
+  "ctrl": "pid_at",
+  "landed_on_stand": true,
+  "error": null,
+  "att_err_max": 2.8781723976135254,
+  "att_err_rms": 0.8272168040275574,
+  "xy_max": 0.16386321187019348,
+  "success": true,
+  "table_contacts": 0,
+  "hits": 1,
+  "attempts": 2
+ },
+ {
+  "name": "p71c3_pick_pid_at_20261029_140305",
+  "scenario": "pick",
+  "ctrl": "pid_at",
+  "landed_on_stand": true,
+  "error": null,
+  "att_err_max": 3.3087854385375977,
+  "att_err_rms": 0.7273546457290649,
+  "xy_max": 0.16108030080795288,
+  "success": false,
+  "table_contacts": 0,
+  "hits": 0,
+  "attempts": 2
+ },
+ {
+  "name": "p71c3_pick_pid_def_20261029_122918",
+  "scenario": "pick",
+  "ctrl": "pid_def",
+  "landed_on_stand": true,
+  "error": null,
+  "att_err_max": 6.3756585121154785,
+  "att_err_rms": 1.4027619361877441,
+  "xy_max": 0.2898619472980499,
+  "success": false,
+  "table_contacts": 13,
+  "hits": 0,
+  "attempts": 2
+ },
+ {
+  "name": "p71c3_pick_pid_def_20261029_125118",
+  "scenario": "pick",
+  "ctrl": "pid_def",
+  "landed_on_stand": true,
+  "error": null,
+  "att_err_max": 6.1565351486206055,
+  "att_err_rms": 1.53099524974823,
+  "xy_max": 0.27944260835647583,
+  "success": false,
+  "table_contacts": 6,
+  "hits": 0,
+  "attempts": 2
+ },
+ {
+  "name": "p71c3_pick_pid_def_20261029_131459",
+  "scenario": "pick",
+  "ctrl": "pid_def",
+  "landed_on_stand": true,
+  "error": null,
+  "att_err_max": 4.665628433227539,
+  "att_err_rms": 1.1895719766616821,
+  "xy_max": 0.26473432779312134,
+  "success": false,
+  "table_contacts": 2,
+  "hits": 0,
+  "attempts": 2
+ },
+ {
+  "name": "p71c3_pick_pid_def_20261029_133716",
+  "scenario": "pick",
+  "ctrl": "pid_def",
+  "landed_on_stand": true,
+  "error": null,
+  "att_err_max": 4.50169563293457,
+  "att_err_rms": 1.3806544542312622,
+  "xy_max": 0.2746044993400574,
+  "success": false,
+  "table_contacts": 8,
+  "hits": 0,
+  "attempts": 2
+ },
+ {
+  "name": "p71c3_pick_pid_def_20261029_135935",
+  "scenario": "pick",
+  "ctrl": "pid_def",
+  "landed_on_stand": true,
+  "error": null,
+  "att_err_max": 4.465146064758301,
+  "att_err_rms": 1.1912901401519775,
+  "xy_max": 0.2584579288959503,
+  "success": false,
+  "table_contacts": 3,
+  "hits": 0,
+  "attempts": 2
+ },
+ {
+  "name": "p71c3_reach_indi_20261029_122200",
+  "scenario": "reach",
+  "ctrl": "indi",
+  "landed_on_stand": true,
+  "error": null,
+  "att_err_max": 0.9880702495574951,
+  "att_err_rms": 0.2686520218849182,
+  "xy_max": 0.031154124066233635,
+  "recovery_out": 0.11599999999999966,
+  "recovery_home": 0.19200000000000017
+ },
+ {
+  "name": "p71c3_reach_indi_20261029_124403",
+  "scenario": "reach",
+  "ctrl": "indi",
+  "landed_on_stand": true,
+  "error": null,
+  "att_err_max": 1.1293919086456299,
+  "att_err_rms": 0.24615778028964996,
+  "xy_max": 0.034924887120723724,
+  "recovery_out": 0.0,
+  "recovery_home": 0.07199999999999562
+ },
+ {
+  "name": "p71c3_reach_indi_20261029_130733",
+  "scenario": "reach",
+  "ctrl": "indi",
+  "landed_on_stand": true,
+  "error": null,
+  "att_err_max": 0.8934920430183411,
+  "att_err_rms": 0.24668988585472107,
+  "xy_max": 0.03427664190530777,
+  "recovery_out": 0.16799999999999926,
+  "recovery_home": 0.1559999999999988
+ },
+ {
+  "name": "p71c3_reach_indi_20261029_133000",
+  "scenario": "reach",
+  "ctrl": "indi",
+  "landed_on_stand": true,
+  "error": null,
+  "att_err_max": 1.0801929235458374,
+  "att_err_rms": 0.26622626185417175,
+  "xy_max": 0.025064028799533844,
+  "recovery_out": 0.12399999999999878,
+  "recovery_home": 0.07199999999999918
+ },
+ {
+  "name": "p71c3_reach_indi_20261029_135219",
+  "scenario": "reach",
+  "ctrl": "indi",
+  "landed_on_stand": true,
+  "error": null,
+  "att_err_max": 1.0853996276855469,
+  "att_err_rms": 0.25698643922805786,
+  "xy_max": 0.02462194487452507,
+  "recovery_out": 0.13599999999999923,
+  "recovery_home": 0.020000000000003126
+ },
+ {
+  "name": "p71c3_reach_pid_at_20261029_122040",
+  "scenario": "reach",
+  "ctrl": "pid_at",
+  "landed_on_stand": true,
+  "error": null,
+  "att_err_max": 3.217198610305786,
+  "att_err_rms": 1.1388245820999146,
+  "xy_max": 0.20237085223197937,
+  "recovery_out": 0.7239999999999966,
+  "recovery_home": 1.019999999999996
+ },
+ {
+  "name": "p71c3_reach_pid_at_20261029_124244",
+  "scenario": "reach",
+  "ctrl": "pid_at",
+  "landed_on_stand": true,
+  "error": null,
+  "att_err_max": 3.4766628742218018,
+  "att_err_rms": 1.1345869302749634,
+  "xy_max": 0.2106218785047531,
+  "recovery_out": 0.7240000000000002,
+  "recovery_home": 0.8119999999999976
+ },
+ {
+  "name": "p71c3_reach_pid_at_20261029_130608",
+  "scenario": "reach",
+  "ctrl": "pid_at",
+  "landed_on_stand": true,
+  "error": null,
+  "att_err_max": 3.2505078315734863,
+  "att_err_rms": 1.1373335123062134,
+  "xy_max": 0.20360535383224487,
+  "recovery_out": 0.7240000000000002,
+  "recovery_home": 0.9479999999999933
+ },
+ {
+  "name": "p71c3_reach_pid_at_20261029_132838",
+  "scenario": "reach",
+  "ctrl": "pid_at",
+  "landed_on_stand": true,
+  "error": null,
+  "att_err_max": 3.2448019981384277,
+  "att_err_rms": 1.1574357748031616,
+  "xy_max": 0.2046857327222824,
+  "recovery_out": 0.7160000000000011,
+  "recovery_home": 0.8999999999999986
+ },
+ {
+  "name": "p71c3_reach_pid_at_20261029_135058",
+  "scenario": "reach",
+  "ctrl": "pid_at",
+  "landed_on_stand": true,
+  "error": null,
+  "att_err_max": 3.674867868423462,
+  "att_err_rms": 1.1541122198104858,
+  "xy_max": 0.2076423615217209,
+  "recovery_out": 0.7759999999999998,
+  "recovery_home": 1.0079999999999956
+ },
+ {
+  "name": "p71c3_reach_pid_def_20261029_121905",
+  "scenario": "reach",
+  "ctrl": "pid_def",
+  "landed_on_stand": true,
+  "error": null,
+  "att_err_max": 5.090639114379883,
+  "att_err_rms": 1.7838271856307983,
+  "xy_max": 0.3220590353012085,
+  "recovery_out": 2.7840000000000025,
+  "recovery_home": 1.0200000000000031
+ },
+ {
+  "name": "p71c3_reach_pid_def_20261029_124123",
+  "scenario": "reach",
+  "ctrl": "pid_def",
+  "landed_on_stand": true,
+  "error": null,
+  "att_err_max": 5.160272121429443,
+  "att_err_rms": 1.7649333477020264,
+  "xy_max": 0.31151390075683594,
+  "recovery_out": 0.8200000000000003,
+  "recovery_home": 1.0039999999999978
+ },
+ {
+  "name": "p71c3_reach_pid_def_20261029_130440",
+  "scenario": "reach",
+  "ctrl": "pid_def",
+  "landed_on_stand": true,
+  "error": null,
+  "att_err_max": 5.2066264152526855,
+  "att_err_rms": 1.8239037990570068,
+  "xy_max": 0.31978273391723633,
+  "recovery_out": 2.5199999999999996,
+  "recovery_home": 2.0719999999999956
+ },
+ {
+  "name": "p71c3_reach_pid_def_20261029_132709",
+  "scenario": "reach",
+  "ctrl": "pid_def",
+  "landed_on_stand": true,
+  "error": null,
+  "att_err_max": 5.092320919036865,
+  "att_err_rms": 1.7934889793395996,
+  "xy_max": 0.30456867814064026,
+  "recovery_out": 2.3399999999999963,
+  "recovery_home": 1.1159999999999997
+ },
+ {
+  "name": "p71c3_reach_pid_def_20261029_134934",
+  "scenario": "reach",
+  "ctrl": "pid_def",
+  "landed_on_stand": true,
+  "error": null,
+  "att_err_max": 5.011953353881836,
+  "att_err_rms": 1.7820658683776855,
+  "xy_max": 0.3344244062900543,
+  "recovery_out": 2.612000000000002,
+  "recovery_home": 1.8599999999999994
+ }
+]

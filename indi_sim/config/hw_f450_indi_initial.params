@@ -1,0 +1,46 @@
+# F450 + arm (2.05 kg), X2212 KV980, 1045, 3S, PWM ESC, Pixhawk 6C, firmware px4_fmu-v6c_indi (v1.17.0 + INDI)
+# QGroundControl: Parameters -> Tools -> Load from file. Only parameters that differ from the FC (read 2026-11-26).
+# INITIAL values for the first TETHERED INDI tests, see results/HW_F450_PARAMS.md. MC_RATE_MODE stays 0 (PID):
+# loading this file does not change how the drone flies.
+#
+# Vehicle-Id	Component-Id	Name	Value	Type (9 float, 6 int32)
+#
+# --- rotor geometry: 0.20 m from the CoG along the diagonal (+-2 cm, confirmed), quad X -> x = y = 0.141 m. KM signs unchanged (as in QGC, confirmed by the user).
+#     PID is unaffected: the normalized allocation of a symmetric X does not depend on the arm length.
+1	1	CA_ROTOR0_PX	0.141	9
+1	1	CA_ROTOR0_PY	0.141	9
+1	1	CA_ROTOR1_PX	-0.141	9
+1	1	CA_ROTOR1_PY	-0.141	9
+1	1	CA_ROTOR2_PX	0.141	9
+1	1	CA_ROTOR2_PY	-0.141	9
+1	1	CA_ROTOR3_PX	-0.141	9
+1	1	CA_ROTOR3_PY	0.141	9
+#
+# --- motor model, ESTIMATED (no rpm): anchored at the hover point 2.05 kg / throttle 0.60.
+#     WMAX = KV980 x 11.1 V loaded, WMIN = idle at PWM 1100. Replace with thrust stand / tachometer data.
+1	1	MC_INDI_WMIN	130	9
+1	1	MC_INDI_WMAX	880	9
+1	1	MC_INDI_KF	1.5e-05	9
+1	1	MC_INDI_KM	0.016	9
+1	1	MC_INDI_V_NOM	11.1	9
+1	1	MC_INDI_BAT_EN	0	6
+1	1	MC_INDI_RPM_FB	0	6
+#     motor time constants and PWM / ESC delay: PLACEHOLDERS until identified from a PID log (identify_actuator.py)
+1	1	MC_INDI_TAU_M	0.04	9
+1	1	MC_INDI_TAU_MD	0.06	9
+1	1	MC_INDI_ACT_DLY	0.0	9
+#     rotor + bell inertia: 1045 two-blade prop 15 g (measured), 0.7 x rod 1/12 m L^2 = 5.6e-5, + bell ~0.3e-5
+1	1	MC_INDI_IR	6e-05	9
+#
+# --- inertia, ROUGH component estimate (+-40 %), arm at home: replace with the bifilar pendulum
+1	1	MC_INDI_JXX	0.018	9
+1	1	MC_INDI_JYY	0.018	9
+1	1	MC_INDI_JZZ	0.020	9
+#
+# --- conservative gains for the first tethered tests (SITL default 25 / 25 / 12)
+1	1	MC_INDI_KR	12	9
+1	1	MC_INDI_KP	12	9
+1	1	MC_INDI_KY	6	9
+#
+# --- PID stays the active controller
+1	1	MC_RATE_MODE	0	6
