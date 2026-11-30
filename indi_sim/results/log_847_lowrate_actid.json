@@ -1,0 +1,86 @@
+{
+  "log": "log_847",
+  "gyro_topic": "sensor_gyro",
+  "gyro_rate_hz": 222.4694104560623,
+  "loop_rate_hz": 1000.0,
+  "window_s": [
+    9.726766999999999,
+    118.163832
+  ],
+  "excitation": "air",
+  "excitation_windows_s": [],
+  "delay_fixed": false,
+  "transport_delay_ms": 9.000000000000002,
+  "transport_delay_loop_cycles": 9.000000000000002,
+  "delay_interval_10pct_ms": [
+    0.0,
+    20.0
+  ],
+  "tau_up_s": 0.003,
+  "tau_down_s": 0.006,
+  "residual_ratio_roll_pitch": 0.9999473830391284,
+  "residual_ratio_at_params": 0.9999972165078213,
+  "residual_ratio_without_voltage_scale": null,
+  "effectiveness_ratio": {
+    "roll": 0.019048198963197944,
+    "pitch": 0.016312239296270927,
+    "yaw": 0.2623381534214584
+  },
+  "yaw_residual_ratio": 0.9999992001053318,
+  "residual_vs_delay_ms_at_best_tau": {
+    "0": 0.9999988467074724,
+    "1": 0.9999980043501222,
+    "2": 0.9999936594599972,
+    "3": 0.9999922252477691,
+    "4": 0.9999956584190293,
+    "5": 0.9999994948587481,
+    "6": 0.9999973711205283,
+    "7": 0.9999878616996523,
+    "8": 0.9999764827342636,
+    "9": 0.9999709533516087,
+    "10": 0.999974571507563,
+    "11": 0.9999839096741417,
+    "12": 0.999992316785117,
+    "13": 0.9999961054313191,
+    "14": 0.9999965364185648,
+    "15": 0.9999969231455992,
+    "16": 0.999998272993019,
+    "17": 0.9999982451952243,
+    "18": 0.9999941777217285,
+    "19": 0.9999866976720982,
+    "20": 0.9999799450918422
+  },
+  "params_used": {
+    "CA_ROTOR_COUNT": 4.0,
+    "IMU_GYRO_CUTOFF": 40.0,
+    "IMU_GYRO_NF0_BW": 20.0,
+    "IMU_GYRO_NF0_FRQ": 0.0,
+    "IMU_GYRO_NF1_BW": 20.0,
+    "IMU_GYRO_NF1_FRQ": 0.0,
+    "MC_INDI_ACT_DLY": 0.0,
+    "MC_INDI_IR": 0.0,
+    "MC_INDI_JXX": 0.02389,
+    "MC_INDI_JYY": 0.02389,
+    "MC_INDI_JZZ": 0.044,
+    "MC_INDI_KF": 8.54858e-06,
+    "MC_INDI_KM": 0.016,
+    "MC_INDI_TAU_M": 0.016,
+    "MC_INDI_TAU_MD": 0.032,
+    "MC_INDI_V_NOM": 0.0,
+    "MC_INDI_WMAX": 1000.0,
+    "MC_INDI_WMIN": 150.0,
+    "THR_MDL_FAC": 0.0
+  },
+  "suggested": {
+    "MC_INDI_ACT_DLY": 9.0,
+    "MC_INDI_TAU_M": 0.003,
+    "MC_INDI_TAU_MD": 0.006,
+    "MC_INDI_JXX_equivalent": 1.25419,
+    "MC_INDI_JYY_equivalent": 1.46454,
+    "MC_INDI_JZZ_equivalent": 0.16772
+  },
+  "voltage": "MC_INDI_V_NOM not set, not used",
+  "low_excitation_axes": [
+    "yaw"
+  ]
+}
