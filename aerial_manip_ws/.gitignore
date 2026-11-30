@@ -4,3 +4,7 @@ log/
 __pycache__/
 *.pyc
 .pytest_cache/
+
+# reports and notes stay local, only README.md is published
+*.md
+!README.md
