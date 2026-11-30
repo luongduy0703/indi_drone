@@ -1,0 +1,24 @@
+From 54252607d4dccbbb49e9bd83e1763eb63786d1ed Mon Sep 17 00:00:00 2001
+From: luongduy <tranluongduy99@gmail.com>
+Date: Mon, 26 Oct 2026 20:37:15 +0700
+Subject: [PATCH 11/17] style(rate_control): apply make format to
+ indi_rate_control_test
+
+---
+ src/lib/rate_control/indi_rate_control_test.cpp | 3 ++-
+ 1 file changed, 2 insertions(+), 1 deletion(-)
+
+diff --git a/src/lib/rate_control/indi_rate_control_test.cpp b/src/lib/rate_control/indi_rate_control_test.cpp
+index ed08abccb5..7fc24af4d2 100644
+--- a/src/lib/rate_control/indi_rate_control_test.cpp
++++ b/src/lib/rate_control/indi_rate_control_test.cpp
+@@ -871,7 +871,8 @@ TEST(IndiRateControlTest, RotorInertiaClosedLoopYaw)
+ 	};
+ 
+ 	const Case cases[] {{0.f, 0.f}, {ROTOR_INERTIA, 0.f}, {ROTOR_INERTIA, ROTOR_INERTIA}, {2.f * ROTOR_INERTIA, ROTOR_INERTIA},
+-		{0.5f * ROTOR_INERTIA, ROTOR_INERTIA}};
++		{0.5f * ROTOR_INERTIA, ROTOR_INERTIA}
++	};
+ 	StepMetrics m[5];
+ 
+ 	for (int c = 0; c < 5; c++) {

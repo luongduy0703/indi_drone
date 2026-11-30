@@ -1,0 +1,29 @@
+From e6b559253dd7b2c279fe143e3b98da30fd5598c7 Mon Sep 17 00:00:00 2001
+From: luongduy <tranluongduy99@gmail.com>
+Date: Thu, 26 Nov 2026 11:36:36 +0700
+Subject: [PATCH 17/17] feat(boards): px4_fmu-v6c indi label without fixed-wing
+ and VTOL modules
+
+The v1.17.0 default build with the INDI rate controller overflows the
+fmu-v6c flash (100.26 %). The indi label drops the fixed-wing, VTOL,
+airspeed and SIH modules a quadrotor does not use (92.1 % flash).
+Build: make px4_fmu-v6c_indi
+---
+ boards/px4/fmu-v6c/indi.px4board | 8 ++++++++
+ 1 file changed, 8 insertions(+)
+ create mode 100644 boards/px4/fmu-v6c/indi.px4board
+
+diff --git a/boards/px4/fmu-v6c/indi.px4board b/boards/px4/fmu-v6c/indi.px4board
+new file mode 100644
+index 0000000000..8c477d1287
+--- /dev/null
++++ b/boards/px4/fmu-v6c/indi.px4board
+@@ -0,0 +1,8 @@
++CONFIG_MODULES_AIRSPEED_SELECTOR=n
++CONFIG_MODULES_FW_ATT_CONTROL=n
++CONFIG_MODULES_FW_AUTOTUNE_ATTITUDE_CONTROL=n
++CONFIG_MODULES_FW_MODE_MANAGER=n
++CONFIG_MODULES_FW_LATERAL_LONGITUDINAL_CONTROL=n
++CONFIG_MODULES_FW_RATE_CONTROL=n
++CONFIG_MODULES_VTOL_ATT_CONTROL=n
++CONFIG_MODULES_SIMULATION_SIMULATOR_SIH=n

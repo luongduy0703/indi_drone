@@ -1,0 +1,61 @@
+From 0bc64aef722636a051d4de52a7d127e6f5f4235a Mon Sep 17 00:00:00 2001
+From: luongduy <tranluongduy99@gmail.com>
+Date: Tue, 27 Oct 2026 00:41:02 +0700
+Subject: [PATCH 12/17] fix(mc_rate_control): always publish indi_status
+
+Publish with mode PID when the INDI geometry is invalid, so consumers can tell
+a refused INDI from a stale message.
+---
+ .../MulticopterRateControl.cpp                | 31 +++++++++++--------
+ 1 file changed, 18 insertions(+), 13 deletions(-)
+
+diff --git a/src/modules/mc_rate_control/MulticopterRateControl.cpp b/src/modules/mc_rate_control/MulticopterRateControl.cpp
+index 51b349a84f..7fda28d26b 100644
+--- a/src/modules/mc_rate_control/MulticopterRateControl.cpp
++++ b/src/modules/mc_rate_control/MulticopterRateControl.cpp
+@@ -336,17 +336,22 @@ MulticopterRateControl::publishIndiStatus(const hrt_abstime &timestamp_sample, b
+ 	indi_status.timestamp_sample = timestamp_sample;
+ 	indi_status.mode = _indi_active ? indi_status_s::MODE_INDI : indi_status_s::MODE_PID;
+ 	indi_status.mode_requested = (uint8_t)_param_mc_rate_mode.get();
+-	status.nu.copyTo(indi_status.nu);
+-	status.rate_dot_f.copyTo(indi_status.omega_dot_f);
+-	status.tau_f.copyTo(indi_status.tau_f);
+-	status.tau_g2_f.copyTo(indi_status.tau_g2_f);
+-	status.tau_cmd.copyTo(indi_status.tau_cmd);
+-	status.tau_n_f.copyTo(indi_status.tau_n_f);
+-	status.tau_n_cmd.copyTo(indi_status.tau_n_cmd);
+-	indi_status.delta_limited = status.delta_limited;
+-	indi_status.hold_limited = status.hold_limited;
++
++	// without a valid rotor geometry INDI does not run (PID): its internal state is left at zero
++	if (_indi_geometry_valid) {
++		status.nu.copyTo(indi_status.nu);
++		status.rate_dot_f.copyTo(indi_status.omega_dot_f);
++		status.tau_f.copyTo(indi_status.tau_f);
++		status.tau_g2_f.copyTo(indi_status.tau_g2_f);
++		status.tau_cmd.copyTo(indi_status.tau_cmd);
++		status.tau_n_f.copyTo(indi_status.tau_n_f);
++		status.tau_n_cmd.copyTo(indi_status.tau_n_cmd);
++		indi_status.delta_limited = status.delta_limited;
++		indi_status.hold_limited = status.hold_limited;
++		indi_status.landed_hold = status.landed_hold;
++	}
++
+ 	indi_status.fault = _indi_fault_latched;
+-	indi_status.landed_hold = status.landed_hold;
+ 	indi_status.takeoff_hold = _indi_takeoff_hold && !_landed && !_maybe_landed && _vehicle_control_mode.flag_armed;
+ 	indi_status.takeoff_release_reason = _indi_takeoff_release_reason;
+ 	indi_status.rpm_feedback = rpm_feedback;
+@@ -602,9 +607,9 @@ MulticopterRateControl::Run()
+ 
+ 			updateActuatorControlsStatus(vehicle_torque_setpoint, dt);
+ 
+-			if (_indi_geometry_valid) {
+-				publishIndiStatus(angular_velocity.timestamp_sample, rotor_speed != nullptr);
+-			}
++			// always published, also with an invalid rotor geometry (mode PID): a consumer checking which
++			// controller runs must not see a stale message
++			publishIndiStatus(angular_velocity.timestamp_sample, rotor_speed != nullptr);
+ 
+ 		} else {
+ 			// rate control off (e.g. VTOL in fixed-wing): reinitialize INDI on re-entry

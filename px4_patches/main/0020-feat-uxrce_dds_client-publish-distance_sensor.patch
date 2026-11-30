@@ -1,0 +1,26 @@
+From 8b04fb3a51d4e6a313da602cbbfca3f28cf12a48 Mon Sep 17 00:00:00 2001
+From: luongduy <tranluongduy99@gmail.com>
+Date: Tue, 27 Oct 2026 07:42:52 +0700
+Subject: [PATCH 20/29] feat(uxrce_dds_client): publish distance_sensor
+
+The companion computer uses the downward range for a ground contact monitor
+(second layer behind the failure detector) and an on-stand check after landing.
+---
+ src/modules/uxrce_dds_client/dds_topics.yaml | 4 ++++
+ 1 file changed, 4 insertions(+)
+
+diff --git a/src/modules/uxrce_dds_client/dds_topics.yaml b/src/modules/uxrce_dds_client/dds_topics.yaml
+index 8db420bd7e..66d1178c6c 100644
+--- a/src/modules/uxrce_dds_client/dds_topics.yaml
++++ b/src/modules/uxrce_dds_client/dds_topics.yaml
+@@ -66,6 +66,10 @@ publications:
+     type: px4_msgs::msg::VehicleLandDetected
+     rate_limit: 5.
+ 
++  - topic: /fmu/out/distance_sensor
++    type: px4_msgs::msg::DistanceSensor
++    rate_limit: 20.
++
+   - topic: /fmu/out/vehicle_attitude
+     type: px4_msgs::msg::VehicleAttitude
+     rate_limit: 50.

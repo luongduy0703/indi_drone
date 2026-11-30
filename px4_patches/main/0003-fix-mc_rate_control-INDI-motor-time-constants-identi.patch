@@ -1,0 +1,63 @@
+From f33d2e4205aafce7617492bf307e4d819f015df9 Mon Sep 17 00:00:00 2001
+From: luongduy <tranluongduy99@gmail.com>
+Date: Tue, 20 Oct 2026 16:39:30 +0700
+Subject: [PATCH 03/29] fix(mc_rate_control): INDI motor time constants
+ identified from gz x500 flight logs
+
+MC_INDI_TAU_M 12.5 -> 16 ms (least squares fit of the motor model on roll/pitch
+doublets against the raw gyro), MC_INDI_TAU_MD scaled by the same ratio
+25 -> 32 ms: up and down constants are not separable from differential torque.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ src/lib/rate_control/indi_rate_control.hpp      |  4 ++--
+ src/modules/mc_rate_control/mc_indi_params.yaml | 12 ++++++++----
+ 2 files changed, 10 insertions(+), 6 deletions(-)
+
+diff --git a/src/lib/rate_control/indi_rate_control.hpp b/src/lib/rate_control/indi_rate_control.hpp
+index a0c8a235b9..dbbf820cd7 100644
+--- a/src/lib/rate_control/indi_rate_control.hpp
++++ b/src/lib/rate_control/indi_rate_control.hpp
+@@ -70,8 +70,8 @@ public:
+ 		float km{0.016f};            ///< drag torque = km * thrust [m] (x500 SDF momentConstant)
+ 		float w_min{150.f};          ///< rotor speed at actuator signal 0 [rad/s] (SIM_GZ_EC_MIN)
+ 		float w_max{1000.f};         ///< rotor speed at actuator signal 1 [rad/s] (SIM_GZ_EC_MAX, SDF maxRotVelocity)
+-		float tau_up{0.0125f};       ///< motor time constant spinning up [s] (SDF timeConstantUp)
+-		float tau_down{0.025f};      ///< motor time constant spinning down [s] (SDF timeConstantDown)
++		float tau_up{0.016f};        ///< motor time constant spinning up [s] (identified, SDF timeConstantUp 12.5 ms)
++		float tau_down{0.032f};      ///< motor time constant spinning down [s] (SDF timeConstantDown 25 ms scaled)
+ 		float thr_mdl_fac{0.f};      ///< THR_MDL_FAC applied by the output driver
+ 	};
+ 
+diff --git a/src/modules/mc_rate_control/mc_indi_params.yaml b/src/modules/mc_rate_control/mc_indi_params.yaml
+index 178b18d7b6..db31443ea5 100644
+--- a/src/modules/mc_rate_control/mc_indi_params.yaml
++++ b/src/modules/mc_rate_control/mc_indi_params.yaml
+@@ -103,9 +103,11 @@ parameters:
+     MC_INDI_TAU_M:
+       description:
+         short: INDI motor time constant spinning up
+-        long: First order motor model, rotor speed rising. Default gz x500 timeConstantUp.
++        long: First order motor model, rotor speed rising. Default 16 ms identified on gz x500 flight logs
++          (roll/pitch doublets against the raw gyro). The SDF timeConstantUp is 12.5 ms, the difference is
++          about one 4 ms physics step.
+       type: float
+-      default: 0.0125
++      default: 0.016
+       min: 0.0
+       max: 0.5
+       unit: s
+@@ -114,9 +116,11 @@ parameters:
+     MC_INDI_TAU_MD:
+       description:
+         short: INDI motor time constant spinning down
+-        long: First order motor model, rotor speed falling. Default gz x500 timeConstantDown.
++        long: First order motor model, rotor speed falling. Up and down time constants are not separable from
++          flight logs (differential torque), default scaled from the SDF timeConstantDown (25 ms) with the same
++          ratio as MC_INDI_TAU_M.
+       type: float
+-      default: 0.025
++      default: 0.032
+       min: 0.0
+       max: 0.5
+       unit: s

@@ -1,0 +1,25 @@
+From 9a07db571cda262b6316c1815c8768bb3607b9f2 Mon Sep 17 00:00:00 2001
+From: luongduy <tranluongduy99@gmail.com>
+Date: Wed, 28 Oct 2026 15:23:41 +0700
+Subject: [PATCH 23/29] feat(uxrce_dds): export hover_thrust_estimate
+ (offboard_bridge EV loss altitude hold)
+
+---
+ src/modules/uxrce_dds_client/dds_topics.yaml | 4 ++++
+ 1 file changed, 4 insertions(+)
+
+diff --git a/src/modules/uxrce_dds_client/dds_topics.yaml b/src/modules/uxrce_dds_client/dds_topics.yaml
+index 66d1178c6c..d7f8d77749 100644
+--- a/src/modules/uxrce_dds_client/dds_topics.yaml
++++ b/src/modules/uxrce_dds_client/dds_topics.yaml
+@@ -26,6 +26,10 @@ publications:
+     type: px4_msgs::msg::IndiStatus
+     rate_limit: 50.
+ 
++  - topic: /fmu/out/hover_thrust_estimate
++    type: px4_msgs::msg::HoverThrustEstimate
++    rate_limit: 10.
++
+   - topic: /fmu/out/collision_constraints
+     type: px4_msgs::msg::CollisionConstraints
+     rate_limit: 50.

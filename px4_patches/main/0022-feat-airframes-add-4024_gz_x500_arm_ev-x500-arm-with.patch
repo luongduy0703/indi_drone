@@ -1,0 +1,57 @@
+From 4105be9fb56720088bc6d27763cdb87d57714e71 Mon Sep 17 00:00:00 2001
+From: luongduy <tranluongduy99@gmail.com>
+Date: Wed, 28 Oct 2026 11:31:19 +0700
+Subject: [PATCH 22/29] feat(airframes): add 4024_gz_x500_arm_ev, x500 arm with
+ external vision navigation
+
+Phase 7 P7-1: 4022 with external vision as the horizontal position, height and
+yaw source (EKF2_EV_CTRL 11, EKF2_HGT_REF 3, EKF2_EV_DELAY 20 ms), no optical
+flow, no magnetometer, range finder read but not fused.
+---
+ .../airframes/4024_gz_x500_arm_ev             | 24 +++++++++++++++++++
+ .../init.d-posix/airframes/CMakeLists.txt     |  1 +
+ 2 files changed, 25 insertions(+)
+ create mode 100644 ROMFS/px4fmu_common/init.d-posix/airframes/4024_gz_x500_arm_ev
+
+diff --git a/ROMFS/px4fmu_common/init.d-posix/airframes/4024_gz_x500_arm_ev b/ROMFS/px4fmu_common/init.d-posix/airframes/4024_gz_x500_arm_ev
+new file mode 100644
+index 0000000000..54823b5364
+--- /dev/null
++++ b/ROMFS/px4fmu_common/init.d-posix/airframes/4024_gz_x500_arm_ev
+@@ -0,0 +1,24 @@
++#!/bin/sh
++#
++# @name Gazebo x500 with manipulator (assarm, indi_sim), external vision (motion capture)
++#
++# @type Quadrotor
++#
++# 4022 with external vision as the position, height and yaw source (Phase 7 P7-1: indoor motion capture; in SITL
++# aerial_manip_sim fake_mocap publishes /fmu/in/vehicle_visual_odometry from the Gazebo pose with noise, a slow bias
++# and a delay). No GNSS, no optical flow, no magnetometer (indoors; the yaw comes from the motion capture). The
++# distance sensor is read but not fused: offboard_bridge uses it for its ground contact monitor and the mission for
++# the on-stand check (as 4023). Barometer fused, its offset follows the vision height (EKF2_HGT_REF 3).
++
++. ${R}etc/init.d-posix/airframes/4022_gz_x500_arm
++
++param set-default SIM_GZ_EN_FLOW 0
++param set-default EKF2_OF_CTRL 0
++param set-default EKF2_RNG_CTRL 0
++param set-default EKF2_EV_CTRL 11
++param set-default EKF2_HGT_REF 3
++param set-default EKF2_MAG_TYPE 5
++param set-default EKF2_EV_DELAY 20
++param set-default EKF2_EV_NOISE_MD 0
++param set-default EKF2_EVP_NOISE 0.01
++param set-default EKF2_EVA_NOISE 0.05
+diff --git a/ROMFS/px4fmu_common/init.d-posix/airframes/CMakeLists.txt b/ROMFS/px4fmu_common/init.d-posix/airframes/CMakeLists.txt
+index dd7eb37239..dfb760bfa1 100644
+--- a/ROMFS/px4fmu_common/init.d-posix/airframes/CMakeLists.txt
++++ b/ROMFS/px4fmu_common/init.d-posix/airframes/CMakeLists.txt
+@@ -90,6 +90,7 @@ px4_add_romfs_files(
+ 	4021_gz_x500_flow
+ 	4022_gz_x500_arm
+ 	4023_gz_x500_arm_gps
++	4024_gz_x500_arm_ev
+ 
+ 	5001_xplane_cessna172
+ 	5002_xplane_tb2

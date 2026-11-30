@@ -1,0 +1,489 @@
+From 75b21525180ccdde13fdfec0077e1292e763104f Mon Sep 17 00:00:00 2001
+From: luongduy <tranluongduy99@gmail.com>
+Date: Mon, 16 Nov 2026 16:27:57 +0700
+Subject: [PATCH 14/17] feat(rate_control): INDI motor model battery voltage
+ compensation
+
+With PWM ESCs the rotor speed of a command scales with the supply voltage.
+MC_INDI_BAT_EN (default off) scales the motor model with the battery
+voltage: w = (WMIN + (WMAX - WMIN) u) * V / MC_INDI_V_NOM, V from
+battery_status low-pass filtered (0.1 s). The inverse map, d(w)/du, the idle
+speed and the landed hold effectiveness follow the scale. A missing, stale
+(> 1 s) or implausible (outside 0.5..1.5 V_NOM) voltage falls back to V_NOM
+with a warning.
+
+Tests: model scaling and inverse, synchronization at V/V_nom 0.85 (error
+28 % uncompensated, 1.8 % compensated), closed loop step at 0.85 and 1.05.
+---
+ src/lib/rate_control/indi_rate_control.cpp    |  27 +++--
+ src/lib/rate_control/indi_rate_control.hpp    |  12 ++-
+ .../rate_control/indi_rate_control_test.cpp   | 101 ++++++++++++++++--
+ .../MulticopterRateControl.cpp                |  60 +++++++++++
+ .../MulticopterRateControl.hpp                |  16 ++-
+ .../mc_rate_control/mc_indi_params.yaml       |  24 +++++
+ 6 files changed, 224 insertions(+), 16 deletions(-)
+
+diff --git a/src/lib/rate_control/indi_rate_control.cpp b/src/lib/rate_control/indi_rate_control.cpp
+index 8c54510fc8..8882efe90f 100644
+--- a/src/lib/rate_control/indi_rate_control.cpp
++++ b/src/lib/rate_control/indi_rate_control.cpp
+@@ -167,6 +167,18 @@ bool IndiRateControl::setRotorGeometry(int num_rotors, const Vector3f position[]
+ 	return true;
+ }
+ 
++void IndiRateControl::setVoltageScale(float scale)
++{
++	const float s = (PX4_ISFINITE(scale) && scale > 0.f) ? scale : 1.f;
++
++	_voltage_scale = s;
++
++	// the landed hold effectiveness only needs to follow larger changes (called every step)
++	if (fabsf(s - _hover_voltage_scale) > 0.002f) {
++		updateHoverEffectiveness();
++	}
++}
++
+ void IndiRateControl::updateHoverEffectiveness()
+ {
+ 	float rotor_speed[MAX_ROTORS] {};
+@@ -175,6 +187,7 @@ void IndiRateControl::updateHoverEffectiveness()
+ 		rotor_speed[i] = rotorSpeedCommand(_hover_actuator);
+ 	}
+ 
++	_hover_voltage_scale = _voltage_scale;
+ 	_effectiveness_hover_valid = (_num_rotors > 0) && inv(effectiveness(rotor_speed), _effectiveness_hover_inv);
+ }
+ 
+@@ -200,13 +213,14 @@ float IndiRateControl::rotorSpeedCommand(float actuator) const
+ 		signal = -b / (2.f * a) + sqrtf(b * b / (4.f * a * a) + signal / a);
+ 	}
+ 
+-	return _motor.w_min + (_motor.w_max - _motor.w_min) * signal;
++	return (_motor.w_min + (_motor.w_max - _motor.w_min) * signal) * _voltage_scale;
+ }
+ 
+ float IndiRateControl::actuatorFromRotorSpeed(float rotor_speed) const
+ {
+ 	const float range = _motor.w_max - _motor.w_min;
+-	const float signal = (range > FLT_EPSILON) ? math::constrain((rotor_speed - _motor.w_min) / range, 0.f, 1.f) : 0.f;
++	const float w = rotor_speed / _voltage_scale;
++	const float signal = (range > FLT_EPSILON) ? math::constrain((w - _motor.w_min) / range, 0.f, 1.f) : 0.f;
+ 	const float a = _motor.thr_mdl_fac;
+ 	return a * signal * signal + (1.f - a) * signal;
+ }
+@@ -239,9 +253,10 @@ float IndiRateControl::rotorSpeedDerivative(float rotor_speed) const
+ 	// dw/du = dw/ds * ds/du
+ 	const float range = _motor.w_max - _motor.w_min;
+ 	const float a = _motor.thr_mdl_fac;
+-	const float signal = (range > FLT_EPSILON) ? math::constrain((rotor_speed - _motor.w_min) / range, 0.f, 1.f) : 0.f;
++	const float w = rotor_speed / _voltage_scale;
++	const float signal = (range > FLT_EPSILON) ? math::constrain((w - _motor.w_min) / range, 0.f, 1.f) : 0.f;
+ 	const float ds_du = 1.f / math::max(2.f * a * signal + 1.f - a, FLT_EPSILON);
+-	return range * ds_du;
++	return range * ds_du * _voltage_scale;
+ }
+ 
+ Vector3f IndiRateControl::rotorInertiaTorque(const float rotor_acceleration[]) const
+@@ -265,7 +280,7 @@ SquareMatrix3f IndiRateControl::rotorInertiaEffectiveness(const float rotor_spee
+ 	}
+ 
+ 	for (int i = 0; i < _num_rotors; i++) {
+-		const float w = math::max(rotor_speed[i], _motor.w_min);
++		const float w = math::max(rotor_speed[i], idleRotorSpeed());
+ 		const Vector3f moment = -_motor.rotor_inertia * _rotor_dir[i] * rotorSpeedDerivative(w) / dt * _rotor_axis[i];
+ 
+ 		for (int j = 0; j < 3; j++) {
+@@ -283,7 +298,7 @@ SquareMatrix3f IndiRateControl::effectiveness(const float rotor_speed[]) const
+ 
+ 	for (int i = 0; i < _num_rotors; i++) {
+ 		// a stopped rotor still gets the effectiveness of the idle speed, keeps M invertible on the ground
+-		const float w = math::max(rotor_speed[i], _motor.w_min);
++		const float w = math::max(rotor_speed[i], idleRotorSpeed());
+ 		const float dthrust_du = 2.f * _motor.kf * w * rotorSpeedDerivative(w);
+ 		const Vector3f moment = rotorMoment(i) * dthrust_du;
+ 
+diff --git a/src/lib/rate_control/indi_rate_control.hpp b/src/lib/rate_control/indi_rate_control.hpp
+index ff6023111c..10ed40ff3d 100644
+--- a/src/lib/rate_control/indi_rate_control.hpp
++++ b/src/lib/rate_control/indi_rate_control.hpp
+@@ -141,6 +141,13 @@ public:
+ 	/** absolute normalized torque limit per axis of the landed hold output (PID output limit) */
+ 	void setHoldTorqueLimit(const matrix::Vector3f &limit) { _hold_limit = limit; }
+ 
++	/**
++	 * Supply voltage / nominal voltage of the motor model (battery compensation), 1 = nominal.
++	 * The rotor speed command is w = (w_min + (w_max - w_min) u) * scale, see rotorSpeedCommand().
++	 */
++	void setVoltageScale(float scale);
++	float voltageScale() const { return _voltage_scale; }
++
+ 	/** actuator transport delay applied to the motor model [loop cycles], from FilterParams::actuator_delay_s */
+ 	float actuatorDelaySteps() const { return _act_delay_steps; }
+ 
+@@ -208,7 +215,7 @@ public:
+ 	/** G2 = I_r / dt * d(w)/du * mix [Nm per normalized torque change within dt] at the given rotor speeds */
+ 	matrix::SquareMatrix3f rotorInertiaEffectiveness(const float rotor_speed[], float dt) const;
+ 
+-	/** rotor speed commanded by an actuator control (inverse THR_MDL_FAC, linear speed map) */
++	/** rotor speed commanded by an actuator control (inverse THR_MDL_FAC, linear speed map, voltage scale) */
+ 	float rotorSpeedCommand(float actuator) const;
+ 
+ 	/** actuator control corresponding to a rotor speed */
+@@ -225,6 +232,7 @@ private:
+ 	void filterTorque(const matrix::Vector3f &tau, const matrix::Vector3f &tau_n, const matrix::Vector3f &tau_g2);
+ 	void resetFilters(const matrix::Vector3f &tau, const matrix::Vector3f &tau_n);
+ 	float rotorSpeedDerivative(float rotor_speed) const; ///< d(w)/du [rad/s] at a rotor speed
++	float idleRotorSpeed() const { return _motor.w_min * _voltage_scale; }
+ 	void pushActuators(const float actuators[], int num_actuators);
+ 	float delayedRotorSpeedCommand(int rotor) const; ///< motor model input after the transport delay
+ 
+@@ -260,6 +268,8 @@ private:
+ 	int _gyro_substeps{1};
+ 	bool _nf0_enabled{false};
+ 	bool _nf1_enabled{false};
++	float _voltage_scale{1.f};
++	float _hover_voltage_scale{1.f}; ///< voltage scale of _effectiveness_hover_inv
+ 
+ 	// actuator transport delay: ring buffer of the allocated actuators, one entry per update()
+ 	float _act_buffer[ACT_DELAY_BUFFER][MAX_ROTORS] {};
+diff --git a/src/lib/rate_control/indi_rate_control_test.cpp b/src/lib/rate_control/indi_rate_control_test.cpp
+index febff8fb09..ebeb8e7551 100644
+--- a/src/lib/rate_control/indi_rate_control_test.cpp
++++ b/src/lib/rate_control/indi_rate_control_test.cpp
+@@ -149,6 +149,7 @@ struct Plant {
+ 	float tau_up{TAU_UP};
+ 	float tau_down{TAU_DOWN};
+ 	float rotor_inertia{0.f}; // reaction torque of the rotor accelerations
++	float voltage_scale{1.f}; // battery voltage / nominal: rotor speed of a command scales with it (PWM ESC)
+ 	bool clamped{false};   // on ground: angular rate held at 0
+ 	Vector3f inertia{INERTIA};
+ 	Vector3f rate{};
+@@ -157,7 +158,7 @@ struct Plant {
+ 	void setHover(float u)
+ 	{
+ 		for (int i = 0; i < NUM_ROTORS; i++) {
+-			rotor_speed[i] = W_MIN + (W_MAX - W_MIN) * u;
++			rotor_speed[i] = (W_MIN + (W_MAX - W_MIN) * u) * voltage_scale;
+ 		}
+ 	}
+ 
+@@ -185,7 +186,7 @@ struct Plant {
+ 			float tau_rotor_inertia = 0.f;
+ 
+ 			for (int i = 0; i < NUM_ROTORS; i++) {
+-				const float cmd = W_MIN + (W_MAX - W_MIN) * math::constrain(u[i], 0.f, 1.f);
++				const float cmd = (W_MIN + (W_MAX - W_MIN) * math::constrain(u[i], 0.f, 1.f)) * voltage_scale;
+ 				const float tc = cmd > rotor_speed[i] ? tau_up : tau_down;
+ 				const float dw = (1.f - expf(-h / tc)) * (cmd - rotor_speed[i]);
+ 				rotor_speed[i] += dw;
+@@ -235,19 +236,21 @@ struct StepMetrics {
+  */
+ StepMetrics runClosedLoop(const Vector3f &inertia_ctrl, int axis, float rate_step, float tau_dist, float band,
+ 			  const Vector3f &gains = GAINS_DEFAULT, float duration = 2.f, const Plant &plant_config = Plant{},
+-			  float rotor_inertia_ctrl = 0.f, float cutoff_yaw = 0.f, int plant_delay = 1, float model_delay_s = 0.f)
++			  float rotor_inertia_ctrl = 0.f, float cutoff_yaw = 0.f, int plant_delay = 1, float model_delay_s = 0.f,
++			  float voltage_scale_ctrl = 1.f, float u_hover = U_HOVER)
+ {
+ 	// plant_delay: loop cycles between the allocation INDI receives and the plant applying it, beyond the
+ 	// timing of the INDI motor model (1: the allocation of step k-1, seen by INDI at k as acting on [t_k-1, t_k],
+ 	// acts on [t_k, t_k+1]); model_delay_s: MC_INDI_ACT_DLY
+ 	IndiRateControl indi;
+ 	setupIndi(indi, inertia_ctrl, 40.f, gains, rotor_inertia_ctrl, cutoff_yaw, model_delay_s);
++	indi.setVoltageScale(voltage_scale_ctrl);
+ 	Allocator allocator;
+ 	Plant plant{plant_config};
+ 	Gyro gyro(40.f);
+ 
+ 	float u_alloc[NUM_ROTORS];
+-	allocator.allocate(Vector3f(), U_HOVER, u_alloc);
++	allocator.allocate(Vector3f(), u_hover, u_alloc);
+ 	plant.setHover(u_alloc[0]);
+ 	indi.reset(Vector3f(), u_alloc, NUM_ROTORS);
+ 
+@@ -287,7 +290,7 @@ StepMetrics runClosedLoop(const Vector3f &inertia_ctrl, int axis, float rate_ste
+ 		// respect to the INDI motor model, which assumes the allocation of k-1 acted on [t_k-1, t_k])
+ 		plant.step(u_hist[math::constrain(plant_delay, 1, MAX_PLANT_DELAY) - 1], tau_ext, DT);
+ 
+-		allocator.allocate(torque_sp, U_HOVER, u_alloc);
++		allocator.allocate(torque_sp, u_hover, u_alloc);
+ 
+ 		for (int j = MAX_PLANT_DELAY - 1; j > 0; j--) {
+ 			memcpy(u_hist[j], u_hist[j - 1], sizeof(u_alloc));
+@@ -986,16 +989,19 @@ namespace
+  * than the INDI motor model assumes, model compensation model_delay_s (MC_INDI_ACT_DLY).
+  * @return relative rms error of J * rate_dot_f vs tau_f (roll / pitch / yaw)
+  */
+-float syncError(int plant_delay, float model_delay_s)
++float syncError(int plant_delay, float model_delay_s, float plant_voltage = 1.f, float ctrl_voltage = 1.f,
++		float u_hover = U_HOVER)
+ {
+ 	IndiRateControl indi;
+ 	setupIndi(indi, INERTIA, 40.f, GAINS_DEFAULT, 0.f, 0.f, model_delay_s);
++	indi.setVoltageScale(ctrl_voltage);
+ 	Allocator allocator;
+ 	Plant plant;
++	plant.voltage_scale = plant_voltage;
+ 	Gyro gyro(40.f);
+ 
+ 	float u[NUM_ROTORS];
+-	allocator.allocate(Vector3f(), U_HOVER, u);
++	allocator.allocate(Vector3f(), u_hover, u);
+ 	plant.setHover(u[0]);
+ 	indi.reset(Vector3f(), u, NUM_ROTORS);
+ 
+@@ -1022,7 +1028,7 @@ float syncError(int plant_delay, float model_delay_s)
+ 		const Vector3f torque{0.05f * sinf(2.f *M_PI_F * 2.f * t) + 0.03f * sinf(2.f *M_PI_F * 7.f * t),
+ 				      0.04f * sinf(2.f *M_PI_F * 3.f * t) + 0.03f * sinf(2.f *M_PI_F * 12.f * t),
+ 				      0.05f * sinf(2.f *M_PI_F * 1.5f * t)};
+-		allocator.allocate(torque, U_HOVER, u);
++		allocator.allocate(torque, u_hover, u);
+ 
+ 		for (int j = MAX_PLANT_DELAY; j > 0; j--) {
+ 			memcpy(u_hist[j], u_hist[j - 1], sizeof(u));
+@@ -1036,6 +1042,12 @@ float syncError(int plant_delay, float model_delay_s)
+ 
+ 	return sqrtf(err_sq / sig_sq);
+ }
++
++// hover actuator of the x500 at a battery voltage scale (same thrust: same rotor speed)
++float hoverActuator(float voltage_scale)
++{
++	return ((W_MIN + (W_MAX - W_MIN) * U_HOVER) / voltage_scale - W_MIN) / (W_MAX - W_MIN);
++}
+ } // namespace
+ 
+ TEST(IndiRateControlTest, ActuatorDelayDefaultUnchanged)
+@@ -1184,3 +1196,76 @@ TEST(IndiRateControlTest, ActuatorDelayClosedLoop)
+ 		}
+ 	}
+ }
++
++TEST(IndiRateControlTest, VoltageScaleModel)
++{
++	// w = (w_min + (w_max - w_min) u) * V / V_nom; inverse map and local effectiveness consistent with it
++	IndiRateControl indi;
++	setupIndi(indi, INERTIA);
++	EXPECT_FLOAT_EQ(indi.voltageScale(), 1.f);
++	const float u = 0.6f;
++	const float w_nom = indi.rotorSpeedCommand(u);
++	float w4[NUM_ROTORS] {w_nom, w_nom, w_nom, w_nom};
++	const SquareMatrix3f m_nom = indi.effectiveness(w4);
++
++	indi.setVoltageScale(0.85f);
++	EXPECT_FLOAT_EQ(indi.rotorSpeedCommand(u), 0.85f * w_nom);
++	EXPECT_FLOAT_EQ(indi.rotorSpeedCommand(0.f), 0.85f * W_MIN);
++	EXPECT_NEAR(indi.actuatorFromRotorSpeed(indi.rotorSpeedCommand(u)), u, 1e-6f);
++
++	// dT/du = 2 kf w dw/du: both factors scale with V
++	for (int i = 0; i < NUM_ROTORS; i++) {
++		w4[i] = 0.85f * w_nom;
++	}
++
++	const SquareMatrix3f m_low = indi.effectiveness(w4);
++
++	for (int i = 0; i < 3; i++) {
++		EXPECT_NEAR(m_low(i, i), 0.85f * 0.85f * m_nom(i, i), 1e-4f * fabsf(m_nom(i, i)));
++	}
++
++	// invalid scale: nominal
++	indi.setVoltageScale(NAN);
++	EXPECT_FLOAT_EQ(indi.voltageScale(), 1.f);
++	indi.setVoltageScale(-1.f);
++	EXPECT_FLOAT_EQ(indi.voltageScale(), 1.f);
++}
++
++TEST(IndiRateControlTest, VoltageScaleSynchronization)
++{
++	// battery at 85 % of the voltage the motor model was identified at (PWM ESC: rotor speed proportional to
++	// the voltage): the uncompensated model overestimates the achieved torque, the compensated one matches
++	const float s = 0.85f;
++	const float u_hover = hoverActuator(s);
++	const float uncompensated = syncError(0, 0.f, s, 1.f, u_hover);
++	const float compensated = syncError(0, 0.f, s, s, u_hover);
++	printf("[ voltage ] V/V_nom %.2f, hover u %.3f: rel. error J*rate_dot_f vs tau_f without compensation %.2f %%, "
++	       "with %.2f %%\n", (double)s, (double)u_hover, (double)(uncompensated * 100.f), (double)(compensated * 100.f));
++	EXPECT_GT(uncompensated, 0.2f);
++	EXPECT_LT(compensated, 0.05f);
++}
++
++TEST(IndiRateControlTest, VoltageScaleClosedLoop)
++{
++	// roll rate step at V/V_nom 0.85 and 1.05: with compensation the response is the nominal one
++	const StepMetrics nominal = runClosedLoop(INERTIA, 0, 1.f, 0.f, 0.02f);
++	printf("[ voltage ] %-6s %-4s %10s %12s\n", "V/Vnom", "comp", "overshoot%", "t_settle(s)");
++	printf("[ voltage ] %-6.2f %-4s %10.1f %12.3f\n", 1.0, "-", (double)nominal.overshoot, (double)nominal.settling_time);
++
++	for (const float s : {0.85f, 1.05f}) {
++		Plant plant{};
++		plant.voltage_scale = s;
++		StepMetrics m[2];
++
++		for (int comp = 0; comp < 2; comp++) {
++			m[comp] = runClosedLoop(INERTIA, 0, 1.f, 0.f, 0.02f, GAINS_DEFAULT, 2.f, plant, 0.f, 0.f, 1, 0.f,
++						comp ? s : 1.f, hoverActuator(s));
++			printf("[ voltage ] %-6.2f %-4s %10.1f %12.3f\n", (double)s, comp ? "yes" : "no", (double)m[comp].overshoot,
++			       (double)m[comp].settling_time);
++			EXPECT_LT(m[comp].final_error, 1.f);
++		}
++
++		EXPECT_NEAR(m[1].overshoot, nominal.overshoot, 1.f);
++		EXPECT_NEAR(m[1].settling_time, nominal.settling_time, 0.02f);
++	}
++}
+diff --git a/src/modules/mc_rate_control/MulticopterRateControl.cpp b/src/modules/mc_rate_control/MulticopterRateControl.cpp
+index 41c682030e..42842d484d 100644
+--- a/src/modules/mc_rate_control/MulticopterRateControl.cpp
++++ b/src/modules/mc_rate_control/MulticopterRateControl.cpp
+@@ -300,6 +300,64 @@ MulticopterRateControl::checkIndiActuatorDelay()
+ 	}
+ }
+ 
++void
++MulticopterRateControl::updateIndiVoltageScale()
++{
++	if (!_param_mc_indi_bat_en.get()) {
++		_indi_control.setVoltageScale(1.f);
++		_indi_voltage_f = NAN;
++		_indi_voltage_timestamp = 0;
++		_indi_voltage_warned = false;
++		return;
++	}
++
++	const float v_nom = _param_mc_indi_v_nom.get();
++	battery_status_s battery_status;
++
++	if (_battery_status_indi_sub.update(&battery_status)) {
++		const float v = battery_status.voltage_v;
++		// plausibility: connected, and within a factor 0.5 .. 1.5 of the nominal voltage (wrong cell count,
++		// unconfigured power module or a glitch would otherwise rescale the whole motor model)
++		const bool valid = battery_status.connected && PX4_ISFINITE(v) && v > 0.5f * v_nom && v < 1.5f * v_nom;
++
++		if (valid) {
++			if (!PX4_ISFINITE(_indi_voltage_f) || _indi_voltage_timestamp == 0
++			    || battery_status.timestamp < _indi_voltage_timestamp) {
++				_indi_voltage_f = v;
++
++			} else {
++				// first order low-pass, 0.1 s: removes ADC noise, follows the load sag of a thrust change
++				const float dt = math::constrain((battery_status.timestamp - _indi_voltage_timestamp) * 1e-6f, 0.f, 1.f);
++				_indi_voltage_f += (1.f - expf(-dt / 0.1f)) * (v - _indi_voltage_f);
++			}
++
++			_indi_voltage_timestamp = battery_status.timestamp;
++		}
++	}
++
++	// stale after 1 s without a valid sample (battery_status is published at >= 1 Hz)
++	const bool valid = _indi_voltage_timestamp != 0 && PX4_ISFINITE(_indi_voltage_f)
++			   && hrt_elapsed_time(&_indi_voltage_timestamp) < 1_s;
++
++	if (valid) {
++		_indi_control.setVoltageScale(_indi_voltage_f / v_nom);
++
++		if (_indi_voltage_warned) {
++			PX4_INFO("INDI battery compensation: voltage valid again (%.2f V)", (double)_indi_voltage_f);
++			_indi_voltage_warned = false;
++		}
++
++	} else {
++		_indi_control.setVoltageScale(1.f);
++
++		if (!_indi_voltage_warned) {
++			PX4_WARN("INDI battery compensation: no valid battery voltage, using MC_INDI_V_NOM %.2f V", (double)v_nom);
++			mavlink_log_warning(&_mavlink_log_pub, "INDI: battery voltage invalid, motor model at nominal voltage\t");
++			_indi_voltage_warned = true;
++		}
++	}
++}
++
+ bool
+ MulticopterRateControl::updateIndiLandedHold(const hrt_abstime &now)
+ {
+@@ -518,6 +576,8 @@ MulticopterRateControl::Run()
+ 				PX4_INFO("INDI fault cleared (disarmed)");
+ 			}
+ 
++			updateIndiVoltageScale();
++
+ 			const bool landed_hold = updateIndiLandedHold(now);
+ 			const float *rotor_speed = _param_mc_indi_rpm_fb.get() ? rotorSpeedFeedback(now) : nullptr;
+ 			Vector3f torque_indi{};
+diff --git a/src/modules/mc_rate_control/MulticopterRateControl.hpp b/src/modules/mc_rate_control/MulticopterRateControl.hpp
+index 26c4f64ee7..b4f0fc5e2c 100644
+--- a/src/modules/mc_rate_control/MulticopterRateControl.hpp
++++ b/src/modules/mc_rate_control/MulticopterRateControl.hpp
+@@ -119,6 +119,12 @@ private:
+ 	 */
+ 	bool updateIndiLandedHold(const hrt_abstime &now);
+ 
++	/**
++	 * INDI motor model battery compensation (MC_INDI_BAT_EN): voltage scale = filtered battery voltage /
++	 * MC_INDI_V_NOM, 1 if disabled, and V_NOM (scale 1, with a warning) if the voltage is invalid or stale.
++	 */
++	void updateIndiVoltageScale();
++
+ 	/** warn if MC_INDI_ACT_DLY exceeds the delay buffer at the current loop rate */
+ 	void checkIndiActuatorDelay();
+ 
+@@ -127,6 +133,7 @@ private:
+ 
+ 	uORB::Subscription _actuator_motors_sub{ORB_ID(actuator_motors)};
+ 	uORB::Subscription _battery_status_sub{ORB_ID(battery_status)};
++	uORB::Subscription _battery_status_indi_sub{ORB_ID(battery_status)}; ///< INDI voltage compensation, read every update
+ 	uORB::Subscription _control_allocator_status_sub{ORB_ID(control_allocator_status)};
+ 	uORB::Subscription _manual_control_setpoint_sub{ORB_ID(manual_control_setpoint)};
+ 	uORB::Subscription _esc_status_sub{ORB_ID(esc_status)};
+@@ -191,6 +198,11 @@ private:
+ 	int32_t _indi_mode_requested{0};
+ 	float _hover_thrust{NAN};          ///< valid hover thrust estimate, NAN until available
+ 
++	// INDI battery compensation
++	float _indi_voltage_f{NAN};            ///< low-pass filtered battery voltage [V]
++	hrt_abstime _indi_voltage_timestamp{0}; ///< last valid battery_status sample
++	bool _indi_voltage_warned{false};      ///< invalid voltage warning issued, cleared when valid again
++
+ 	float _loop_dt_sum{0.f};
+ 	int _loop_dt_count{0};
+ 	float _gyro_rate_hz{0.f};
+@@ -255,6 +267,8 @@ private:
+ 		(ParamFloat<px4::params::MC_INDI_WMAX>) _param_mc_indi_wmax,
+ 		(ParamBool<px4::params::MC_INDI_RPM_FB>) _param_mc_indi_rpm_fb,
+ 		(ParamFloat<px4::params::MC_INDI_DTN_MAX>) _param_mc_indi_dtn_max,
+-		(ParamFloat<px4::params::MC_INDI_ACT_DLY>) _param_mc_indi_act_dly
++		(ParamFloat<px4::params::MC_INDI_ACT_DLY>) _param_mc_indi_act_dly,
++		(ParamBool<px4::params::MC_INDI_BAT_EN>) _param_mc_indi_bat_en,
++		(ParamFloat<px4::params::MC_INDI_V_NOM>) _param_mc_indi_v_nom
+ 	)
+ };
+diff --git a/src/modules/mc_rate_control/mc_indi_params.yaml b/src/modules/mc_rate_control/mc_indi_params.yaml
+index b7dd532ac2..432a4c1993 100644
+--- a/src/modules/mc_rate_control/mc_indi_params.yaml
++++ b/src/modules/mc_rate_control/mc_indi_params.yaml
+@@ -290,3 +290,27 @@ parameters:
+       unit: ms
+       decimal: 1
+       increment: 0.5
++    MC_INDI_BAT_EN:
++      description:
++        short: INDI motor model battery compensation
++        long: |-
++          Scale the rotor speed of the INDI motor model with the battery voltage, for ESCs without rotor speed
++          feedback (PWM): w = (MC_INDI_WMIN + (MC_INDI_WMAX - MC_INDI_WMIN) u) * V / MC_INDI_V_NOM, with V the
++          battery_status voltage low-pass filtered (0.1 s). If the voltage is missing, stale (> 1 s) or outside
++          0.5 .. 1.5 MC_INDI_V_NOM, V_NOM is used and a warning is issued.
++          Independent of MC_BAT_SCALE_EN (which scales the thrust setpoint and, in PID mode, the torque setpoint).
++      type: boolean
++      default: 0
++    MC_INDI_V_NOM:
++      description:
++        short: INDI nominal battery voltage
++        long: |-
++          Battery voltage at which MC_INDI_WMIN / MC_INDI_WMAX were identified (thrust stand, under load).
++          Only used with MC_INDI_BAT_EN.
++      type: float
++      default: 16.0
++      min: 1.0
++      max: 60.0
++      unit: V
++      decimal: 2
++      increment: 0.1

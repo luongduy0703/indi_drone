@@ -1,0 +1,91 @@
+From f95b2714f7cdd09b3d492fe480e3d7868301e870 Mon Sep 17 00:00:00 2001
+From: luongduy <tranluongduy99@gmail.com>
+Date: Tue, 20 Oct 2026 18:41:19 +0700
+Subject: [PATCH 09/29] mc_rate_control: MC_INDI_KR / MC_INDI_KP default 25
+
+A/B in SITL against 20, 3 runs each:
+- roll rate steps +-45 deg/s: rise 10-90 % 64.7 -> 48.5 ms,
+  overshoot 6.7 -> 10.7 % (+4 points, PID 4.5 %), no delta_limited
+- roll attitude doublets: no overshoot with both, rate tracking
+  lag 55 -> 48 ms, rate error RMS 3.9 -> 3.5 deg/s
+- hover motor vibration unchanged (0.00040 -> 0.00041)
+Unit test overshoot bounds raised for the new default (its plant has a
+1 sample transport delay, 14.6 % at K 25).
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ src/lib/rate_control/indi_rate_control.hpp      |  2 +-
+ src/lib/rate_control/indi_rate_control_test.cpp |  7 ++++---
+ src/modules/mc_rate_control/mc_indi_params.yaml | 12 ++++++++----
+ 3 files changed, 13 insertions(+), 8 deletions(-)
+
+diff --git a/src/lib/rate_control/indi_rate_control.hpp b/src/lib/rate_control/indi_rate_control.hpp
+index b36de55869..df28c75278 100644
+--- a/src/lib/rate_control/indi_rate_control.hpp
++++ b/src/lib/rate_control/indi_rate_control.hpp
+@@ -215,7 +215,7 @@ private:
+ 
+ 	// configuration
+ 	matrix::Vector3f _inertia{0.02389f, 0.02389f, 0.04400f};
+-	matrix::Vector3f _gains{20.f, 20.f, 12.f};
++	matrix::Vector3f _gains{25.f, 25.f, 12.f};
+ 	float _delta_limit{0.25f};
+ 	float _hover_actuator{0.6f};
+ 	matrix::Vector3f _hold_limit{0.3f, 0.3f, 0.3f};
+diff --git a/src/lib/rate_control/indi_rate_control_test.cpp b/src/lib/rate_control/indi_rate_control_test.cpp
+index 913bc9a582..755ea8a50b 100644
+--- a/src/lib/rate_control/indi_rate_control_test.cpp
++++ b/src/lib/rate_control/indi_rate_control_test.cpp
+@@ -62,7 +62,7 @@ const Vector3f AXIS[NUM_ROTORS] {{0.f, 0.f, -1.f}, {0.f, 0.f, -1.f}, {0.f, 0.f,
+ const float CT[NUM_ROTORS] {6.5f, 6.5f, 6.5f, 6.5f};     // CA_ROTORn_CT default
+ const float CA_KM[NUM_ROTORS] {0.05f, 0.05f, -0.05f, -0.05f};
+ 
+-const Vector3f GAINS_DEFAULT{20.f, 20.f, 12.f};      // MC_INDI_KR/KP/KY defaults
++const Vector3f GAINS_DEFAULT{25.f, 25.f, 12.f};      // MC_INDI_KR/KP/KY defaults
+ 
+ void setupIndi(IndiRateControl &indi, const Vector3f &inertia, float gyro_cutoff = 40.f,
+ 	       const Vector3f &gains = GAINS_DEFAULT, float rotor_inertia = 0.f, float cutoff_yaw = 0.f)
+@@ -579,8 +579,9 @@ TEST(IndiRateControlTest, ClosedLoopModelMismatch)
+ 			       (double)m.peak_to_peak_end, (double)m.u_peak_to_peak_end);
+ 
+ 			EXPECT_LT(m.final_error, 1.f);           // converges (< 1 % of the step)
+-			// exact model: < 10 %, J -30 % slows the inner loop (more effective lag): < 20 %
+-			EXPECT_LT(m.overshoot, fabsf(factor - 1.f) < 0.01f ? 10.f : 20.f);
++			// exact model: < 18 %, J -30 % slows the inner loop (more effective lag): < 30 %
++			// (K 25 with the 1 sample transport delay of this plant, SITL roll rate steps: 10.7 %)
++			EXPECT_LT(m.overshoot, fabsf(factor - 1.f) < 0.01f ? 18.f : 30.f);
+ 			EXPECT_LT(m.settling_time, 0.6f);
+ 			EXPECT_LT(m.peak_to_peak_end, 0.01f * steps[n]); // no sustained oscillation
+ 			EXPECT_LT(m.u_peak_to_peak_end, 1e-3f);
+diff --git a/src/modules/mc_rate_control/mc_indi_params.yaml b/src/modules/mc_rate_control/mc_indi_params.yaml
+index b9e4abe3fa..eaed2ac9ef 100644
+--- a/src/modules/mc_rate_control/mc_indi_params.yaml
++++ b/src/modules/mc_rate_control/mc_indi_params.yaml
+@@ -51,9 +51,11 @@ parameters:
+     MC_INDI_KR:
+       description:
+         short: INDI roll rate gain
+-        long: Desired roll angular acceleration per unit of roll rate error (1/time constant of the rate loop).
++        long: |-
++          Desired roll angular acceleration per unit of roll rate error (1/time constant of the rate loop).
++          Default 25 from an A/B in SITL against 20 (rate step rise 65 -> 49 ms, overshoot 6.7 -> 10.7 %, same motor vibration).
+       type: float
+-      default: 20.0
++      default: 25.0
+       min: 1.0
+       max: 100.0
+       unit: 1/s
+@@ -62,9 +64,11 @@ parameters:
+     MC_INDI_KP:
+       description:
+         short: INDI pitch rate gain
+-        long: Desired pitch angular acceleration per unit of pitch rate error (1/time constant of the rate loop).
++        long: |-
++          Desired pitch angular acceleration per unit of pitch rate error (1/time constant of the rate loop).
++          Default 25 from an A/B in SITL against 20 (rate step rise 65 -> 49 ms, overshoot 6.7 -> 10.7 %, same motor vibration).
+       type: float
+-      default: 20.0
++      default: 25.0
+       min: 1.0
+       max: 100.0
+       unit: 1/s

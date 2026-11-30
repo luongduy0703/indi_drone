@@ -1,0 +1,121 @@
+From 7295b4cb15c8078b7143f69501e88eb07e09ee31 Mon Sep 17 00:00:00 2001
+From: luongduy <tranluongduy99@gmail.com>
+Date: Mon, 16 Nov 2026 16:30:31 +0700
+Subject: [PATCH 28/29] test(rate_control): INDI G2 with actuator delay, yaw
+ with 12" rotor inertia
+
+With MC_INDI_ACT_DLY the rotor acceleration of tau_g2_f already comes from
+the delayed motor model. The G2 increment term keeps the latest command as
+tau_n_prev: it precedes the new command in the delay line. Using the
+delayed command there was tried and overshoots the yaw step by 8/13/18 %
+with 0.9..1.7 s settling (2..4 cycles) instead of < 2 % / 0.2 s; comment
+added at the control law.
+
+Test: I_r 1e-4, plant delayed 2..4 cycles, yaw synchronization (3.3 %
+compensated vs 10/20/31 %), yaw step and disturbance with and without
+compensation, controller without G2 saturates.
+---
+ src/lib/rate_control/indi_rate_control.cpp    |  5 +-
+ .../rate_control/indi_rate_control_test.cpp   | 63 ++++++++++++++++++-
+ 2 files changed, 65 insertions(+), 3 deletions(-)
+
+diff --git a/src/lib/rate_control/indi_rate_control.cpp b/src/lib/rate_control/indi_rate_control.cpp
+index 8882efe90f..c3e0f26f90 100644
+--- a/src/lib/rate_control/indi_rate_control.cpp
++++ b/src/lib/rate_control/indi_rate_control.cpp
+@@ -518,7 +518,10 @@ Vector3f IndiRateControl::update(const Vector3f &rate, const Vector3f &rate_sp,
+ 
+ 	} else if (_motor.rotor_inertia > 0.f) {
+ 		// G2 (Smeur 2016): M (x - tau_n_f) + G2 (x - tau_n_prev) = J (nu - rate_dot_f) + tau_g2_f
+-		// with tau_n_prev the torque of the actuators applied in the last step
++		// with tau_n_prev the torque of the actuators applied in the last step.
++		// With MC_INDI_ACT_DLY, tau_n_f and tau_g2_f come from the delayed motor model, but tau_n_prev stays the
++		// latest command: it is the one preceding x in the delay line, i.e. the rotor acceleration when x reaches
++		// the motors is G2 (x - tau_n_prev). The delayed command here overshoots (ActuatorDelayRotorInertiaYaw).
+ 		float rotor_speed_cmd[MAX_ROTORS] {};
+ 
+ 		for (int i = 0; i < _num_rotors; i++) {
+diff --git a/src/lib/rate_control/indi_rate_control_test.cpp b/src/lib/rate_control/indi_rate_control_test.cpp
+index ebeb8e7551..906ed6716e 100644
+--- a/src/lib/rate_control/indi_rate_control_test.cpp
++++ b/src/lib/rate_control/indi_rate_control_test.cpp
+@@ -990,14 +990,15 @@ namespace
+  * @return relative rms error of J * rate_dot_f vs tau_f (roll / pitch / yaw)
+  */
+ float syncError(int plant_delay, float model_delay_s, float plant_voltage = 1.f, float ctrl_voltage = 1.f,
+-		float u_hover = U_HOVER)
++		float u_hover = U_HOVER, float rotor_inertia = 0.f)
+ {
+ 	IndiRateControl indi;
+-	setupIndi(indi, INERTIA, 40.f, GAINS_DEFAULT, 0.f, 0.f, model_delay_s);
++	setupIndi(indi, INERTIA, 40.f, GAINS_DEFAULT, rotor_inertia, 0.f, model_delay_s);
+ 	indi.setVoltageScale(ctrl_voltage);
+ 	Allocator allocator;
+ 	Plant plant;
+ 	plant.voltage_scale = plant_voltage;
++	plant.rotor_inertia = rotor_inertia;
+ 	Gyro gyro(40.f);
+ 
+ 	float u[NUM_ROTORS];
+@@ -1269,3 +1270,61 @@ TEST(IndiRateControlTest, VoltageScaleClosedLoop)
+ 		EXPECT_NEAR(m[1].settling_time, nominal.settling_time, 0.02f);
+ 	}
+ }
++
++TEST(IndiRateControlTest, ActuatorDelayRotorInertiaYaw)
++{
++	// large rotor inertia (12" propeller, I_r 1e-4 kg m^2, ~40x the x500 SITL value) with a plant delayed 2..4
++	// cycles after the INDI output.
++	// - estimate: the rotor acceleration of tau_g2_f comes from the delayed motor model, tau_f (with tau_g2_f) stays
++	//   synchronous with J * rate_dot_f
++	// - control law: G2 (x - tau_n_prev) uses the latest command as tau_n_prev, the one preceding x in the delay
++	//   line. With the delayed command instead (x minus the command d cycles older) the yaw step overshoots
++	//   8 / 13 / 18 % and settles in 0.9 / 1.4 / 1.7 s (2 / 3 / 4 cycles, measured with that variant), vs < 2 % and
++	//   < 0.2 s here.
++	// - without G2 in the controller this plant is not usable (yaw saturates)
++	const float ir = 1e-4f;
++
++	for (int d = 1; d <= 3; d++) {
++		const float uncompensated = syncError(d, 0.f, 1.f, 1.f, U_HOVER, ir);
++		const float compensated = syncError(d, d * DT, 1.f, 1.f, U_HOVER, ir);
++		printf("[ g2 delay] plant +%d cycles, I_r %.0e: rel. error J*rate_dot_f vs tau_f without compensation %.2f %%, "
++		       "with %.2f %%\n", d, (double)ir, (double)(uncompensated * 100.f), (double)(compensated * 100.f));
++		EXPECT_LT(compensated, 0.05f);
++		EXPECT_GT(uncompensated, 2.f * compensated);
++	}
++
++	printf("[ g2 delay] %-6s %-4s %10s %12s %12s %12s %12s %12s\n", "cycles", "comp", "overshoot%", "t_settle(s)",
++	       "u_p2p_end", "rate_p2p_end", "dist_maxdev", "dist_settle");
++
++	Plant plant{};
++	plant.rotor_inertia = ir;
++
++	for (int d = 1; d <= 3; d++) {
++		StepMetrics step[2], dist[2];
++
++		for (int comp = 0; comp < 2; comp++) {
++			const float delay = comp ? d * DT : 0.f;
++			step[comp] = runClosedLoop(INERTIA, 2, 1.f, 0.f, 0.05f, GAINS_DEFAULT, 2.f, plant, ir, 0.f, d, delay);
++			dist[comp] = runClosedLoop(INERTIA, 2, 0.f, 0.1f, 0.02f, GAINS_DEFAULT, 2.f, plant, ir, 0.f, d, delay);
++			printf("[ g2 delay] %-6d %-4s %10.1f %12.3f %12.4f %12.5f %12.3f %12.3f\n", d + 1, comp ? "yes" : "no",
++			       (double)step[comp].overshoot, (double)step[comp].settling_time, (double)step[comp].u_peak_to_peak_end,
++			       (double)step[comp].peak_to_peak_end, (double)dist[comp].max_deviation, (double)dist[comp].settling_time);
++
++			// well damped with and without compensation; the rotor speeds keep a small alternating component
++			// (u p2p ~0.005) that the rotor inertia cancels: the rate is steady
++			EXPECT_LT(step[comp].overshoot, 5.f);
++			EXPECT_LT(step[comp].settling_time, 0.25f);
++			EXPECT_LT(step[comp].final_error, 1.f);
++			EXPECT_LT(step[comp].peak_to_peak_end, 1e-3f);
++			EXPECT_LT(step[comp].u_peak_to_peak_end, 0.01f);
++			EXPECT_LT(dist[comp].final_error, 0.005f);
++			EXPECT_LT(dist[comp].settling_time, 0.2f);
++		}
++
++		const StepMetrics no_g2 = runClosedLoop(INERTIA, 2, 1.f, 0.f, 0.05f, GAINS_DEFAULT, 2.f, plant, 0.f, 0.f, d, d * DT);
++		printf("[ g2 delay] %-6d %-4s %10.1f %12.3f %12.4f %12.5f   (controller without G2)\n", d + 1, "yes",
++		       (double)no_g2.overshoot, (double)no_g2.settling_time, (double)no_g2.u_peak_to_peak_end,
++		       (double)no_g2.peak_to_peak_end);
++		EXPECT_GT(no_g2.overshoot, 50.f);
++	}
++}

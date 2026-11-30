@@ -1,0 +1,1207 @@
+From ec5c9d05a6e8588eca81238b0cb36575d8cf8281 Mon Sep 17 00:00:00 2001
+From: luongduy <tranluongduy99@gmail.com>
+Date: Tue, 20 Oct 2026 15:45:23 +0700
+Subject: [PATCH 02/17] feat(mc_rate_control): selectable INDI rate controller
+ (MC_RATE_MODE)
+
+- MC_RATE_MODE 0 = PID (default, unchanged behavior), 1 = INDI; switchable
+  in flight. INDI runs continuously on the achieved torque so PID -> INDI
+  is bumpless; INDI -> PID sets the PID integral to last output - (P+D+FF)
+  and resets the yaw low-pass.
+- INDI output bypasses the yaw torque low-pass and battery scaling, thrust
+  setpoint is untouched.
+- Landed / maybe landed / disarmed: landed hold, memoryless proportional
+  output M_hover^-1 J K e (effectiveness at the hover thrust estimate,
+  bounded by MC_*_INT_LIM), no incremental accumulation.
+- Fault (non-finite values, singular effectiveness): fallback to PID,
+  latched until disarm, PX4_ERR + mavlink critical message.
+- Parameters MC_INDI_* (defaults from the gz x500 SDF), geometry from
+  CA_ROTOR*, gyro filter mirror from IMU_GYRO_*; warning if
+  IMU_GYRO_DNF_EN != 0 with INDI.
+- Optional measured rotor speed feedback from esc_status (MC_INDI_RPM_FB).
+- New indi_status topic, logged by default and exposed over uXRCE-DDS.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ msg/CMakeLists.txt                            |   1 +
+ msg/IndiStatus.msg                            |  24 ++
+ src/lib/rate_control/indi_rate_control.cpp    |  60 +++-
+ src/lib/rate_control/indi_rate_control.hpp    |  28 +-
+ .../rate_control/indi_rate_control_test.cpp   | 168 +++++++++-
+ src/modules/logger/logged_topics.cpp          |   1 +
+ src/modules/mc_rate_control/CMakeLists.txt    |   3 +
+ .../MulticopterRateControl.cpp                | 311 +++++++++++++++++-
+ .../MulticopterRateControl.hpp                |  66 +++-
+ .../mc_rate_control/mc_indi_params.yaml       | 186 +++++++++++
+ src/modules/uxrce_dds_client/dds_topics.yaml  |   4 +
+ 11 files changed, 823 insertions(+), 29 deletions(-)
+ create mode 100644 msg/IndiStatus.msg
+ create mode 100644 src/modules/mc_rate_control/mc_indi_params.yaml
+
+diff --git a/msg/CMakeLists.txt b/msg/CMakeLists.txt
+index 7eda1cc316..28d40445e7 100644
+--- a/msg/CMakeLists.txt
++++ b/msg/CMakeLists.txt
+@@ -116,6 +116,7 @@ set(msg_files
+ 	HealthReport.msg
+ 	HeaterStatus.msg
+ 	HoverThrustEstimate.msg
++	IndiStatus.msg
+ 	InputRc.msg
+ 	InternalCombustionEngineControl.msg
+ 	InternalCombustionEngineStatus.msg
+diff --git a/msg/IndiStatus.msg b/msg/IndiStatus.msg
+new file mode 100644
+index 0000000000..444aa123a8
+--- /dev/null
++++ b/msg/IndiStatus.msg
+@@ -0,0 +1,24 @@
++# INDI angular rate controller status (mc_rate_control, MC_RATE_MODE)
++
++uint64 timestamp                # [us] Time since system start
++uint64 timestamp_sample         # [us] Timestamp of the angular velocity sample used
++
++uint8 MODE_PID = 0
++uint8 MODE_INDI = 1
++uint8 mode                      # [@enum MODE] Active rate controller
++uint8 mode_requested            # [@enum MODE] MC_RATE_MODE
++
++float32[3] nu                   # [rad/s^2] Virtual control, desired angular acceleration
++float32[3] omega_dot_f          # [rad/s^2] Filtered angular acceleration
++float32[3] tau_f                # [N m] Filtered achieved torque (motor model, synchronized filters)
++float32[3] tau_cmd              # [N m] Commanded torque
++float32[3] tau_n_f              # [-] Filtered achieved torque in allocator units
++float32[3] tau_n_cmd            # [-] [@range -1, 1] INDI torque setpoint in allocator units
++
++uint8 delta_limited             # [-] Torque increment limit active, bitmask (1 roll, 2 pitch, 4 yaw)
++uint8 hold_limited              # [-] Landed hold output limit (MC_*_INT_LIM) active, bitmask (1 roll, 2 pitch, 4 yaw)
++bool fault                      # INDI fault latched (fallback to PID until disarm)
++bool landed_hold                # Landed / maybe landed / disarmed: no incremental accumulation
++bool rpm_feedback               # Measured rotor speeds used instead of the motor model
++
++uint32 actuator_age_us          # [us] Age of the actuator_motors sample used (gyro sample time - actuator timestamp_sample)
+diff --git a/src/lib/rate_control/indi_rate_control.cpp b/src/lib/rate_control/indi_rate_control.cpp
+index 5974bec6c9..5d4525c368 100644
+--- a/src/lib/rate_control/indi_rate_control.cpp
++++ b/src/lib/rate_control/indi_rate_control.cpp
+@@ -155,9 +155,21 @@ bool IndiRateControl::setRotorGeometry(int num_rotors, const Vector3f position[]
+ 
+ 	_num_rotors = num_rotors;
+ 	_initialized = false;
++	updateHoverEffectiveness();
+ 	return true;
+ }
+ 
++void IndiRateControl::updateHoverEffectiveness()
++{
++	float rotor_speed[MAX_ROTORS] {};
++
++	for (int i = 0; i < _num_rotors; i++) {
++		rotor_speed[i] = rotorSpeedCommand(_hover_actuator);
++	}
++
++	_effectiveness_hover_valid = (_num_rotors > 0) && inv(effectiveness(rotor_speed), _effectiveness_hover_inv);
++}
++
+ Vector3f IndiRateControl::rotorMoment(int i) const
+ {
+ 	return _rotor_arm[i] - _motor.km * _rotor_dir[i] * _rotor_axis[i];
+@@ -330,12 +342,13 @@ void IndiRateControl::reset(const Vector3f &rate, const float actuators[], int n
+ 	_status.nu.zero();
+ 	_status.tau_cmd = _status.tau_f;
+ 	_status.delta_tau_n.zero();
+-	_status.delta_limited = false;
++	_status.delta_limited = 0;
++	_status.tau_n_cmd = _status.tau_n_f;
+ 	_initialized = true;
+ }
+ 
+ Vector3f IndiRateControl::update(const Vector3f &rate, const Vector3f &rate_sp, const Vector3f &rate_dot_sp,
+-				 const float actuators[], int num_actuators, const float *rotor_speed_meas, float dt)
++				 const float actuators[], int num_actuators, const float *rotor_speed_meas, float dt, bool landed_hold)
+ {
+ 	if (_num_rotors == 0 || !(dt > FLT_EPSILON) || !isFiniteVector(rate) || !isFiniteVector(rate_sp)
+ 	    || !isFiniteVector(rate_dot_sp)) {
+@@ -368,26 +381,50 @@ Vector3f IndiRateControl::update(const Vector3f &rate, const Vector3f &rate_sp,
+ 
+ 	// INDI control law
+ 	_status.nu = _gains.emult(rate_sp - rate) + rate_dot_sp;
+-	const Vector3f delta_tau = _inertia.emult(_status.nu - _status.rate_dot_f);
+-	_status.tau_cmd = _status.tau_f + delta_tau;
++	_status.landed_hold = landed_hold;
++
++	// on ground the measured acceleration stays 0 whatever the torque, integrating increments on the
++	// achieved torque would wind up: use the memoryless proportional part only
++	const Vector3f delta_tau = landed_hold ? _inertia.emult(_status.nu) : _inertia.emult(_status.nu - _status.rate_dot_f);
++	const Vector3f tau_base = landed_hold ? Vector3f{} : _status.tau_f;
++	const Vector3f tau_n_base = landed_hold ? Vector3f{} : _status.tau_n_f;
++	_status.tau_cmd = tau_base + delta_tau;
+ 
+-	// physical torque increment -> normalized torque increment through the local effectiveness
++	// physical torque increment -> normalized torque increment through the local effectiveness,
++	// in hold through the fixed hover effectiveness (rotors idle on ground: local M^-1 very large)
+ 	SquareMatrix3f effectiveness_inv;
+-	bool valid = inv(effectiveness(_rotor_speed), effectiveness_inv);
++	bool valid = true;
++
++	if (landed_hold) {
++		effectiveness_inv = _effectiveness_hover_inv;
++		valid = _effectiveness_hover_valid;
++
++	} else {
++		valid = inv(effectiveness(_rotor_speed), effectiveness_inv);
++	}
+ 
+ 	Vector3f delta_tau_n = effectiveness_inv * delta_tau;
+-	_status.delta_limited = false;
++	_status.delta_limited = 0;
++	_status.hold_limited = 0;
+ 
+ 	for (int i = 0; i < 3; i++) {
+-		if (fabsf(delta_tau_n(i)) > _delta_limit) {
+-			delta_tau_n(i) = math::constrain(delta_tau_n(i), -_delta_limit, _delta_limit);
+-			_status.delta_limited = true;
++		const float limit = landed_hold ? _hold_limit(i) : _delta_limit;
++
++		if (fabsf(delta_tau_n(i)) > limit) {
++			delta_tau_n(i) = math::constrain(delta_tau_n(i), -limit, limit);
++
++			if (landed_hold) {
++				_status.hold_limited |= (1u << i);
++
++			} else {
++				_status.delta_limited |= (1u << i);
++			}
+ 		}
+ 	}
+ 
+ 	_status.delta_tau_n = delta_tau_n;
+ 
+-	Vector3f torque_sp = _status.tau_n_f + delta_tau_n;
++	Vector3f torque_sp = tau_n_base + delta_tau_n;
+ 
+ 	valid = valid && isFiniteVector(torque_sp) && isFiniteVector(_status.tau_f) && isFiniteVector(_status.rate_dot_f);
+ 
+@@ -401,5 +438,6 @@ Vector3f IndiRateControl::update(const Vector3f &rate, const Vector3f &rate_sp,
+ 		torque_sp(i) = math::constrain(torque_sp(i), -1.f, 1.f);
+ 	}
+ 
++	_status.tau_n_cmd = torque_sp;
+ 	return torque_sp;
+ }
+diff --git a/src/lib/rate_control/indi_rate_control.hpp b/src/lib/rate_control/indi_rate_control.hpp
+index 876aec7d8b..a0c8a235b9 100644
+--- a/src/lib/rate_control/indi_rate_control.hpp
++++ b/src/lib/rate_control/indi_rate_control.hpp
+@@ -93,7 +93,10 @@ public:
+ 		matrix::Vector3f tau_cmd;       ///< commanded torque [Nm]
+ 		matrix::Vector3f tau_n_f;       ///< filtered achieved torque [normalized]
+ 		matrix::Vector3f delta_tau_n;   ///< normalized torque increment after limiting
+-		bool delta_limited{false};      ///< increment limit active on at least one axis
++		matrix::Vector3f tau_n_cmd;     ///< normalized torque setpoint output
++		uint8_t delta_limited{0};       ///< increment limit active, bitmask per axis (1 roll, 2 pitch, 4 yaw)
++		bool landed_hold{false};        ///< ground hold active: no incremental accumulation
++		uint8_t hold_limited{0};        ///< landed hold output limit active, bitmask per axis
+ 		bool fault{false};              ///< non-finite value or singular effectiveness, output invalid
+ 	};
+ 
+@@ -109,7 +112,16 @@ public:
+ 	/** maximum absolute normalized torque increment per step */
+ 	void setDeltaTorqueLimit(float limit) { _delta_limit = limit; }
+ 
+-	void setMotorParams(const MotorParams &params) { _motor = params; }
++	void setMotorParams(const MotorParams &params) { _motor = params; updateHoverEffectiveness(); }
++
++	/**
++	 * Collective actuator control at hover (hover thrust estimate / MPC_THR_HOVER). The landed hold uses the
++	 * effectiveness at this fixed operating point: at idle the local effectiveness is small and its inverse large.
++	 */
++	void setHoverActuator(float actuator) { _hover_actuator = actuator; updateHoverEffectiveness(); }
++
++	/** absolute normalized torque limit per axis of the landed hold output (PID output limit) */
++	void setHoldTorqueLimit(const matrix::Vector3f &limit) { _hold_limit = limit; }
+ 
+ 	/** filter configuration, resets the filter states */
+ 	void setFilterParams(const FilterParams &params);
+@@ -142,11 +154,14 @@ public:
+ 	 * @param actuators latest allocated actuator_motors controls [0, 1] (NaN = stopped)
+ 	 * @param rotor_speed_meas measured rotor speeds [rad/s] or nullptr to use the motor model
+ 	 * @param dt time since last update [s]
++	 * @param landed_hold on ground / disarmed: the increment is not accumulated on the achieved torque,
++	 *        the output is the memoryless proportional part tau_n = M_hover^-1 J nu limited to the hold
++	 *        limit (like the PID with its integrator reset); the filters keep running
+ 	 * @return normalized torque setpoint [-1, 1]; only valid if !status().fault
+ 	 */
+ 	matrix::Vector3f update(const matrix::Vector3f &rate, const matrix::Vector3f &rate_sp,
+ 				const matrix::Vector3f &rate_dot_sp, const float actuators[], int num_actuators,
+-				const float *rotor_speed_meas, float dt);
++				const float *rotor_speed_meas, float dt, bool landed_hold = false);
+ 
+ 	const Status &status() const { return _status; }
+ 
+@@ -185,10 +200,15 @@ private:
+ 	matrix::Vector3f _inertia{0.02389f, 0.02389f, 0.04400f};
+ 	matrix::Vector3f _gains{20.f, 20.f, 12.f};
+ 	float _delta_limit{0.25f};
++	float _hover_actuator{0.6f};
++	matrix::Vector3f _hold_limit{0.3f, 0.3f, 0.3f};
++	matrix::SquareMatrix3f _effectiveness_hover_inv{};
++	bool _effectiveness_hover_valid{false};
+ 	MotorParams _motor{};
+ 	FilterParams _filter_params{};
+ 
+-	matrix::Vector3f rotorMoment(int i) const;  ///< physical torque per Newton of thrust of rotor i [m]
++	matrix::Vector3f rotorMoment(int i) const;
++	void updateHoverEffectiveness();  ///< physical torque per Newton of thrust of rotor i [m]
+ 
+ 	int _num_rotors{0};
+ 	matrix::Vector3f _rotor_arm[MAX_ROTORS] {};      ///< position x axis
+diff --git a/src/lib/rate_control/indi_rate_control_test.cpp b/src/lib/rate_control/indi_rate_control_test.cpp
+index f8274ac186..be367f37d6 100644
+--- a/src/lib/rate_control/indi_rate_control_test.cpp
++++ b/src/lib/rate_control/indi_rate_control_test.cpp
+@@ -84,6 +84,8 @@ void setupIndi(IndiRateControl &indi, const Vector3f &inertia, float gyro_cutoff
+ 	indi.setInertia(inertia);
+ 	indi.setGains(gains);
+ 	indi.setDeltaTorqueLimit(0.25f);
++	indi.setHoverActuator(U_HOVER);
++	indi.setHoldTorqueLimit(Vector3f(0.3f, 0.3f, 0.3f)); // MC_RR/PR/YR_INT_LIM defaults
+ 	ASSERT_TRUE(indi.setRotorGeometry(NUM_ROTORS, POSITION, AXIS, CT, CA_KM));
+ }
+ 
+@@ -136,6 +138,10 @@ struct Allocator {
+ 
+ // independent rigid body + gz MulticopterMotorModel-like plant
+ struct Plant {
++	float kf{KF};
++	float tau_up{TAU_UP};
++	float tau_down{TAU_DOWN};
++	bool clamped{false};   // on ground: angular rate held at 0
+ 	Vector3f inertia{INERTIA};
+ 	Vector3f rate{};
+ 	float rotor_speed[NUM_ROTORS] {};
+@@ -152,7 +158,7 @@ struct Plant {
+ 		Vector3f tau{};
+ 
+ 		for (int i = 0; i < NUM_ROTORS; i++) {
+-			const float thrust = KF * rotor_speed[i] * rotor_speed[i];
++			const float thrust = kf * rotor_speed[i] * rotor_speed[i];
+ 			const float dir = CA_KM[i] > 0.f ? 1.f : -1.f;
+ 			// FRD: roll = -y T, pitch = x T, yaw = dir km T
+ 			tau += Vector3f(-POSITION[i](1) * thrust, POSITION[i](0) * thrust, dir * KM * thrust);
+@@ -170,13 +176,13 @@ struct Plant {
+ 		for (int s = 0; s < substeps; s++) {
+ 			for (int i = 0; i < NUM_ROTORS; i++) {
+ 				const float cmd = W_MIN + (W_MAX - W_MIN) * math::constrain(u[i], 0.f, 1.f);
+-				const float tc = cmd > rotor_speed[i] ? TAU_UP : TAU_DOWN;
++				const float tc = cmd > rotor_speed[i] ? tau_up : tau_down;
+ 				rotor_speed[i] += (1.f - expf(-h / tc)) * (cmd - rotor_speed[i]);
+ 			}
+ 
+ 			const Vector3f j_rate = inertia.emult(rate);
+ 			const Vector3f rate_dot = (torque() + tau_ext - rate.cross(j_rate)).edivide(inertia);
+-			rate += rate_dot * h;
++			rate = clamped ? Vector3f{} : Vector3f(rate + rate_dot * h);
+ 		}
+ 	}
+ };
+@@ -214,12 +220,12 @@ struct StepMetrics {
+  * @param band settling band, fraction of the step (or absolute [rad/s] if rate_step = 0)
+  */
+ StepMetrics runClosedLoop(const Vector3f &inertia_ctrl, int axis, float rate_step, float tau_dist, float band,
+-			  const Vector3f &gains = GAINS_DEFAULT, float duration = 2.f)
++			  const Vector3f &gains = GAINS_DEFAULT, float duration = 2.f, const Plant &plant_config = Plant{})
+ {
+ 	IndiRateControl indi;
+ 	setupIndi(indi, inertia_ctrl, 40.f, gains);
+ 	Allocator allocator;
+-	Plant plant;
++	Plant plant{plant_config};
+ 	Gyro gyro(40.f);
+ 
+ 	float u_alloc[NUM_ROTORS];
+@@ -511,7 +517,7 @@ TEST(IndiRateControlTest, DeltaTorqueLimit)
+ 	indi.reset(Vector3f(), u, NUM_ROTORS);
+ 
+ 	indi.update(Vector3f(), Vector3f(20.f, -20.f, 20.f), Vector3f(), u, NUM_ROTORS, nullptr, DT);
+-	EXPECT_TRUE(indi.status().delta_limited);
++	EXPECT_EQ(indi.status().delta_limited, 0b111);
+ 
+ 	for (int j = 0; j < 3; j++) {
+ 		EXPECT_LE(fabsf(indi.status().delta_tau_n(j)), 0.25f + 1e-6f);
+@@ -592,3 +598,153 @@ TEST(IndiRateControlTest, ClosedLoopGainSweep)
+ 		EXPECT_LT(m.final_error, 1.f);
+ 	}
+ }
++
++TEST(IndiRateControlTest, ClosedLoopInertiaOverestimation)
++{
++	// informative: how far J can be overestimated before the loop with the current delays oscillates
++	printf("[ J sweep ] %-6s %10s %12s %12s %10s\n", "J_ctrl", "overshoot%", "t_settle(s)", "p2p_end", "u_p2p_end");
++	const float factors[] {1.f, 1.5f, 1.8f, 2.f, 2.2f, 2.5f, 3.f};
++
++	for (const float factor : factors) {
++		const StepMetrics m = runClosedLoop(INERTIA * factor, 0, 1.f, 0.f, 0.02f, GAINS_DEFAULT, 3.f);
++		printf("[ J sweep ] %-6.1f %10.1f %12.3f %12.4f %10.4f%s\n", (double)factor, (double)m.overshoot,
++		       (double)m.settling_time, (double)m.peak_to_peak_end, (double)m.u_peak_to_peak_end,
++		       m.u_peak_to_peak_end > 0.01f ? "  <- sustained oscillation" : "");
++	}
++}
++
++TEST(IndiRateControlTest, ClosedLoopMotorModelMismatch)
++{
++	// informative: plant motor slower than assumed (20 ms vs 12.5 ms) and thrust coefficient +-20 %
++	struct Case {
++		const char *name;
++		float tau_scale;
++		float kf_scale;
++	};
++	const Case cases[] {{"nominal", 1.f, 1.f}, {"tau_m 20ms", 0.020f / TAU_UP, 1.f}, {"kf +20%", 1.f, 1.2f},
++		{"kf -20%", 1.f, 0.8f}, {"tau 20ms kf-20%", 0.020f / TAU_UP, 0.8f}
++	};
++
++	printf("[ motor   ] %-16s %-5s %10s %12s %12s %10s\n", "plant", "case", "overshoot%", "t_settle(s)", "p2p_end",
++	       "max_dev");
++
++	for (const Case &c : cases) {
++		Plant plant_config{};
++		plant_config.tau_up = TAU_UP * c.tau_scale;
++		plant_config.tau_down = TAU_DOWN * c.tau_scale;
++		plant_config.kf = KF * c.kf_scale;
++
++		const StepMetrics step = runClosedLoop(INERTIA, 0, 1.f, 0.f, 0.02f, GAINS_DEFAULT, 2.f, plant_config);
++		const StepMetrics dist = runClosedLoop(INERTIA, 0, 0.f, 0.3f, 0.02f, GAINS_DEFAULT, 2.f, plant_config);
++		printf("[ motor   ] %-16s %-5s %10.1f %12.3f %12.4f %10s\n", c.name, "step", (double)step.overshoot,
++		       (double)step.settling_time, (double)step.peak_to_peak_end, "-");
++		printf("[ motor   ] %-16s %-5s %10s %12.3f %12.4f %10.3f\n", c.name, "dist", "-", (double)dist.settling_time,
++		       (double)dist.peak_to_peak_end, (double)dist.max_deviation);
++
++		EXPECT_LT(step.final_error, 1.f);
++		EXPECT_LT(dist.final_error, 0.005f);
++	}
++}
++
++TEST(IndiRateControlTest, LandedHoldNoWindup)
++{
++	// vehicle on ground: angular acceleration clamped to 0 for 2 s while nu != 0
++	for (int hold = 0; hold < 2; hold++) {
++		IndiRateControl indi;
++		setupIndi(indi, INERTIA);
++		Allocator allocator;
++		Plant plant;
++		plant.clamped = true;
++		Gyro gyro(40.f);
++
++		float u[NUM_ROTORS];
++		allocator.allocate(Vector3f(), 0.3f, u);
++		plant.setHover(u[0]);
++		indi.reset(Vector3f(), u, NUM_ROTORS);
++
++		const Vector3f rate_sp{0.3f, -0.2f, 0.2f};
++		Vector3f torque_first{};
++		Vector3f torque_sp{};
++
++		for (int k = 0; k < static_cast<int>(2.f / DT); k++) {
++			torque_sp = indi.update(gyro.apply(plant.rate), rate_sp, Vector3f(), u, NUM_ROTORS, nullptr, DT, hold == 1);
++			EXPECT_FALSE(indi.status().fault);
++
++			if (k == static_cast<int>(0.5f / DT)) {
++				torque_first = torque_sp;
++			}
++
++			plant.step(u, Vector3f(), DT);
++			allocator.allocate(torque_sp, 0.3f, u);
++		}
++
++		const float drift = (torque_sp - torque_first).norm();
++		printf("[ landed  ] hold %s: tau_n_cmd t=0.5s (%.3f %.3f %.3f) -> t=2s (%.3f %.3f %.3f), drift %.4f\n",
++		       hold ? "on " : "off", (double)torque_first(0), (double)torque_first(1), (double)torque_first(2),
++		       (double)torque_sp(0), (double)torque_sp(1), (double)torque_sp(2), (double)drift);
++
++		if (hold) {
++			EXPECT_LT(drift, 1e-3f);
++			EXPECT_TRUE(indi.status().landed_hold);
++
++			// memoryless proportional part with the fixed hover effectiveness: tau_n = M_hover^-1 J K e
++			float w_hover[NUM_ROTORS];
++
++			for (int i = 0; i < NUM_ROTORS; i++) {
++				w_hover[i] = indi.rotorSpeedCommand(U_HOVER);
++			}
++
++			SquareMatrix3f effectiveness_inv;
++			ASSERT_TRUE(inv(indi.effectiveness(w_hover), effectiveness_inv));
++			const Vector3f expected = effectiveness_inv * INERTIA.emult(GAINS_DEFAULT.emult(rate_sp));
++
++			for (int j = 0; j < 3; j++) {
++				EXPECT_NEAR(torque_sp(j), math::constrain(expected(j), -0.3f, 0.3f), 1e-4f);
++			}
++
++		} else {
++			// without hold the increments drive the actuators to saturation (reason for the hold)
++			EXPECT_GT(fabsf(torque_sp(2)), 2.f * fabsf(GAINS_DEFAULT(2) * INERTIA(2) * rate_sp(2)));
++			EXPECT_TRUE(indi.status().delta_limited != 0 || fabsf(torque_sp(2)) > 0.5f);
++		}
++	}
++}
++
++TEST(IndiRateControlTest, LandedHoldIdleBounded)
++{
++	// motors at idle on ground with a constant attitude error (rate setpoint from the attitude P loop)
++	IndiRateControl indi;
++	setupIndi(indi, INERTIA);
++	const float u_idle[NUM_ROTORS] {0.f, 0.f, 0.f, 0.f};
++	indi.reset(Vector3f(), u_idle, NUM_ROTORS);
++
++	// 15 deg roll / pitch, 45 deg yaw error with MC_ROLL_P = MC_PITCH_P = 6.5, MC_YAW_P = 2.8
++	const Vector3f rate_sp{6.5f * math::radians(15.f), -6.5f * math::radians(15.f), 2.8f * math::radians(45.f)};
++	Vector3f torque_sp{};
++	Vector3f torque_max{};
++
++	for (int k = 0; k < static_cast<int>(2.f / DT); k++) {
++		torque_sp = indi.update(Vector3f(), rate_sp, Vector3f(), u_idle, NUM_ROTORS, nullptr, DT, true);
++		EXPECT_FALSE(indi.status().fault);
++
++		for (int j = 0; j < 3; j++) {
++			torque_max(j) = math::max(torque_max(j), fabsf(torque_sp(j)));
++		}
++	}
++
++	// the local effectiveness at idle would ask for much more
++	SquareMatrix3f effectiveness_idle_inv;
++	ASSERT_TRUE(inv(indi.effectiveness(indi.rotorSpeeds()), effectiveness_idle_inv));
++	const Vector3f torque_local = effectiveness_idle_inv * INERTIA.emult(GAINS_DEFAULT.emult(rate_sp));
++
++	printf("[ idle    ] hold output max (%.3f %.3f %.3f), with local idle M^-1 it would be (%.3f %.3f %.3f), limit 0.3\n",
++	       (double)torque_max(0), (double)torque_max(1), (double)torque_max(2),
++	       (double)torque_local(0), (double)torque_local(1), (double)torque_local(2));
++
++	for (int j = 0; j < 3; j++) {
++		EXPECT_LE(torque_max(j), 0.3f + 1e-6f);
++	}
++
++	EXPECT_GT(fabsf(torque_local(2)), 0.3f);
++	EXPECT_NE(indi.status().hold_limited, 0);
++}
+diff --git a/src/modules/logger/logged_topics.cpp b/src/modules/logger/logged_topics.cpp
+index bdca16eae3..132410ac4f 100644
+--- a/src/modules/logger/logged_topics.cpp
++++ b/src/modules/logger/logged_topics.cpp
+@@ -133,6 +133,7 @@ void LoggedTopics::add_default_topics()
+ 	add_topic("vehicle_acceleration", 50);
+ 	add_topic("vehicle_air_data", 200);
+ 	add_topic("vehicle_angular_velocity", 20);
++	add_optional_topic("indi_status", 0);
+ 	add_topic("vehicle_attitude", 50);
+ 	add_topic("vehicle_attitude_setpoint", 50);
+ 	add_topic("vehicle_command");
+diff --git a/src/modules/mc_rate_control/CMakeLists.txt b/src/modules/mc_rate_control/CMakeLists.txt
+index 849993e623..acd666e3ab 100644
+--- a/src/modules/mc_rate_control/CMakeLists.txt
++++ b/src/modules/mc_rate_control/CMakeLists.txt
+@@ -39,9 +39,12 @@ px4_add_module(
+ 	SRCS
+ 		MulticopterRateControl.cpp
+ 		MulticopterRateControl.hpp
++	MODULE_CONFIG
++		mc_indi_params.yaml
+ 	DEPENDS
+ 		circuit_breaker
+ 		mathlib
+ 		RateControl
++		IndiRateControl
+ 		px4_work_queue
+ 	)
+diff --git a/src/modules/mc_rate_control/MulticopterRateControl.cpp b/src/modules/mc_rate_control/MulticopterRateControl.cpp
+index a7a8ed4212..44ecac132d 100644
+--- a/src/modules/mc_rate_control/MulticopterRateControl.cpp
++++ b/src/modules/mc_rate_control/MulticopterRateControl.cpp
+@@ -97,6 +97,215 @@ MulticopterRateControl::parameters_updated()
+ 				  radians(_param_mc_acro_y_max.get()));
+ 
+ 	_output_lpf_yaw.setCutoffFreq(_param_mc_yaw_tq_cutoff.get());
++
++	updateIndiParameters();
++}
++
++static float getParamFloat(const char *name, float default_value)
++{
++	float value = default_value;
++	const param_t handle = param_find(name);
++
++	if (handle == PARAM_INVALID || param_get(handle, &value) != PX4_OK) {
++		return default_value;
++	}
++
++	return value;
++}
++
++static int32_t getParamInt(const char *name, int32_t default_value)
++{
++	int32_t value = default_value;
++	const param_t handle = param_find(name);
++
++	if (handle == PARAM_INVALID || param_get(handle, &value) != PX4_OK) {
++		return default_value;
++	}
++
++	return value;
++}
++
++void
++MulticopterRateControl::updateIndiParameters()
++{
++	_indi_control.setInertia(Vector3f(_param_mc_indi_jxx.get(), _param_mc_indi_jyy.get(), _param_mc_indi_jzz.get()));
++	_indi_control.setGains(Vector3f(_param_mc_indi_kr.get(), _param_mc_indi_kp.get(), _param_mc_indi_ky.get()));
++	_indi_control.setDeltaTorqueLimit(_param_mc_indi_dtn_max.get());
++
++	// landed hold: output bounded like the PID integrator, effectiveness at the hover point
++	_indi_control.setHoldTorqueLimit(Vector3f(_param_mc_rr_int_lim.get(), _param_mc_pr_int_lim.get(),
++					 _param_mc_yr_int_lim.get()));
++
++	IndiRateControl::MotorParams motor{};
++	motor.kf = _param_mc_indi_kf.get();
++	motor.km = _param_mc_indi_km.get();
++	motor.w_min = _param_mc_indi_wmin.get();
++	motor.w_max = _param_mc_indi_wmax.get();
++	motor.tau_up = _param_mc_indi_tau_m.get();
++	motor.tau_down = _param_mc_indi_tau_md.get();
++	motor.thr_mdl_fac = getParamFloat("THR_MDL_FAC", 0.f);
++	_indi_control.setMotorParams(motor);
++	_indi_control.setHoverActuator(PX4_ISFINITE(_hover_thrust) ? _hover_thrust : getParamFloat("MPC_THR_HOVER", 0.5f));
++
++	// rotor geometry from the control allocator parameters, see ActuatorEffectivenessRotors
++	const int rotor_count = getParamInt("CA_ROTOR_COUNT", 0);
++	float values[IndiRateControl::MAX_ROTORS][8] {};
++	bool geometry_changed = rotor_count != _ca_rotor_count;
++
++	if (rotor_count > 0 && rotor_count <= IndiRateControl::MAX_ROTORS) {
++		static constexpr const char *suffix[8] {"PX", "PY", "PZ", "AX", "AY", "AZ", "CT", "KM"};
++		static constexpr float defaults[8] {0.f, 0.f, 0.f, 0.f, 0.f, -1.f, 6.5f, 0.05f};
++
++		for (int i = 0; i < rotor_count; i++) {
++			for (int j = 0; j < 8; j++) {
++				char name[17];
++				snprintf(name, sizeof(name), "CA_ROTOR%d_%s", i, suffix[j]);
++				values[i][j] = getParamFloat(name, defaults[j]);
++			}
++		}
++
++		geometry_changed = geometry_changed || (memcmp(values, _ca_rotor_values, sizeof(values)) != 0);
++	}
++
++	if (geometry_changed) {
++		Vector3f position[IndiRateControl::MAX_ROTORS];
++		Vector3f axis[IndiRateControl::MAX_ROTORS];
++		float ct[IndiRateControl::MAX_ROTORS] {};
++		float km[IndiRateControl::MAX_ROTORS] {};
++
++		for (int i = 0; i < math::min(rotor_count, (int)IndiRateControl::MAX_ROTORS); i++) {
++			position[i] = Vector3f(values[i][0], values[i][1], values[i][2]);
++			axis[i] = Vector3f(values[i][3], values[i][4], values[i][5]);
++			ct[i] = values[i][6];
++			km[i] = values[i][7];
++			memcpy(_ca_rotor_values[i], values[i], sizeof(values[i]));
++		}
++
++		_ca_rotor_count = rotor_count;
++		_indi_geometry_valid = _indi_control.setRotorGeometry(rotor_count, position, axis, ct, km);
++
++		if (!_indi_geometry_valid) {
++			PX4_ERR("INDI: invalid rotor geometry (CA_ROTOR_COUNT %" PRId32 "), INDI unavailable", (int32_t)rotor_count);
++		}
++	}
++
++	// filters, mirror of the gyro filter chain in VehicleAngularVelocity
++	IndiRateControl::FilterParams filter = _indi_control.getFilterParams();
++	filter.cutoff_hz = _param_mc_indi_fcut.get();
++	filter.gyro_rate_hz = (_gyro_rate_hz > 0.f) ? _gyro_rate_hz : filter.loop_rate_hz;
++	filter.gyro_cutoff_hz = getParamFloat("IMU_GYRO_CUTOFF", 0.f);
++	filter.gyro_nf0_hz = getParamFloat("IMU_GYRO_NF0_FRQ", 0.f);
++	filter.gyro_nf0_bw = getParamFloat("IMU_GYRO_NF0_BW", 20.f);
++	filter.gyro_nf1_hz = getParamFloat("IMU_GYRO_NF1_FRQ", 0.f);
++	filter.gyro_nf1_bw = getParamFloat("IMU_GYRO_NF1_BW", 20.f);
++
++	const IndiRateControl::FilterParams &current = _indi_control.getFilterParams();
++
++	// all float members, bitwise compare: reconfigure (and reset the INDI states) only on a change
++	if (memcmp(&filter, &current, sizeof(filter)) != 0) {
++		_indi_control.setFilterParams(filter);
++	}
++
++	if (_param_mc_rate_mode.get() == 1) {
++		// dynamic notches are not mirrored on the torque path, INDI filters would not be synchronous
++		if (getParamInt("IMU_GYRO_DNF_EN", 0) != 0) {
++			PX4_WARN("INDI: IMU_GYRO_DNF_EN != 0, dynamic notch not mirrored on the torque estimate");
++		}
++
++		if (_param_mc_indi_rpm_fb.get()) {
++			PX4_WARN("INDI: MC_INDI_RPM_FB set, must be 0 in Gazebo SITL (esc_rpm is the command)");
++		}
++	}
++
++	if (_param_mc_rate_mode.get() != _indi_mode_requested) {
++		PX4_INFO("rate controller: %s", _param_mc_rate_mode.get() == 1 ? "INDI" : "PID");
++		_indi_mode_requested = _param_mc_rate_mode.get();
++	}
++}
++
++void
++MulticopterRateControl::updateIndiFilterRates(float dt)
++{
++	if (_vehicle_imu_status_sub.updated()) {
++		vehicle_imu_status_s imu_status;
++
++		if (_vehicle_imu_status_sub.copy(&imu_status)) {
++			// VehicleAngularVelocity filters at the FIFO rate if available, otherwise at the publication rate
++			_gyro_rate_hz = (imu_status.gyro_raw_rate_hz > 0.f) ? imu_status.gyro_raw_rate_hz : imu_status.gyro_rate_hz;
++		}
++	}
++
++	_loop_dt_sum += dt;
++	_loop_dt_count++;
++
++	if (_loop_dt_count >= 500) {
++		const float loop_rate_hz = _loop_dt_count / _loop_dt_sum;
++		_loop_dt_sum = 0.f;
++		_loop_dt_count = 0;
++
++		const IndiRateControl::FilterParams &current = _indi_control.getFilterParams();
++		const bool loop_rate_changed = fabsf(loop_rate_hz - current.loop_rate_hz) > 0.05f * current.loop_rate_hz;
++		const bool gyro_rate_changed = _gyro_rate_hz > 0.f
++					       && fabsf(_gyro_rate_hz - current.gyro_rate_hz) > 0.05f * current.gyro_rate_hz;
++
++		// only reconfigure (resets the INDI states) on a real change, not while INDI is flying
++		if ((loop_rate_changed || gyro_rate_changed) && !_indi_active) {
++			IndiRateControl::FilterParams filter = current;
++			filter.loop_rate_hz = loop_rate_changed ? roundf(loop_rate_hz) : current.loop_rate_hz;
++			filter.gyro_rate_hz = (_gyro_rate_hz > 0.f) ? roundf(_gyro_rate_hz) : filter.loop_rate_hz;
++			_indi_control.setFilterParams(filter);
++			PX4_INFO("INDI filters: loop %.0f Hz, gyro %.0f Hz", (double)filter.loop_rate_hz, (double)filter.gyro_rate_hz);
++		}
++	}
++}
++
++const float *
++MulticopterRateControl::rotorSpeedFeedback(const hrt_abstime &now)
++{
++	esc_status_s esc_status;
++
++	if (!_esc_status_sub.copy(&esc_status) || now > esc_status.timestamp + 50_ms) {
++		return nullptr;
++	}
++
++	unsigned found = 0;
++
++	for (int i = 0; i < math::min((int)esc_status.esc_count, (int)esc_status_s::CONNECTED_ESC_MAX); i++) {
++		const int motor = (int)esc_status.esc[i].actuator_function - (int)actuator_motors_s::ACTUATOR_FUNCTION_MOTOR1;
++
++		if (motor >= 0 && motor < IndiRateControl::MAX_ROTORS && now < esc_status.esc[i].timestamp + 50_ms) {
++			_rotor_speed_meas[motor] = esc_status.esc[i].esc_rpm * (2.f * M_PI_F / 60.f);
++			found |= 1u << motor;
++		}
++	}
++
++	const unsigned required = (1u << _indi_control.numRotors()) - 1u;
++	return ((found & required) == required) ? _rotor_speed_meas : nullptr;
++}
++
++void
++MulticopterRateControl::publishIndiStatus(const hrt_abstime &timestamp_sample, bool rpm_feedback)
++{
++	const IndiRateControl::Status &status = _indi_control.status();
++	indi_status_s indi_status{};
++	indi_status.timestamp_sample = timestamp_sample;
++	indi_status.mode = _indi_active ? indi_status_s::MODE_INDI : indi_status_s::MODE_PID;
++	indi_status.mode_requested = (uint8_t)_param_mc_rate_mode.get();
++	status.nu.copyTo(indi_status.nu);
++	status.rate_dot_f.copyTo(indi_status.omega_dot_f);
++	status.tau_f.copyTo(indi_status.tau_f);
++	status.tau_cmd.copyTo(indi_status.tau_cmd);
++	status.tau_n_f.copyTo(indi_status.tau_n_f);
++	status.tau_n_cmd.copyTo(indi_status.tau_n_cmd);
++	indi_status.delta_limited = status.delta_limited;
++	indi_status.hold_limited = status.hold_limited;
++	indi_status.fault = _indi_fault_latched;
++	indi_status.landed_hold = status.landed_hold;
++	indi_status.rpm_feedback = rpm_feedback;
++	indi_status.actuator_age_us = (_actuator_motors.timestamp_sample > 0 && timestamp_sample > _actuator_motors.timestamp_sample)
++				      ? (uint32_t)(timestamp_sample - _actuator_motors.timestamp_sample) : 0;
++	indi_status.timestamp = hrt_absolute_time();
++	_indi_status_pub.publish(indi_status);
+ }
+ 
+ void
+@@ -215,12 +424,85 @@ MulticopterRateControl::Run()
+ 				_rate_control.setSaturationStatus(saturation_positive, saturation_negative);
+ 			}
+ 
+-			// run rate controller
+-			Vector3f torque_setpoint =
+-				_rate_control.update(rates, _rates_setpoint, angular_accel, dt, _maybe_landed || _landed);
++			// INDI runs continuously (also while PID is active) so its filters and torque estimate are
++			// always initialized: PID -> INDI is bumpless by construction (incremental on the achieved torque).
++			// actuator_motors was allocated from the previous torque setpoint (control_allocator runs on
++			// vehicle_torque_setpoint in the same work queue, right after this module).
++			_actuator_motors_sub.update(&_actuator_motors);
++			updateIndiFilterRates(dt);
++
++			if (_hover_thrust_estimate_sub.updated()) {
++				hover_thrust_estimate_s hover_thrust_estimate;
++
++				if (_hover_thrust_estimate_sub.copy(&hover_thrust_estimate) && hover_thrust_estimate.valid
++				    && (!PX4_ISFINITE(_hover_thrust) || fabsf(hover_thrust_estimate.hover_thrust - _hover_thrust) > 0.01f)) {
++					// collective thrust equals the per motor control for the normalized allocation
++					_hover_thrust = hover_thrust_estimate.hover_thrust;
++					_indi_control.setHoverActuator(_hover_thrust);
++				}
++			}
++
++			if (!_vehicle_control_mode.flag_armed && _indi_fault_latched) {
++				_indi_fault_latched = false;
++				_indi_control.clearFault();
++				_indi_reset_needed = true;
++				PX4_INFO("INDI fault cleared (disarmed)");
++			}
++
++			const bool landed_hold = !_vehicle_control_mode.flag_armed || _landed || _maybe_landed;
++			const float *rotor_speed = _param_mc_indi_rpm_fb.get() ? rotorSpeedFeedback(now) : nullptr;
++			Vector3f torque_indi{};
++
++			if (_indi_geometry_valid) {
++				if (_indi_reset_needed) {
++					_indi_control.reset(rates, _actuator_motors.control, actuator_motors_s::NUM_CONTROLS, rotor_speed);
++					_indi_reset_needed = false;
++				}
++
++				torque_indi = _indi_control.update(rates, _rates_setpoint, Vector3f(), _actuator_motors.control,
++								   actuator_motors_s::NUM_CONTROLS, rotor_speed, dt, landed_hold);
++
++				if (_indi_control.status().fault && !_indi_fault_latched) {
++					_indi_fault_latched = true;
++
++					if (_param_mc_rate_mode.get() == 1) {
++						PX4_ERR("INDI fault (non-finite state or singular effectiveness), fallback to PID until disarm");
++						mavlink_log_critical(&_mavlink_log_pub, "INDI fault, rate control fallback to PID\t");
++					}
++				}
++			}
++
++			const bool use_indi = (_param_mc_rate_mode.get() == 1) && _indi_geometry_valid && !_indi_fault_latched;
++			const bool battery_scale_active = _param_mc_bat_scale_en.get() && (_battery_status_scale > 0.f);
++
++			Vector3f torque_setpoint;
++
++			if (use_indi) {
++				// no yaw low-pass and no battery scaling: INDI closes the loop on the achieved torque,
++				// additional dynamics in its output path are only extra delay
++				torque_setpoint = torque_indi;
++
++			} else {
++				if (_indi_active) {
++					// INDI -> PID: I = last output - (P + D + FF), yaw LPF and battery scaling accounted for
++					const Vector3f target = battery_scale_active ? Vector3f(_torque_setpoint_last / _battery_status_scale)
++								: _torque_setpoint_last;
++					_rate_control.setIntegralForOutput(rates, _rates_setpoint, angular_accel, target);
++					_output_lpf_yaw.reset(target(2));
++				}
++
++				// run rate controller
++				torque_setpoint = _rate_control.update(rates, _rates_setpoint, angular_accel, dt, _maybe_landed || _landed);
++
++				// apply low-pass filtering on yaw axis to reduce high frequency torque caused by rotor acceleration
++				torque_setpoint(2) = _output_lpf_yaw.update(torque_setpoint(2), dt);
++			}
++
++			if (use_indi != _indi_active) {
++				PX4_INFO("rate controller switched to %s", use_indi ? "INDI" : "PID");
++			}
+ 
+-			// apply low-pass filtering on yaw axis to reduce high frequency torque caused by rotor acceleration
+-			torque_setpoint(2) = _output_lpf_yaw.update(torque_setpoint(2), dt);
++			_indi_active = use_indi;
+ 
+ 			// publish rate controller status
+ 			rate_ctrl_status_s rate_ctrl_status{};
+@@ -232,6 +514,7 @@ MulticopterRateControl::Run()
+ 			vehicle_thrust_setpoint_s vehicle_thrust_setpoint{};
+ 			vehicle_torque_setpoint_s vehicle_torque_setpoint{};
+ 
++			// thrust is not touched by INDI
+ 			_thrust_setpoint.copyTo(vehicle_thrust_setpoint.xyz);
+ 			vehicle_torque_setpoint.xyz[0] = PX4_ISFINITE(torque_setpoint(0)) ? torque_setpoint(0) : 0.f;
+ 			vehicle_torque_setpoint.xyz[1] = PX4_ISFINITE(torque_setpoint(1)) ? torque_setpoint(1) : 0.f;
+@@ -250,11 +533,16 @@ MulticopterRateControl::Run()
+ 				if (_battery_status_scale > 0.f) {
+ 					for (int i = 0; i < 3; i++) {
+ 						vehicle_thrust_setpoint.xyz[i] = math::constrain(vehicle_thrust_setpoint.xyz[i] * _battery_status_scale, -1.f, 1.f);
+-						vehicle_torque_setpoint.xyz[i] = math::constrain(vehicle_torque_setpoint.xyz[i] * _battery_status_scale, -1.f, 1.f);
++
++						if (!use_indi) {
++							vehicle_torque_setpoint.xyz[i] = math::constrain(vehicle_torque_setpoint.xyz[i] * _battery_status_scale, -1.f, 1.f);
++						}
+ 					}
+ 				}
+ 			}
+ 
++			_torque_setpoint_last = Vector3f(vehicle_torque_setpoint.xyz);
++
+ 			vehicle_thrust_setpoint.timestamp_sample = angular_velocity.timestamp_sample;
+ 			vehicle_thrust_setpoint.timestamp = hrt_absolute_time();
+ 			_vehicle_thrust_setpoint_pub.publish(vehicle_thrust_setpoint);
+@@ -265,6 +553,14 @@ MulticopterRateControl::Run()
+ 
+ 			updateActuatorControlsStatus(vehicle_torque_setpoint, dt);
+ 
++			if (_indi_geometry_valid) {
++				publishIndiStatus(angular_velocity.timestamp_sample, rotor_speed != nullptr);
++			}
++
++		} else {
++			// rate control off (e.g. VTOL in fixed-wing): reinitialize INDI on re-entry
++			_indi_reset_needed = true;
++			_indi_active = false;
+ 		}
+ 	}
+ 
+@@ -343,7 +639,8 @@ int MulticopterRateControl::print_usage(const char *reason)
+ This implements the multicopter rate controller. It takes rate setpoints (in acro mode
+ via `manual_control_setpoint` topic) as inputs and outputs actuator control messages.
+ 
+-The controller has a PID loop for angular rate error.
++The controller has a PID loop for angular rate error, or a torque-level INDI
++(incremental nonlinear dynamic inversion) controller selected with MC_RATE_MODE.
+ 
+ )DESCR_STR");
+ 
+diff --git a/src/modules/mc_rate_control/MulticopterRateControl.hpp b/src/modules/mc_rate_control/MulticopterRateControl.hpp
+index 76e488305a..7890719a46 100644
+--- a/src/modules/mc_rate_control/MulticopterRateControl.hpp
++++ b/src/modules/mc_rate_control/MulticopterRateControl.hpp
+@@ -34,6 +34,7 @@
+ #pragma once
+ 
+ #include <lib/rate_control/rate_control.hpp>
++#include <lib/rate_control/indi_rate_control.hpp>
+ #include <lib/mathlib/math/filter/AlphaFilter.hpp>
+ #include <lib/matrix/matrix/math.hpp>
+ #include <lib/perf/perf_counter.h>
+@@ -48,13 +49,18 @@
+ #include <uORB/Subscription.hpp>
+ #include <uORB/SubscriptionCallback.hpp>
+ #include <uORB/topics/actuator_controls_status.h>
++#include <uORB/topics/actuator_motors.h>
+ #include <uORB/topics/battery_status.h>
+ #include <uORB/topics/control_allocator_status.h>
++#include <uORB/topics/esc_status.h>
++#include <uORB/topics/hover_thrust_estimate.h>
++#include <uORB/topics/indi_status.h>
+ #include <uORB/topics/manual_control_setpoint.h>
+ #include <uORB/topics/parameter_update.h>
+ #include <uORB/topics/rate_ctrl_status.h>
+ #include <uORB/topics/vehicle_angular_velocity.h>
+ #include <uORB/topics/vehicle_control_mode.h>
++#include <uORB/topics/vehicle_imu_status.h>
+ #include <uORB/topics/vehicle_land_detected.h>
+ #include <uORB/topics/vehicle_rates_setpoint.h>
+ #include <uORB/topics/vehicle_status.h>
+@@ -90,12 +96,31 @@ private:
+ 
+ 	void updateActuatorControlsStatus(const vehicle_torque_setpoint_s &vehicle_torque_setpoint, float dt);
+ 
++	/**
++	 * INDI configuration from MC_INDI_*, the CA_ROTOR geometry and the gyro filter parameters.
++	 * Filters and geometry are only reconfigured on an actual change (a reconfiguration resets the states).
++	 */
++	void updateIndiParameters();
++
++	/** check the measured loop / gyro rates and reconfigure the INDI filters if needed */
++	void updateIndiFilterRates(float dt);
++
++	/** measured rotor speeds [rad/s] from esc_status (MC_INDI_RPM_FB), nullptr if not available */
++	const float *rotorSpeedFeedback(const hrt_abstime &now);
++
++	void publishIndiStatus(const hrt_abstime &timestamp_sample, bool rpm_feedback);
++
+ 	RateControl _rate_control; ///< class for rate control calculations
++	IndiRateControl _indi_control; ///< INDI rate control, runs continuously to stay initialized
+ 
++	uORB::Subscription _actuator_motors_sub{ORB_ID(actuator_motors)};
+ 	uORB::Subscription _battery_status_sub{ORB_ID(battery_status)};
+ 	uORB::Subscription _control_allocator_status_sub{ORB_ID(control_allocator_status)};
+ 	uORB::Subscription _manual_control_setpoint_sub{ORB_ID(manual_control_setpoint)};
++	uORB::Subscription _esc_status_sub{ORB_ID(esc_status)};
++	uORB::Subscription _hover_thrust_estimate_sub{ORB_ID(hover_thrust_estimate)};
+ 	uORB::Subscription _vehicle_control_mode_sub{ORB_ID(vehicle_control_mode)};
++	uORB::Subscription _vehicle_imu_status_sub{ORB_ID(vehicle_imu_status)};
+ 	uORB::Subscription _vehicle_land_detected_sub{ORB_ID(vehicle_land_detected)};
+ 	uORB::Subscription _vehicle_rates_setpoint_sub{ORB_ID(vehicle_rates_setpoint)};
+ 	uORB::Subscription _vehicle_status_sub{ORB_ID(vehicle_status)};
+@@ -106,6 +131,7 @@ private:
+ 
+ 	uORB::Publication<actuator_controls_status_s>	_actuator_controls_status_pub{ORB_ID(actuator_controls_status_0)};
+ 	uORB::PublicationMulti<rate_ctrl_status_s>	_controller_status_pub{ORB_ID(rate_ctrl_status)};
++	uORB::Publication<indi_status_s>		_indi_status_pub{ORB_ID(indi_status)};
+ 	uORB::Publication<vehicle_rates_setpoint_s>	_vehicle_rates_setpoint_pub{ORB_ID(vehicle_rates_setpoint)};
+ 	uORB::Publication<vehicle_thrust_setpoint_s>	_vehicle_thrust_setpoint_pub;
+ 	uORB::Publication<vehicle_torque_setpoint_s>	_vehicle_torque_setpoint_pub;
+@@ -132,6 +158,27 @@ private:
+ 
+ 	AlphaFilter<float> _output_lpf_yaw;
+ 
++	// INDI
++	actuator_motors_s _actuator_motors{};
++	float _rotor_speed_meas[IndiRateControl::MAX_ROTORS] {};
++	matrix::Vector3f _torque_setpoint_last{}; ///< last published torque setpoint (after battery scaling)
++	bool _indi_geometry_valid{false};
++	bool _indi_active{false};        ///< INDI produced the last published torque setpoint
++	bool _indi_fault_latched{false}; ///< INDI fault, PID fallback until disarm
++	bool _indi_reset_needed{true};
++	int32_t _indi_mode_requested{0};
++	float _hover_thrust{NAN};          ///< valid hover thrust estimate, NAN until available
++
++	float _loop_dt_sum{0.f};
++	int _loop_dt_count{0};
++	float _gyro_rate_hz{0.f};
++
++	// last applied rotor geometry, to detect changes
++	int _ca_rotor_count{0};
++	float _ca_rotor_values[IndiRateControl::MAX_ROTORS][8] {};
++
++	orb_advert_t _mavlink_log_pub{nullptr};
++
+ 	DEFINE_PARAMETERS(
+ 		(ParamFloat<px4::params::MC_ROLLRATE_P>) _param_mc_rollrate_p,
+ 		(ParamFloat<px4::params::MC_ROLLRATE_I>) _param_mc_rollrate_i,
+@@ -163,6 +210,23 @@ private:
+ 		(ParamFloat<px4::params::MC_ACRO_SUPEXPO>) _param_mc_acro_supexpo,		/**< superexpo stick curve shape (roll & pitch) */
+ 		(ParamFloat<px4::params::MC_ACRO_SUPEXPOY>) _param_mc_acro_supexpoy,		/**< superexpo stick curve shape (yaw) */
+ 
+-		(ParamBool<px4::params::MC_BAT_SCALE_EN>) _param_mc_bat_scale_en
++		(ParamBool<px4::params::MC_BAT_SCALE_EN>) _param_mc_bat_scale_en,
++
++		(ParamInt<px4::params::MC_RATE_MODE>) _param_mc_rate_mode,
++		(ParamFloat<px4::params::MC_INDI_FCUT>) _param_mc_indi_fcut,
++		(ParamFloat<px4::params::MC_INDI_KR>) _param_mc_indi_kr,
++		(ParamFloat<px4::params::MC_INDI_KP>) _param_mc_indi_kp,
++		(ParamFloat<px4::params::MC_INDI_KY>) _param_mc_indi_ky,
++		(ParamFloat<px4::params::MC_INDI_JXX>) _param_mc_indi_jxx,
++		(ParamFloat<px4::params::MC_INDI_JYY>) _param_mc_indi_jyy,
++		(ParamFloat<px4::params::MC_INDI_JZZ>) _param_mc_indi_jzz,
++		(ParamFloat<px4::params::MC_INDI_TAU_M>) _param_mc_indi_tau_m,
++		(ParamFloat<px4::params::MC_INDI_TAU_MD>) _param_mc_indi_tau_md,
++		(ParamFloat<px4::params::MC_INDI_KF>) _param_mc_indi_kf,
++		(ParamFloat<px4::params::MC_INDI_KM>) _param_mc_indi_km,
++		(ParamFloat<px4::params::MC_INDI_WMIN>) _param_mc_indi_wmin,
++		(ParamFloat<px4::params::MC_INDI_WMAX>) _param_mc_indi_wmax,
++		(ParamBool<px4::params::MC_INDI_RPM_FB>) _param_mc_indi_rpm_fb,
++		(ParamFloat<px4::params::MC_INDI_DTN_MAX>) _param_mc_indi_dtn_max
+ 	)
+ };
+diff --git a/src/modules/mc_rate_control/mc_indi_params.yaml b/src/modules/mc_rate_control/mc_indi_params.yaml
+new file mode 100644
+index 0000000000..178b18d7b6
+--- /dev/null
++++ b/src/modules/mc_rate_control/mc_indi_params.yaml
+@@ -0,0 +1,186 @@
++module_name: mc_rate_control
++parameters:
++- group: Multicopter Rate Control
++  definitions:
++    MC_RATE_MODE:
++      description:
++        short: Multicopter rate controller
++        long: |-
++          Selects the angular rate controller. Can be changed in flight, the transfer is bumpless.
++          PID: PX4 PID rate controller (MC_ROLLRATE_*, MC_PITCHRATE_*, MC_YAWRATE_*).
++          INDI: torque-level incremental nonlinear dynamic inversion (MC_INDI_*). On a fault
++          (non-finite value, singular effectiveness) the controller falls back to PID until disarm.
++      type: enum
++      values:
++        0: PID
++        1: INDI
++      default: 0
++    MC_INDI_FCUT:
++      description:
++        short: INDI filter cutoff frequency
++        long: |-
++          Cutoff of the 2nd order Butterworth low-pass applied identically to the angular acceleration
++          (finite difference of the gyro) and to the achieved torque estimate. Lower: less noise, more
++          delay in the incremental loop. Must stay below half the rate loop frequency.
++          The gyro filters (IMU_GYRO_CUTOFF, IMU_GYRO_NF0/NF1) are mirrored on the torque path,
++          dynamic notch filters (IMU_GYRO_DNF_EN) are not and should be disabled.
++          IMU_DGYRO_CUTOFF is not used by INDI (no double filtering of the derivative).
++      type: float
++      default: 25.0
++      min: 5.0
++      max: 100.0
++      unit: Hz
++      decimal: 1
++      increment: 1.0
++    MC_INDI_KR:
++      description:
++        short: INDI roll rate gain
++        long: Desired roll angular acceleration per unit of roll rate error (1/time constant of the rate loop).
++      type: float
++      default: 20.0
++      min: 1.0
++      max: 100.0
++      unit: 1/s
++      decimal: 1
++      increment: 1.0
++    MC_INDI_KP:
++      description:
++        short: INDI pitch rate gain
++        long: Desired pitch angular acceleration per unit of pitch rate error (1/time constant of the rate loop).
++      type: float
++      default: 20.0
++      min: 1.0
++      max: 100.0
++      unit: 1/s
++      decimal: 1
++      increment: 1.0
++    MC_INDI_KY:
++      description:
++        short: INDI yaw rate gain
++        long: Desired yaw angular acceleration per unit of yaw rate error (1/time constant of the rate loop).
++      type: float
++      default: 12.0
++      min: 1.0
++      max: 100.0
++      unit: 1/s
++      decimal: 1
++      increment: 1.0
++    MC_INDI_JXX:
++      description:
++        short: INDI inertia about body x
++        long: |-
++          Default: gz x500 base_link (0.02167) + 4 rotors by parallel axis theorem, about the CoM
++          (Tools/simulation/gz/models/x500_base/model.sdf).
++      type: float
++      default: 0.02389
++      min: 0.0001
++      max: 10.0
++      unit: kg m^2
++      decimal: 5
++      increment: 0.0001
++    MC_INDI_JYY:
++      description:
++        short: INDI inertia about body y
++        long: Default from the gz x500 model, see MC_INDI_JXX.
++      type: float
++      default: 0.02389
++      min: 0.0001
++      max: 10.0
++      unit: kg m^2
++      decimal: 5
++      increment: 0.0001
++    MC_INDI_JZZ:
++      description:
++        short: INDI inertia about body z
++        long: Default from the gz x500 model (base_link 0.04 + rotors), see MC_INDI_JXX.
++      type: float
++      default: 0.044
++      min: 0.0001
++      max: 10.0
++      unit: kg m^2
++      decimal: 5
++      increment: 0.0001
++    MC_INDI_TAU_M:
++      description:
++        short: INDI motor time constant spinning up
++        long: First order motor model, rotor speed rising. Default gz x500 timeConstantUp.
++      type: float
++      default: 0.0125
++      min: 0.0
++      max: 0.5
++      unit: s
++      decimal: 4
++      increment: 0.0005
++    MC_INDI_TAU_MD:
++      description:
++        short: INDI motor time constant spinning down
++        long: First order motor model, rotor speed falling. Default gz x500 timeConstantDown.
++      type: float
++      default: 0.025
++      min: 0.0
++      max: 0.5
++      unit: s
++      decimal: 4
++      increment: 0.0005
++    MC_INDI_KF:
++      description:
++        short: INDI rotor thrust coefficient
++        long: Thrust = KF * w^2 [N] with w in rad/s, unit N/(rad/s)^2. Default gz x500 motorConstant.
++      type: float
++      default: 8.54858e-06
++      min: 0.0
++      max: 0.01
++      decimal: 10
++    MC_INDI_KM:
++      description:
++        short: INDI rotor moment coefficient
++        long: |-
++          Rotor drag torque = KM * thrust. Default gz x500 momentConstant. The spin direction is taken
++          from the sign of CA_ROTORn_KM.
++      type: float
++      default: 0.016
++      min: 0.0
++      max: 1.0
++      unit: m
++      decimal: 4
++      increment: 0.001
++    MC_INDI_WMIN:
++      description:
++        short: INDI rotor speed at zero motor command
++        long: Linear map motor command 0..1 -> rotor speed WMIN..WMAX (after THR_MDL_FAC). Default SIM_GZ_EC_MIN.
++      type: float
++      default: 150.0
++      min: 0.0
++      max: 10000.0
++      unit: rad/s
++      decimal: 1
++    MC_INDI_WMAX:
++      description:
++        short: INDI rotor speed at full motor command
++        long: Default SIM_GZ_EC_MAX / gz x500 maxRotVelocity.
++      type: float
++      default: 1000.0
++      min: 1.0
++      max: 10000.0
++      unit: rad/s
++      decimal: 1
++    MC_INDI_RPM_FB:
++      description:
++        short: INDI rotor speed feedback
++        long: |-
++          Use the measured rotor speed from esc_status (esc_rpm in RPM, e.g. bidirectional DShot)
++          instead of the first order motor model.
++          Must be 0 in Gazebo SITL: gz_bridge publishes the commanded speed (rad/s) as esc_rpm,
++          not a measurement.
++      type: boolean
++      default: 0
++    MC_INDI_DTN_MAX:
++      description:
++        short: INDI maximum torque increment per step
++        long: Limits the normalized torque increment added to the achieved torque in one control step.
++      type: float
++      default: 0.25
++      min: 0.01
++      max: 2.0
++      decimal: 2
++      increment: 0.01
+diff --git a/src/modules/uxrce_dds_client/dds_topics.yaml b/src/modules/uxrce_dds_client/dds_topics.yaml
+index 7cc39d199c..aa1cdd5e91 100644
+--- a/src/modules/uxrce_dds_client/dds_topics.yaml
++++ b/src/modules/uxrce_dds_client/dds_topics.yaml
+@@ -20,6 +20,10 @@ publications:
+     type: px4_msgs::msg::BatteryStatus
+     rate_limit: 1.
+ 
++  - topic: /fmu/out/indi_status
++    type: px4_msgs::msg::IndiStatus
++    rate_limit: 50.
++
+   - topic: /fmu/out/collision_constraints
+     type: px4_msgs::msg::CollisionConstraints
+     rate_limit: 50.

@@ -1,0 +1,32 @@
+From 05e867edaeb75ccd75ec8042b6793a47cbc318d2 Mon Sep 17 00:00:00 2001
+From: luongduy <tranluongduy99@gmail.com>
+Date: Tue, 27 Oct 2026 07:42:52 +0700
+Subject: [PATCH 21/29] feat(airframes): 4023 gz_x500_arm_gps reads the
+ distance sensor without fusing it
+
+EKF2_RNG_CTRL 0 keeps the estimator of the GNSS configuration unchanged.
+---
+ .../init.d-posix/airframes/4023_gz_x500_arm_gps             | 6 ++++--
+ 1 file changed, 4 insertions(+), 2 deletions(-)
+
+diff --git a/ROMFS/px4fmu_common/init.d-posix/airframes/4023_gz_x500_arm_gps b/ROMFS/px4fmu_common/init.d-posix/airframes/4023_gz_x500_arm_gps
+index 181e652065..866df15203 100644
+--- a/ROMFS/px4fmu_common/init.d-posix/airframes/4023_gz_x500_arm_gps
++++ b/ROMFS/px4fmu_common/init.d-posix/airframes/4023_gz_x500_arm_gps
+@@ -5,12 +5,14 @@
+ # @type Quadrotor
+ #
+ # 4022 with the GNSS configuration of Phase 6 B rounds 1-3 (outdoor default EKF2 height and position sources).
+-# The flow camera and distance sensor stay on the model (same mass) but gz_bridge does not read them.
++# The flow camera stays on the model (same mass) but gz_bridge does not read it. The distance sensor is read but not
++# fused (EKF2_RNG_CTRL 0, the estimator as in rounds 1-3): offboard_bridge uses it for its ground contact monitor and
++# the mission for the on-stand check (round 4 decision 3).
+ 
+ . ${R}etc/init.d-posix/airframes/4022_gz_x500_arm
+ 
+ param set-default SIM_GZ_EN_FLOW 0
+-param set-default SIM_GZ_EN_LIDAR 0
++param set-default EKF2_RNG_CTRL 0
+ param set-default SYS_HAS_GPS 1
+ param set-default SIM_GPS_USED 10
+ param set-default EKF2_GPS_CTRL 7

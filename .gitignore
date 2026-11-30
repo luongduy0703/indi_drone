@@ -1,0 +1,19 @@
+# reports and notes stay local, only README.md is published
+*.md
+!README.md
+
+# PX4 trees are separate worktrees of ~/PX4-Autopilot; the INDI work is
+# published as patches in px4_patches/ (tools/export_px4_patches.sh)
+/PX4-Autopilot/
+/PX4-Autopilot-v1.17/
+
+# local tooling and old archives
+.claude/
+.vscode/
+snapshots/
+
+# gz_harmonic_ws build output
+gz_harmonic_ws/build/
+gz_harmonic_ws/install/
+gz_harmonic_ws/log/
+*.log

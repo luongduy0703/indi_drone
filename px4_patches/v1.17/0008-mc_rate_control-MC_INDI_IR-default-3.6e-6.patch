@@ -1,0 +1,36 @@
+From 6d1d32002ee1f97d28d1e5d26d4abb1552522ddd Mon Sep 17 00:00:00 2001
+From: luongduy <tranluongduy99@gmail.com>
+Date: Tue, 20 Oct 2026 18:10:03 +0700
+Subject: [PATCH 08/17] mc_rate_control: MC_INDI_IR default 3.6e-6
+
+A/B in SITL (3 runs each, hover + roll doublet + yaw doublet):
+yaw motor vibration in hover 0.00128 -> 0.00101 (-21 %), yaw doublet
+delta_limited 268 -> 243 samples, roll / yaw step response unchanged.
+The yaw fits put I_r between 1.1e-6 and 5.7e-6 depending on the assumed
+motor timing, the value is chosen on the closed loop result.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ src/modules/mc_rate_control/mc_indi_params.yaml | 8 +++++---
+ 1 file changed, 5 insertions(+), 3 deletions(-)
+
+diff --git a/src/modules/mc_rate_control/mc_indi_params.yaml b/src/modules/mc_rate_control/mc_indi_params.yaml
+index f99e7b61ef..b9e4abe3fa 100644
+--- a/src/modules/mc_rate_control/mc_indi_params.yaml
++++ b/src/modules/mc_rate_control/mc_indi_params.yaml
+@@ -170,10 +170,12 @@ parameters:
+         long: |-
+           Rotor and motor bell inertia about the spin axis, used for the rotor acceleration reaction torque
+           (G2 term, Smeur 2016). On a quadrotor it dominates the yaw effectiveness at high frequency. 0 disables
+-          the term. Default gz x500 rotor link izz (2.65e-5) divided by rotorVelocitySlowdownSim (10): the
+-          simulated joint spins 10 times slower than the modelled rotor speed.
++          the term. gz x500 rotor link izz (2.65e-5) divided by rotorVelocitySlowdownSim (10) gives 2.65e-6
++          (the simulated joint spins 10 times slower than the modelled rotor speed). Default 3.6e-6, from yaw
++          doublet fits and an A/B in SITL (yaw motor vibration -21 %, same yaw step response). The value is
++          poorly identified (fits 1.1e-6 to 5.7e-6 depending on the assumed motor timing), retune on hardware.
+       type: float
+-      default: 0.00000265
++      default: 0.0000036
+       min: 0.0
+       max: 0.01
+       unit: kg m^2

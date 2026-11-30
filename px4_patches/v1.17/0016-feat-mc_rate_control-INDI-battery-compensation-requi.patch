@@ -1,0 +1,112 @@
+From 287b90bec7d4ae512a19ef1b314c9f802b358089 Mon Sep 17 00:00:00 2001
+From: luongduy <tranluongduy99@gmail.com>
+Date: Mon, 16 Nov 2026 16:34:07 +0700
+Subject: [PATCH 16/17] feat(mc_rate_control): INDI battery compensation
+ requires MC_INDI_V_NOM
+
+MC_INDI_V_NOM default is now 0 (not set). With MC_INDI_BAT_EN = 1 and
+V_NOM not set the compensation stays off (motor model at the identified
+voltage) and an error is reported at detection and again at every arming.
+The description states that V_NOM is the voltage of the WMIN / WMAX
+identification under load (real drone: 6S pack).
+
+SITL check: BAT_EN 1 without V_NOM reports the error, with V_NOM 16 V no
+message, defaults unchanged.
+---
+ .../MulticopterRateControl.cpp                | 26 +++++++++++++++++++
+ .../MulticopterRateControl.hpp                |  3 +++
+ .../mc_rate_control/mc_indi_params.yaml       | 10 ++++---
+ 3 files changed, 36 insertions(+), 3 deletions(-)
+
+diff --git a/src/modules/mc_rate_control/MulticopterRateControl.cpp b/src/modules/mc_rate_control/MulticopterRateControl.cpp
+index 42842d484d..81e6e2c323 100644
+--- a/src/modules/mc_rate_control/MulticopterRateControl.cpp
++++ b/src/modules/mc_rate_control/MulticopterRateControl.cpp
+@@ -308,10 +308,36 @@ MulticopterRateControl::updateIndiVoltageScale()
+ 		_indi_voltage_f = NAN;
+ 		_indi_voltage_timestamp = 0;
+ 		_indi_voltage_warned = false;
++		_indi_v_nom_error = false;
+ 		return;
+ 	}
+ 
+ 	const float v_nom = _param_mc_indi_v_nom.get();
++
++	// enabled without the nominal voltage of the motor identification: compensation off, error (no guess)
++	if (!(v_nom > 0.f)) {
++		_indi_control.setVoltageScale(1.f);
++		_indi_voltage_f = NAN;
++		_indi_voltage_timestamp = 0;
++
++		// at the first detection and again at every arming (the ground station may connect after boot)
++		const bool armed = _vehicle_control_mode.flag_armed;
++
++		if (!_indi_v_nom_error || (armed && !_indi_v_nom_error_armed)) {
++			PX4_ERR("INDI battery compensation off: MC_INDI_BAT_EN set, MC_INDI_V_NOM not set");
++			mavlink_log_critical(&_mavlink_log_pub, "INDI: MC_INDI_V_NOM not set, battery compensation off\t");
++			_indi_v_nom_error = true;
++		}
++
++		_indi_v_nom_error_armed = armed;
++		return;
++	}
++
++	if (_indi_v_nom_error) {
++		PX4_INFO("INDI battery compensation active, MC_INDI_V_NOM %.2f V", (double)v_nom);
++		_indi_v_nom_error = false;
++	}
++
+ 	battery_status_s battery_status;
+ 
+ 	if (_battery_status_indi_sub.update(&battery_status)) {
+diff --git a/src/modules/mc_rate_control/MulticopterRateControl.hpp b/src/modules/mc_rate_control/MulticopterRateControl.hpp
+index b4f0fc5e2c..e126a1cc08 100644
+--- a/src/modules/mc_rate_control/MulticopterRateControl.hpp
++++ b/src/modules/mc_rate_control/MulticopterRateControl.hpp
+@@ -122,6 +122,7 @@ private:
+ 	/**
+ 	 * INDI motor model battery compensation (MC_INDI_BAT_EN): voltage scale = filtered battery voltage /
+ 	 * MC_INDI_V_NOM, 1 if disabled, and V_NOM (scale 1, with a warning) if the voltage is invalid or stale.
++	 * MC_INDI_V_NOM not set (0, default): scale 1 and an error, the compensation stays off.
+ 	 */
+ 	void updateIndiVoltageScale();
+ 
+@@ -202,6 +203,8 @@ private:
+ 	float _indi_voltage_f{NAN};            ///< low-pass filtered battery voltage [V]
+ 	hrt_abstime _indi_voltage_timestamp{0}; ///< last valid battery_status sample
+ 	bool _indi_voltage_warned{false};      ///< invalid voltage warning issued, cleared when valid again
++	bool _indi_v_nom_error{false};         ///< MC_INDI_BAT_EN without MC_INDI_V_NOM reported
++	bool _indi_v_nom_error_armed{false};   ///< armed state at the last check of that error (report again on arming)
+ 
+ 	float _loop_dt_sum{0.f};
+ 	int _loop_dt_count{0};
+diff --git a/src/modules/mc_rate_control/mc_indi_params.yaml b/src/modules/mc_rate_control/mc_indi_params.yaml
+index 432a4c1993..d9e2f8af2e 100644
+--- a/src/modules/mc_rate_control/mc_indi_params.yaml
++++ b/src/modules/mc_rate_control/mc_indi_params.yaml
+@@ -298,6 +298,7 @@ parameters:
+           feedback (PWM): w = (MC_INDI_WMIN + (MC_INDI_WMAX - MC_INDI_WMIN) u) * V / MC_INDI_V_NOM, with V the
+           battery_status voltage low-pass filtered (0.1 s). If the voltage is missing, stale (> 1 s) or outside
+           0.5 .. 1.5 MC_INDI_V_NOM, V_NOM is used and a warning is issued.
++          Requires MC_INDI_V_NOM: if it is not set (0), the compensation stays off and an error is reported.
+           Independent of MC_BAT_SCALE_EN (which scales the thrust setpoint and, in PID mode, the torque setpoint).
+       type: boolean
+       default: 0
+@@ -305,11 +306,14 @@ parameters:
+       description:
+         short: INDI nominal battery voltage
+         long: |-
+-          Battery voltage at which MC_INDI_WMIN / MC_INDI_WMAX were identified (thrust stand, under load).
++          Battery voltage at which MC_INDI_WMIN / MC_INDI_WMAX were identified (thrust stand, measured under
++          load at the pack terminals, same pack type as in flight). The real drone uses a 6S pack: set the
++          voltage of that measurement (around 22-24 V), not a cell count times a nominal cell voltage.
++          0 (default) = not set: with MC_INDI_BAT_EN the compensation stays off and an error is reported.
+           Only used with MC_INDI_BAT_EN.
+       type: float
+-      default: 16.0
+-      min: 1.0
++      default: 0.0
++      min: 0.0
+       max: 60.0
+       unit: V
+       decimal: 2

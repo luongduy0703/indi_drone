@@ -1,0 +1,227 @@
+From 4d92b41e07537433a351c48a9b9918c55af1ad8f Mon Sep 17 00:00:00 2001
+From: luongduy <tranluongduy99@gmail.com>
+Date: Tue, 20 Oct 2026 17:20:44 +0700
+Subject: [PATCH 06/29] feat(rate_control): INDI yaw filter cutoff
+ MC_INDI_FCUT_Y
+
+Separate Butterworth cutoff for the yaw axis, applied identically to the
+angular acceleration and to all torque estimate channels of that axis
+(synchronization kept), roll/pitch keep MC_INDI_FCUT.
+
+With G2 the remaining yaw motor activity is the differentiated gyro noise
+J_zz * rate_dot_f / M_yaw. Default 12 Hz tuned for the gz SITL gyro noise,
+to be tuned again on hardware. gz x500 hover: motor diff RMS 0.0016 -> 0.0004
+(PID 0.0002).
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ src/lib/rate_control/indi_rate_control.cpp    |  7 ++-
+ src/lib/rate_control/indi_rate_control.hpp    |  1 +
+ .../rate_control/indi_rate_control_test.cpp   | 55 +++++++++++++------
+ .../MulticopterRateControl.cpp                |  1 +
+ .../MulticopterRateControl.hpp                |  1 +
+ .../mc_rate_control/mc_indi_params.yaml       | 16 ++++++
+ 6 files changed, 62 insertions(+), 19 deletions(-)
+
+diff --git a/src/lib/rate_control/indi_rate_control.cpp b/src/lib/rate_control/indi_rate_control.cpp
+index aaca1118bc..ad7e3fff63 100644
+--- a/src/lib/rate_control/indi_rate_control.cpp
++++ b/src/lib/rate_control/indi_rate_control.cpp
+@@ -52,12 +52,15 @@ void IndiRateControl::setFilterParams(const FilterParams &params)
+ 	// the gyro filters run at the gyro rate, the torque estimate is held between loop updates (ZOH)
+ 	_gyro_substeps = math::max(1, static_cast<int>(lroundf(params.gyro_rate_hz / params.loop_rate_hz)));
+ 
++	// per axis cutoff, identical for the angular acceleration and all torque channels of that axis
++	const float cutoff_yaw_hz = (params.cutoff_yaw_hz > 0.f) ? params.cutoff_yaw_hz : params.cutoff_hz;
++
+ 	for (int i = 0; i < 3; i++) {
+-		_lpf_rate_dot[i].set_cutoff_frequency(params.loop_rate_hz, params.cutoff_hz);
++		_lpf_rate_dot[i].set_cutoff_frequency(params.loop_rate_hz, (i == 2) ? cutoff_yaw_hz : params.cutoff_hz);
+ 	}
+ 
+ 	for (int i = 0; i < NUM_TORQUE_CHANNELS; i++) {
+-		_lpf_tau[i].set_cutoff_frequency(params.loop_rate_hz, params.cutoff_hz);
++		_lpf_tau[i].set_cutoff_frequency(params.loop_rate_hz, (i % 3 == 2) ? cutoff_yaw_hz : params.cutoff_hz);
+ 		_lpf_gyro_mirror[i].set_cutoff_frequency(params.gyro_rate_hz, params.gyro_cutoff_hz);
+ 
+ 		_nf0_enabled = params.gyro_nf0_hz > 0.f
+diff --git a/src/lib/rate_control/indi_rate_control.hpp b/src/lib/rate_control/indi_rate_control.hpp
+index 659dfb9309..b36de55869 100644
+--- a/src/lib/rate_control/indi_rate_control.hpp
++++ b/src/lib/rate_control/indi_rate_control.hpp
+@@ -86,6 +86,7 @@ public:
+ 	struct FilterParams {
+ 		float loop_rate_hz{250.f};   ///< rate at which update() is called
+ 		float cutoff_hz{25.f};       ///< INDI Butterworth cutoff (MC_INDI_FCUT)
++		float cutoff_yaw_hz{0.f};    ///< yaw axis cutoff (MC_INDI_FCUT_Y), <= 0 uses cutoff_hz
+ 		float gyro_rate_hz{250.f};   ///< sample rate of the upstream gyro filters
+ 		float gyro_cutoff_hz{40.f};  ///< IMU_GYRO_CUTOFF, <= 0 disables the mirror
+ 		float gyro_nf0_hz{0.f};      ///< IMU_GYRO_NF0_FRQ, <= 0 disables the mirror
+diff --git a/src/lib/rate_control/indi_rate_control_test.cpp b/src/lib/rate_control/indi_rate_control_test.cpp
+index f543dfba2c..913bc9a582 100644
+--- a/src/lib/rate_control/indi_rate_control_test.cpp
++++ b/src/lib/rate_control/indi_rate_control_test.cpp
+@@ -65,7 +65,7 @@ const float CA_KM[NUM_ROTORS] {0.05f, 0.05f, -0.05f, -0.05f};
+ const Vector3f GAINS_DEFAULT{20.f, 20.f, 12.f};      // MC_INDI_KR/KP/KY defaults
+ 
+ void setupIndi(IndiRateControl &indi, const Vector3f &inertia, float gyro_cutoff = 40.f,
+-	       const Vector3f &gains = GAINS_DEFAULT, float rotor_inertia = 0.f)
++	       const Vector3f &gains = GAINS_DEFAULT, float rotor_inertia = 0.f, float cutoff_yaw = 0.f)
+ {
+ 	IndiRateControl::MotorParams motor{};
+ 	motor.rotor_inertia = rotor_inertia;
+@@ -80,6 +80,7 @@ void setupIndi(IndiRateControl &indi, const Vector3f &inertia, float gyro_cutoff
+ 	IndiRateControl::FilterParams filter{};
+ 	filter.loop_rate_hz = 1.f / DT;
+ 	filter.cutoff_hz = 25.f;
++	filter.cutoff_yaw_hz = cutoff_yaw;
+ 	filter.gyro_rate_hz = 1.f / DT;
+ 	filter.gyro_cutoff_hz = gyro_cutoff;
+ 	indi.setFilterParams(filter);
+@@ -231,10 +232,10 @@ struct StepMetrics {
+  */
+ StepMetrics runClosedLoop(const Vector3f &inertia_ctrl, int axis, float rate_step, float tau_dist, float band,
+ 			  const Vector3f &gains = GAINS_DEFAULT, float duration = 2.f, const Plant &plant_config = Plant{},
+-			  float rotor_inertia_ctrl = 0.f)
++			  float rotor_inertia_ctrl = 0.f, float cutoff_yaw = 0.f)
+ {
+ 	IndiRateControl indi;
+-	setupIndi(indi, inertia_ctrl, 40.f, gains, rotor_inertia_ctrl);
++	setupIndi(indi, inertia_ctrl, 40.f, gains, rotor_inertia_ctrl, cutoff_yaw);
+ 	Allocator allocator;
+ 	Plant plant{plant_config};
+ 	Gyro gyro(40.f);
+@@ -447,10 +448,10 @@ TEST(IndiRateControlTest, EffectivenessInverse)
+ TEST(IndiRateControlTest, FilterSynchronization)
+ {
+ 	// open loop excitation of an exact plant: J * rate_dot_f must match tau_f when the filters are synchronous
+-	for (int variant = 0; variant < 2; variant++) {
++	for (int variant = 0; variant < 3; variant++) {
+ 		IndiRateControl indi;
+-		// variant 1: gyro LPF not mirrored on the torque path
+-		setupIndi(indi, INERTIA, variant == 0 ? 40.f : 0.f);
++		// variant 1: gyro LPF not mirrored on the torque path, variant 2: separate yaw cutoff (MC_INDI_FCUT_Y)
++		setupIndi(indi, INERTIA, variant == 1 ? 0.f : 40.f, GAINS_DEFAULT, 0.f, variant == 2 ? 12.f : 0.f);
+ 		Allocator allocator;
+ 		Plant plant;
+ 		Gyro gyro(40.f);
+@@ -484,14 +485,14 @@ TEST(IndiRateControlTest, FilterSynchronization)
+ 		}
+ 
+ 		const float rel_err = sqrtf(err_sq / sig_sq);
+-		printf("[ sync    ] gyro LPF mirrored: %s  relative error J*rate_dot_f vs tau_f: %.2f %%\n",
+-		       variant == 0 ? "yes" : "no ", (double)(rel_err * 100.f));
++		printf("[ sync    ] gyro LPF mirrored: %s  yaw cutoff %s  relative error J*rate_dot_f vs tau_f: %.2f %%\n",
++		       variant == 1 ? "no " : "yes", variant == 2 ? "12 Hz" : "25 Hz", (double)(rel_err * 100.f));
+ 
+-		if (variant == 0) {
+-			EXPECT_LT(rel_err, 0.05f);
++		if (variant == 1) {
++			EXPECT_GT(rel_err, 0.08f);
+ 
+ 		} else {
+-			EXPECT_GT(rel_err, 0.08f);
++			EXPECT_LT(rel_err, 0.05f);
+ 		}
+ 	}
+ }
+@@ -891,11 +892,12 @@ TEST(IndiRateControlTest, RotorInertiaYawNoiseTransmission)
+ 	// hover with gyro white noise (gz x500 IMU stddev): the yaw command is dominated by the differentiated
+ 	// noise J_zz * rate_dot_f / M_yaw. With the rotor inertia modelled the high frequency yaw effectiveness is
+ 	// M + G2 instead of M, the plant is matched and the motors move much less (gz SITL: 4.4x less)
+-	float yaw_diff_rms[2] {};
++	// case 0 without G2, 1 with G2, 2 with G2 and a 12 Hz yaw cutoff (MC_INDI_FCUT_Y)
++	float yaw_diff_rms[3] {};
+ 
+-	for (int with_g2 = 0; with_g2 < 2; with_g2++) {
++	for (int c = 0; c < 3; c++) {
+ 		IndiRateControl indi;
+-		setupIndi(indi, INERTIA, 40.f, GAINS_DEFAULT, with_g2 ? ROTOR_INERTIA : 0.f);
++		setupIndi(indi, INERTIA, 40.f, GAINS_DEFAULT, c > 0 ? ROTOR_INERTIA : 0.f, c == 2 ? 12.f : 0.f);
+ 		Allocator allocator;
+ 		Plant plant{};
+ 		plant.rotor_inertia = ROTOR_INERTIA;
+@@ -928,10 +930,29 @@ TEST(IndiRateControlTest, RotorInertiaYawNoiseTransmission)
+ 			yaw_prev = yaw;
+ 		}
+ 
+-		yaw_diff_rms[with_g2] = sqrtf(sum_sq / n);
++		yaw_diff_rms[c] = sqrtf(sum_sq / n);
+ 	}
+ 
+-	printf("yaw motor component diff rms with gyro noise: without G2 %.5f, with G2 %.5f\n",
+-	       (double)yaw_diff_rms[0], (double)yaw_diff_rms[1]);
++	printf("yaw motor component diff rms with gyro noise: without G2 %.5f, with G2 %.5f, with G2 + FCUT_Y 12 Hz %.5f\n",
++	       (double)yaw_diff_rms[0], (double)yaw_diff_rms[1], (double)yaw_diff_rms[2]);
+ 	EXPECT_LT(yaw_diff_rms[1], 0.5f * yaw_diff_rms[0]);
++	EXPECT_LT(yaw_diff_rms[2], 0.7f * yaw_diff_rms[1]);
++}
++
++TEST(IndiRateControlTest, YawCutoffStepResponse)
++{
++	// separate 12 Hz yaw cutoff with G2: yaw rate step stays well damped, roll unaffected
++	Plant plant{};
++	plant.rotor_inertia = ROTOR_INERTIA;
++	const StepMetrics yaw25 = runClosedLoop(INERTIA, 2, 1.f, 0.f, 0.05f, GAINS_DEFAULT, 2.f, plant, ROTOR_INERTIA);
++	const StepMetrics yaw12 = runClosedLoop(INERTIA, 2, 1.f, 0.f, 0.05f, GAINS_DEFAULT, 2.f, plant, ROTOR_INERTIA, 12.f);
++	const StepMetrics roll25 = runClosedLoop(INERTIA, 0, 1.f, 0.f, 0.05f, GAINS_DEFAULT, 2.f, plant, ROTOR_INERTIA);
++	const StepMetrics roll12 = runClosedLoop(INERTIA, 0, 1.f, 0.f, 0.05f, GAINS_DEFAULT, 2.f, plant, ROTOR_INERTIA, 12.f);
++	printf("yaw step FCUT_Y 25 Hz: overshoot %.1f %%, settling %.3f s; 12 Hz: overshoot %.1f %%, settling %.3f s\n",
++	       (double)yaw25.overshoot, (double)yaw25.settling_time, (double)yaw12.overshoot, (double)yaw12.settling_time);
++	EXPECT_LT(yaw12.overshoot, 10.f);
++	EXPECT_LT(yaw12.settling_time, 0.4f);
++	EXPECT_LT(yaw12.final_error, 2.f);
++	EXPECT_NEAR(roll12.overshoot, roll25.overshoot, 0.1f);
++	EXPECT_NEAR(roll12.settling_time, roll25.settling_time, 0.005f);
+ }
+diff --git a/src/modules/mc_rate_control/MulticopterRateControl.cpp b/src/modules/mc_rate_control/MulticopterRateControl.cpp
+index 73ab1751f8..f4cc4525f3 100644
+--- a/src/modules/mc_rate_control/MulticopterRateControl.cpp
++++ b/src/modules/mc_rate_control/MulticopterRateControl.cpp
+@@ -195,6 +195,7 @@ MulticopterRateControl::updateIndiParameters()
+ 	// filters, mirror of the gyro filter chain in VehicleAngularVelocity
+ 	IndiRateControl::FilterParams filter = _indi_control.getFilterParams();
+ 	filter.cutoff_hz = _param_mc_indi_fcut.get();
++	filter.cutoff_yaw_hz = _param_mc_indi_fcut_y.get();
+ 	filter.gyro_rate_hz = (_gyro_rate_hz > 0.f) ? _gyro_rate_hz : filter.loop_rate_hz;
+ 	filter.gyro_cutoff_hz = getParamFloat("IMU_GYRO_CUTOFF", 0.f);
+ 	filter.gyro_nf0_hz = getParamFloat("IMU_GYRO_NF0_FRQ", 0.f);
+diff --git a/src/modules/mc_rate_control/MulticopterRateControl.hpp b/src/modules/mc_rate_control/MulticopterRateControl.hpp
+index 5a3ccbf6ba..ec5875a6a6 100644
+--- a/src/modules/mc_rate_control/MulticopterRateControl.hpp
++++ b/src/modules/mc_rate_control/MulticopterRateControl.hpp
+@@ -244,6 +244,7 @@ private:
+ 		(ParamFloat<px4::params::MC_INDI_TAU_MD>) _param_mc_indi_tau_md,
+ 		(ParamFloat<px4::params::MC_INDI_KF>) _param_mc_indi_kf,
+ 		(ParamFloat<px4::params::MC_INDI_KM>) _param_mc_indi_km,
++		(ParamFloat<px4::params::MC_INDI_FCUT_Y>) _param_mc_indi_fcut_y,
+ 		(ParamFloat<px4::params::MC_INDI_TO_DZ>) _param_mc_indi_to_dz,
+ 		(ParamFloat<px4::params::MC_INDI_TO_VZ>) _param_mc_indi_to_vz,
+ 		(ParamFloat<px4::params::MC_INDI_TO_TMO>) _param_mc_indi_to_tmo,
+diff --git a/src/modules/mc_rate_control/mc_indi_params.yaml b/src/modules/mc_rate_control/mc_indi_params.yaml
+index e8ec51d947..fbf8230479 100644
+--- a/src/modules/mc_rate_control/mc_indi_params.yaml
++++ b/src/modules/mc_rate_control/mc_indi_params.yaml
+@@ -32,6 +32,22 @@ parameters:
+       unit: Hz
+       decimal: 1
+       increment: 1.0
++    MC_INDI_FCUT_Y:
++      description:
++        short: INDI yaw filter cutoff frequency
++        long: |-
++          Like MC_INDI_FCUT for the yaw axis only (angular acceleration and torque estimate filtered
++          identically, synchronization kept). The yaw effectiveness of a quadrotor is small, the yaw command
++          follows the differentiated gyro noise J_zz * rate_dot_f / M_yaw. The default 12 Hz is tuned for the
++          gyro noise of gz SITL (x500 IMU 0.00087 rad/s) and must be tuned again on hardware.
++          0 uses MC_INDI_FCUT.
++      type: float
++      default: 12.0
++      min: 0.0
++      max: 100.0
++      unit: Hz
++      decimal: 1
++      increment: 0.5
+     MC_INDI_KR:
+       description:
+         short: INDI roll rate gain

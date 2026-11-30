@@ -1,0 +1,59 @@
+From ca3b8546dbe247ea2ca5c906f0189d283134d37c Mon Sep 17 00:00:00 2001
+From: luongduy <tranluongduy99@gmail.com>
+Date: Thu, 29 Oct 2026 12:05:08 +0700
+Subject: [PATCH 25/29] feat(airframes): 4025 gz x500_arm ev with PID gains
+ from autotune (SITL)
+
+---
+ .../airframes/4025_gz_x500_arm_ev_pidtuned    | 29 +++++++++++++++++++
+ .../init.d-posix/airframes/CMakeLists.txt     |  1 +
+ 2 files changed, 30 insertions(+)
+ create mode 100644 ROMFS/px4fmu_common/init.d-posix/airframes/4025_gz_x500_arm_ev_pidtuned
+
+diff --git a/ROMFS/px4fmu_common/init.d-posix/airframes/4025_gz_x500_arm_ev_pidtuned b/ROMFS/px4fmu_common/init.d-posix/airframes/4025_gz_x500_arm_ev_pidtuned
+new file mode 100644
+index 0000000000..f8a9de2e76
+--- /dev/null
++++ b/ROMFS/px4fmu_common/init.d-posix/airframes/4025_gz_x500_arm_ev_pidtuned
+@@ -0,0 +1,29 @@
++#!/bin/sh
++#
++# @name Gazebo x500 with manipulator (assarm, indi_sim), external vision, PID autotuned
++#
++# @type Quadrotor
++#
++# 4024 with the PID rate / attitude gains from PX4 mc_autotune_attitude_control on this vehicle in SITL (P7-1, fair PID
++# baseline for the INDI comparison): x500_arm, arm home, hover 1.3 m over the stand, EV 1 cm, MC_RATE_MODE 0,
++# MC_AT_SYSID_AMP 3.0 (0.7 and 1.5: yaw did not converge in 20 s; roll / pitch identified the same gains in all three
++# tries), MC_AT_APPLY 1. Run indi_sim logs p71at_autotune_20261029_120235. INDI (MC_RATE_MODE 1) is unchanged except
++# the attitude gains MC_*_P, which the attitude controller shares: use 4024 for INDI.
++
++. ${R}etc/init.d-posix/airframes/4024_gz_x500_arm_ev
++
++param set-default MC_ROLLRATE_K 1.0
++param set-default MC_ROLLRATE_P 0.1366
++param set-default MC_ROLLRATE_I 0.183
++param set-default MC_ROLLRATE_D 0.0027
++param set-default MC_ROLL_P 6.5
++param set-default MC_PITCHRATE_K 1.0
++param set-default MC_PITCHRATE_P 0.137
++param set-default MC_PITCHRATE_I 0.1835
++param set-default MC_PITCHRATE_D 0.0027
++param set-default MC_PITCH_P 6.5
++param set-default MC_YAWRATE_K 1.0
++param set-default MC_YAWRATE_P 0.2163
++param set-default MC_YAWRATE_I 0.2094
++param set-default MC_YAWRATE_D 0.0125
++param set-default MC_YAW_P 4.4152
+diff --git a/ROMFS/px4fmu_common/init.d-posix/airframes/CMakeLists.txt b/ROMFS/px4fmu_common/init.d-posix/airframes/CMakeLists.txt
+index dfb760bfa1..cd38aa050d 100644
+--- a/ROMFS/px4fmu_common/init.d-posix/airframes/CMakeLists.txt
++++ b/ROMFS/px4fmu_common/init.d-posix/airframes/CMakeLists.txt
+@@ -91,6 +91,7 @@ px4_add_romfs_files(
+ 	4022_gz_x500_arm
+ 	4023_gz_x500_arm_gps
+ 	4024_gz_x500_arm_ev
++	4025_gz_x500_arm_ev_pidtuned
+ 
+ 	5001_xplane_cessna172
+ 	5002_xplane_tb2

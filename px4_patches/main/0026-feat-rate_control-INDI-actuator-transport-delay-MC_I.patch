@@ -1,0 +1,557 @@
+From 4eb4281dacfffa4fc4f039bc0fb2f0da10442270 Mon Sep 17 00:00:00 2001
+From: luongduy <tranluongduy99@gmail.com>
+Date: Mon, 16 Nov 2026 16:27:46 +0700
+Subject: [PATCH 26/29] feat(rate_control): INDI actuator transport delay
+ MC_INDI_ACT_DLY
+
+PWM ESCs without rotor speed feedback respond several loop cycles after
+actuator_motors is published. The achieved torque estimate then leads the
+measured angular acceleration and the INDI increment is computed on
+unsynchronized signals.
+
+MC_INDI_ACT_DLY [ms] delays the commands entering the motor model through
+a ring buffer at the measured rate loop frequency (linear interpolation,
+at most 30 cycles, warning if limited). 0 (default) is bitwise the
+previous behaviour. Not applied with MC_INDI_RPM_FB.
+
+Tests: default unchanged (bitwise), buffer timing and interpolation,
+synchronization with a plant delayed 1..3 extra cycles (error 9/20/31 %
+uncompensated, < 2 % compensated), closed loop step and disturbance with
+2..4 cycles delay at K 25 and K 15.
+---
+ src/lib/rate_control/indi_rate_control.cpp    |  42 ++-
+ src/lib/rate_control/indi_rate_control.hpp    |  22 +-
+ .../rate_control/indi_rate_control_test.cpp   | 239 +++++++++++++++++-
+ .../MulticopterRateControl.cpp                |  15 ++
+ .../MulticopterRateControl.hpp                |   6 +-
+ .../mc_rate_control/mc_indi_params.yaml       |  19 ++
+ 6 files changed, 333 insertions(+), 10 deletions(-)
+
+diff --git a/src/lib/rate_control/indi_rate_control.cpp b/src/lib/rate_control/indi_rate_control.cpp
+index ad7e3fff63..8c54510fc8 100644
+--- a/src/lib/rate_control/indi_rate_control.cpp
++++ b/src/lib/rate_control/indi_rate_control.cpp
+@@ -52,6 +52,11 @@ void IndiRateControl::setFilterParams(const FilterParams &params)
+ 	// the gyro filters run at the gyro rate, the torque estimate is held between loop updates (ZOH)
+ 	_gyro_substeps = math::max(1, static_cast<int>(lroundf(params.gyro_rate_hz / params.loop_rate_hz)));
+ 
++	// transport delay in loop cycles, the buffer needs one more entry for the interpolation
++	const float delay_steps = (params.actuator_delay_s > 0.f && params.loop_rate_hz > 0.f)
++				  ? params.actuator_delay_s * params.loop_rate_hz : 0.f;
++	_act_delay_steps = math::constrain(delay_steps, 0.f, static_cast<float>(ACT_DELAY_BUFFER - 2));
++
+ 	// per axis cutoff, identical for the angular acceleration and all torque channels of that axis
+ 	const float cutoff_yaw_hz = (params.cutoff_yaw_hz > 0.f) ? params.cutoff_yaw_hz : params.cutoff_hz;
+ 
+@@ -290,9 +295,37 @@ SquareMatrix3f IndiRateControl::effectiveness(const float rotor_speed[]) const
+ 	return SquareMatrix3f(torque_jacobian * _mix);
+ }
+ 
++void IndiRateControl::pushActuators(const float actuators[], int num_actuators)
++{
++	_act_head = (_act_head + 1) % ACT_DELAY_BUFFER;
++
++	for (int i = 0; i < MAX_ROTORS; i++) {
++		_act_buffer[_act_head][i] = (i < num_actuators) ? actuators[i] : NAN;
++	}
++}
++
++float IndiRateControl::delayedRotorSpeedCommand(int rotor) const
++{
++	// entry n steps back, interpolated between the two neighbours (rotor speed commands: a stopped motor is 0)
++	const int n0 = static_cast<int>(_act_delay_steps);
++	const float frac = _act_delay_steps - n0;
++	const int i0 = (_act_head - n0 + ACT_DELAY_BUFFER) % ACT_DELAY_BUFFER;
++	const float w0 = rotorSpeedCommand(_act_buffer[i0][rotor]);
++
++	if (frac < FLT_EPSILON) {
++		return w0;
++	}
++
++	const int i1 = (i0 - 1 + ACT_DELAY_BUFFER) % ACT_DELAY_BUFFER;
++	const float w1 = rotorSpeedCommand(_act_buffer[i1][rotor]);
++	return w0 + frac * (w1 - w0);
++}
++
+ void IndiRateControl::updateRotorSpeeds(const float actuators[], int num_actuators, const float *rotor_speed_meas,
+ 					float dt)
+ {
++	pushActuators(actuators, num_actuators);
++
+ 	for (int i = 0; i < _num_rotors; i++) {
+ 		_rotor_speed_prev[i] = _rotor_speed[i];
+ 
+@@ -304,7 +337,9 @@ void IndiRateControl::updateRotorSpeeds(const float actuators[], int num_actuato
+ 			continue;
+ 		}
+ 
+-		const float command = (i < num_actuators) ? rotorSpeedCommand(actuators[i]) : 0.f;
++		// without delay: the allocation received in this step (bitwise the behaviour before MC_INDI_ACT_DLY)
++		const float command = (_act_delay_steps > 0.f) ? delayedRotorSpeedCommand(i)
++				      : ((i < num_actuators) ? rotorSpeedCommand(actuators[i]) : 0.f);
+ 		const float time_constant = (command > _rotor_speed[i]) ? _motor.tau_up : _motor.tau_down;
+ 		const float alpha = (time_constant > FLT_EPSILON) ? 1.f - expf(-dt / time_constant) : 1.f;
+ 		_rotor_speed[i] += alpha * (command - _rotor_speed[i]);
+@@ -386,6 +421,11 @@ void IndiRateControl::reset(const Vector3f &rate, const float actuators[], int n
+ 		_rotor_speed_prev[i] = _rotor_speed[i];
+ 	}
+ 
++	// steady state: the delay line holds the current actuators
++	for (int k = 0; k < ACT_DELAY_BUFFER; k++) {
++		pushActuators(actuators, num_actuators);
++	}
++
+ 	_tau_raw_prev = physicalTorque(_rotor_speed);
+ 	_tau_n_raw_prev = normalizedTorque(_rotor_speed);
+ 	resetFilters(_tau_raw_prev, _tau_n_raw_prev);
+diff --git a/src/lib/rate_control/indi_rate_control.hpp b/src/lib/rate_control/indi_rate_control.hpp
+index 7bf6cd4548..ff6023111c 100644
+--- a/src/lib/rate_control/indi_rate_control.hpp
++++ b/src/lib/rate_control/indi_rate_control.hpp
+@@ -43,7 +43,8 @@
+  *
+  * rate_dot_f: finite difference of the (already gyro-filtered) angular rate, low-pass filtered.
+  * tau_f / tau_n_f: torque ACHIEVED by the motors, estimated from the allocated actuator_motors
+- *   through a first order motor model, then passed through the same filter chain as rate_dot_f:
++ *   through a transport delay (actuator_delay_s, ring buffer at the loop rate, linear interpolation between
++ *   samples) and a first order motor model, then passed through the same filter chain as rate_dot_f:
+  *   - half-sample average   (mirrors the half-sample delay of the finite difference)
+  *   - gyro notch 0/1 + LPF  (mirrors IMU_GYRO_NF0/NF1/CUTOFF applied upstream, at the gyro rate)
+  *   - LPF fcut              (same Butterworth as applied to rate_dot)
+@@ -93,6 +94,13 @@ public:
+ 		float gyro_nf0_bw{20.f};     ///< IMU_GYRO_NF0_BW
+ 		float gyro_nf1_hz{0.f};      ///< IMU_GYRO_NF1_FRQ, <= 0 disables the mirror
+ 		float gyro_nf1_bw{20.f};     ///< IMU_GYRO_NF1_BW
++		/**
++		 * MC_INDI_ACT_DLY: transport delay of the motor response after the allocation that INDI receives [s].
++		 * The allocation of the previous step is applied to the motor model at once, i.e. one loop cycle
++		 * after the INDI output (0, default). Values > 0 delay it further (PWM frame, ESC processing).
++		 * Not applied to measured rotor speeds.
++		 */
++		float actuator_delay_s{0.f};
+ 	};
+ 
+ 	struct Status {
+@@ -133,6 +141,11 @@ public:
+ 	/** absolute normalized torque limit per axis of the landed hold output (PID output limit) */
+ 	void setHoldTorqueLimit(const matrix::Vector3f &limit) { _hold_limit = limit; }
+ 
++	/** actuator transport delay applied to the motor model [loop cycles], from FilterParams::actuator_delay_s */
++	float actuatorDelaySteps() const { return _act_delay_steps; }
++
++	static constexpr int ACT_DELAY_BUFFER = 32; ///< ring buffer length, max delay ACT_DELAY_BUFFER - 2 cycles
++
+ 	/** filter configuration, resets the filter states */
+ 	void setFilterParams(const FilterParams &params);
+ 	const FilterParams &getFilterParams() const { return _filter_params; }
+@@ -212,6 +225,8 @@ private:
+ 	void filterTorque(const matrix::Vector3f &tau, const matrix::Vector3f &tau_n, const matrix::Vector3f &tau_g2);
+ 	void resetFilters(const matrix::Vector3f &tau, const matrix::Vector3f &tau_n);
+ 	float rotorSpeedDerivative(float rotor_speed) const; ///< d(w)/du [rad/s] at a rotor speed
++	void pushActuators(const float actuators[], int num_actuators);
++	float delayedRotorSpeedCommand(int rotor) const; ///< motor model input after the transport delay
+ 
+ 	// configuration
+ 	matrix::Vector3f _inertia{0.02389f, 0.02389f, 0.04400f};
+@@ -246,6 +261,11 @@ private:
+ 	bool _nf0_enabled{false};
+ 	bool _nf1_enabled{false};
+ 
++	// actuator transport delay: ring buffer of the allocated actuators, one entry per update()
++	float _act_buffer[ACT_DELAY_BUFFER][MAX_ROTORS] {};
++	int _act_head{0};
++	float _act_delay_steps{0.f};
++
+ 	// filters: index 0..2 physical torque, 3..5 normalized torque, 6..8 rotor inertia torque
+ 	static constexpr int NUM_TORQUE_CHANNELS = 9;
+ 	math::LowPassFilter2p<float> _lpf_rate_dot[3];
+diff --git a/src/lib/rate_control/indi_rate_control_test.cpp b/src/lib/rate_control/indi_rate_control_test.cpp
+index 7fc24af4d2..febff8fb09 100644
+--- a/src/lib/rate_control/indi_rate_control_test.cpp
++++ b/src/lib/rate_control/indi_rate_control_test.cpp
+@@ -66,7 +66,8 @@ const float CA_KM[NUM_ROTORS] {0.05f, 0.05f, -0.05f, -0.05f};
+ const Vector3f GAINS_DEFAULT{25.f, 25.f, 12.f};      // MC_INDI_KR/KP/KY defaults
+ 
+ void setupIndi(IndiRateControl &indi, const Vector3f &inertia, float gyro_cutoff = 40.f,
+-	       const Vector3f &gains = GAINS_DEFAULT, float rotor_inertia = 0.f, float cutoff_yaw = 0.f)
++	       const Vector3f &gains = GAINS_DEFAULT, float rotor_inertia = 0.f, float cutoff_yaw = 0.f,
++	       float actuator_delay_s = 0.f)
+ {
+ 	IndiRateControl::MotorParams motor{};
+ 	motor.rotor_inertia = rotor_inertia;
+@@ -84,6 +85,7 @@ void setupIndi(IndiRateControl &indi, const Vector3f &inertia, float gyro_cutoff
+ 	filter.cutoff_yaw_hz = cutoff_yaw;
+ 	filter.gyro_rate_hz = 1.f / DT;
+ 	filter.gyro_cutoff_hz = gyro_cutoff;
++	filter.actuator_delay_s = actuator_delay_s;
+ 	indi.setFilterParams(filter);
+ 
+ 	indi.setInertia(inertia);
+@@ -225,7 +227,7 @@ struct StepMetrics {
+ };
+ 
+ /**
+- * Closed loop: plant -> gyro LPF -> INDI -> allocator -> 1 sample transport delay -> plant
++ * Closed loop: plant -> gyro LPF -> INDI -> allocator -> transport delay -> plant
+  * @param axis step axis
+  * @param rate_step rate setpoint step [rad/s] (0 for a disturbance test)
+  * @param tau_dist external torque step [Nm] on the axis
+@@ -233,10 +235,13 @@ struct StepMetrics {
+  */
+ StepMetrics runClosedLoop(const Vector3f &inertia_ctrl, int axis, float rate_step, float tau_dist, float band,
+ 			  const Vector3f &gains = GAINS_DEFAULT, float duration = 2.f, const Plant &plant_config = Plant{},
+-			  float rotor_inertia_ctrl = 0.f, float cutoff_yaw = 0.f)
++			  float rotor_inertia_ctrl = 0.f, float cutoff_yaw = 0.f, int plant_delay = 1, float model_delay_s = 0.f)
+ {
++	// plant_delay: loop cycles between the allocation INDI receives and the plant applying it, beyond the
++	// timing of the INDI motor model (1: the allocation of step k-1, seen by INDI at k as acting on [t_k-1, t_k],
++	// acts on [t_k, t_k+1]); model_delay_s: MC_INDI_ACT_DLY
+ 	IndiRateControl indi;
+-	setupIndi(indi, inertia_ctrl, 40.f, gains, rotor_inertia_ctrl, cutoff_yaw);
++	setupIndi(indi, inertia_ctrl, 40.f, gains, rotor_inertia_ctrl, cutoff_yaw, model_delay_s);
+ 	Allocator allocator;
+ 	Plant plant{plant_config};
+ 	Gyro gyro(40.f);
+@@ -246,6 +251,14 @@ StepMetrics runClosedLoop(const Vector3f &inertia_ctrl, int axis, float rate_ste
+ 	plant.setHover(u_alloc[0]);
+ 	indi.reset(Vector3f(), u_alloc, NUM_ROTORS);
+ 
++	// history of the allocations, [0] = latest
++	constexpr int MAX_PLANT_DELAY = 8;
++	float u_hist[MAX_PLANT_DELAY][NUM_ROTORS];
++
++	for (auto &u : u_hist) {
++		memcpy(u, u_alloc, sizeof(u_alloc));
++	}
++
+ 	const float t_step = 0.1f;
+ 	const int steps = static_cast<int>(duration / DT);
+ 	StepMetrics m{};
+@@ -270,12 +283,18 @@ StepMetrics runClosedLoop(const Vector3f &inertia_ctrl, int axis, float rate_ste
+ 		const Vector3f torque_sp = indi.update(rate_meas, rate_sp, Vector3f(), u_alloc, NUM_ROTORS, nullptr, DT);
+ 		EXPECT_FALSE(indi.status().fault);
+ 
+-		// the allocation of step k-1 acts on [t_k, t_k+1]: one sample transport delay with respect to
+-		// the INDI motor model, which assumes it acted on [t_k-1, t_k]
+-		plant.step(u_alloc, tau_ext, DT);
++		// the allocation of step k-plant_delay acts on [t_k, t_k+1] (default: one sample transport delay with
++		// respect to the INDI motor model, which assumes the allocation of k-1 acted on [t_k-1, t_k])
++		plant.step(u_hist[math::constrain(plant_delay, 1, MAX_PLANT_DELAY) - 1], tau_ext, DT);
+ 
+ 		allocator.allocate(torque_sp, U_HOVER, u_alloc);
+ 
++		for (int j = MAX_PLANT_DELAY - 1; j > 0; j--) {
++			memcpy(u_hist[j], u_hist[j - 1], sizeof(u_alloc));
++		}
++
++		memcpy(u_hist[0], u_alloc, sizeof(u_alloc));
++
+ 		// metrics on the true rate
+ 		const float rate = plant.rate(axis);
+ 		const float err = rate - rate_sp(axis);
+@@ -959,3 +978,209 @@ TEST(IndiRateControlTest, YawCutoffStepResponse)
+ 	EXPECT_NEAR(roll12.overshoot, roll25.overshoot, 0.1f);
+ 	EXPECT_NEAR(roll12.settling_time, roll25.settling_time, 0.005f);
+ }
++
++namespace
++{
++/**
++ * Open loop excitation (FilterSynchronization) with a plant that applies the allocation plant_delay cycles later
++ * than the INDI motor model assumes, model compensation model_delay_s (MC_INDI_ACT_DLY).
++ * @return relative rms error of J * rate_dot_f vs tau_f (roll / pitch / yaw)
++ */
++float syncError(int plant_delay, float model_delay_s)
++{
++	IndiRateControl indi;
++	setupIndi(indi, INERTIA, 40.f, GAINS_DEFAULT, 0.f, 0.f, model_delay_s);
++	Allocator allocator;
++	Plant plant;
++	Gyro gyro(40.f);
++
++	float u[NUM_ROTORS];
++	allocator.allocate(Vector3f(), U_HOVER, u);
++	plant.setHover(u[0]);
++	indi.reset(Vector3f(), u, NUM_ROTORS);
++
++	constexpr int MAX_PLANT_DELAY = 8;
++	float u_hist[MAX_PLANT_DELAY + 1][NUM_ROTORS];
++
++	for (auto &h : u_hist) {
++		memcpy(h, u, sizeof(u));
++	}
++
++	float err_sq = 0.f, sig_sq = 0.f;
++
++	for (int k = 0; k < 1000; k++) {
++		const float t = k * DT;
++		indi.update(gyro.apply(plant.rate), Vector3f(), Vector3f(), u, NUM_ROTORS, nullptr, DT);
++		EXPECT_FALSE(indi.status().fault);
++
++		if (t > 0.5f) {
++			const Vector3f err = INERTIA.emult(indi.status().rate_dot_f) - indi.status().tau_f;
++			err_sq += err.norm_squared();
++			sig_sq += indi.status().tau_f.norm_squared();
++		}
++
++		const Vector3f torque{0.05f * sinf(2.f *M_PI_F * 2.f * t) + 0.03f * sinf(2.f *M_PI_F * 7.f * t),
++				      0.04f * sinf(2.f *M_PI_F * 3.f * t) + 0.03f * sinf(2.f *M_PI_F * 12.f * t),
++				      0.05f * sinf(2.f *M_PI_F * 1.5f * t)};
++		allocator.allocate(torque, U_HOVER, u);
++
++		for (int j = MAX_PLANT_DELAY; j > 0; j--) {
++			memcpy(u_hist[j], u_hist[j - 1], sizeof(u));
++		}
++
++		memcpy(u_hist[0], u, sizeof(u));
++
++		// plant_delay 0: u acts on [t_k, t_k+1] and is seen by INDI at k+1 (model and plant timing identical)
++		plant.step(u_hist[plant_delay], Vector3f(), DT);
++	}
++
++	return sqrtf(err_sq / sig_sq);
++}
++} // namespace
++
++TEST(IndiRateControlTest, ActuatorDelayDefaultUnchanged)
++{
++	// MC_INDI_ACT_DLY 0 must reproduce the update without the delay line bitwise
++	IndiRateControl a, b;
++	setupIndi(a, INERTIA);
++	setupIndi(b, INERTIA, 40.f, GAINS_DEFAULT, 0.f, 0.f, 0.f);
++	EXPECT_EQ(b.actuatorDelaySteps(), 0.f);
++
++	float u[NUM_ROTORS] {U_HOVER, U_HOVER, U_HOVER, U_HOVER};
++	a.reset(Vector3f(), u, NUM_ROTORS);
++	b.reset(Vector3f(), u, NUM_ROTORS);
++
++	for (int k = 0; k < 200; k++) {
++		for (int i = 0; i < NUM_ROTORS; i++) {
++			u[i] = U_HOVER + 0.1f * sinf(0.05f * k * (i + 1));
++		}
++
++		const Vector3f rate{0.01f * sinf(0.1f * k), 0.f, 0.f};
++		const Vector3f ta = a.update(rate, Vector3f(), Vector3f(), u, NUM_ROTORS, nullptr, DT);
++		const Vector3f tb = b.update(rate, Vector3f(), Vector3f(), u, NUM_ROTORS, nullptr, DT);
++
++		for (int i = 0; i < 3; i++) {
++			EXPECT_EQ(ta(i), tb(i));
++			EXPECT_EQ(a.status().tau_f(i), b.status().tau_f(i));
++		}
++	}
++}
++
++TEST(IndiRateControlTest, ActuatorDelayBuffer)
++{
++	// a step of the allocation reaches the motor model exactly n cycles later (time constant ~0: model speed
++	// = command), fractional delays interpolate, the delay follows the loop rate and is limited by the buffer
++	IndiRateControl indi;
++	setupIndi(indi, INERTIA, 40.f, GAINS_DEFAULT, 0.f, 0.f, 3.f * DT);
++	IndiRateControl::MotorParams motor{};
++	motor.kf = KF;
++	motor.km = KM;
++	motor.w_min = W_MIN;
++	motor.w_max = W_MAX;
++	motor.tau_up = 1e-9f;
++	motor.tau_down = 1e-9f;
++	indi.setMotorParams(motor);
++	EXPECT_FLOAT_EQ(indi.actuatorDelaySteps(), 3.f);
++
++	float u[NUM_ROTORS] {0.5f, 0.5f, 0.5f, 0.5f};
++	indi.reset(Vector3f(), u, NUM_ROTORS);
++	const float w_low = indi.rotorSpeedCommand(0.5f);
++	const float w_high = indi.rotorSpeedCommand(0.6f);
++
++	for (int k = 0; k < 6; k++) {
++		u[0] = 0.6f; // step at k = 0
++		indi.update(Vector3f(), Vector3f(), Vector3f(), u, NUM_ROTORS, nullptr, DT);
++		EXPECT_FLOAT_EQ(indi.rotorSpeeds()[0], k < 3 ? w_low : w_high) << "k " << k;
++	}
++
++	// 1.5 cycles: half way one sample after the step
++	IndiRateControl::FilterParams filter = indi.getFilterParams();
++	filter.actuator_delay_s = 1.5f * DT;
++	indi.setFilterParams(filter);
++	u[0] = 0.5f;
++	indi.reset(Vector3f(), u, NUM_ROTORS);
++	u[0] = 0.6f;
++	const float expected[] {w_low, 0.5f * (w_low + w_high), w_high, w_high};
++
++	for (int k = 0; k < 4; k++) {
++		indi.update(Vector3f(), Vector3f(), Vector3f(), u, NUM_ROTORS, nullptr, DT);
++		EXPECT_FLOAT_EQ(indi.rotorSpeeds()[0], expected[k]) << "k " << k;
++	}
++
++	// same delay in ms at a 1 kHz loop: 4x the cycles; 30 ms at 2 kHz is limited by the buffer
++	filter.actuator_delay_s = 0.006f;
++	filter.loop_rate_hz = 1000.f;
++	indi.setFilterParams(filter);
++	EXPECT_FLOAT_EQ(indi.actuatorDelaySteps(), 6.f);
++	filter.actuator_delay_s = 0.030f;
++	filter.loop_rate_hz = 2000.f;
++	indi.setFilterParams(filter);
++	EXPECT_FLOAT_EQ(indi.actuatorDelaySteps(), static_cast<float>(IndiRateControl::ACT_DELAY_BUFFER - 2));
++}
++
++TEST(IndiRateControlTest, ActuatorDelaySynchronization)
++{
++	// the plant applies the allocation 1..3 cycles later than the motor model assumes (2..4 cycles after the
++	// INDI output): without compensation tau_f leads J * rate_dot_f, with MC_INDI_ACT_DLY = the plant delay the
++	// estimate is synchronous again (as FilterSynchronization, < 5 %)
++	const float base = syncError(0, 0.f);
++	printf("[ delay   ] plant +0 cycles: rel. error %.2f %%\n", (double)(base * 100.f));
++	EXPECT_LT(base, 0.05f);
++
++	for (int d = 1; d <= 3; d++) {
++		const float uncompensated = syncError(d, 0.f);
++		const float compensated = syncError(d, d * DT);
++		const float half = syncError(d, (d - 0.5f) * DT);
++		printf("[ delay   ] plant +%d cycles: rel. error without compensation %.2f %%, ACT_DLY %.0f ms %.2f %%, "
++		       "%.0f ms %.2f %%\n", d, (double)(uncompensated * 100.f), (double)(d * DT * 1e3f), (double)(compensated * 100.f),
++		       (double)((d - 0.5f) * DT * 1e3f), (double)(half * 100.f));
++		EXPECT_GT(uncompensated, 0.08f * d);
++		EXPECT_LT(compensated, 0.05f);
++		EXPECT_LT(half, uncompensated);
++		EXPECT_GT(half, compensated);
++	}
++}
++
++TEST(IndiRateControlTest, ActuatorDelayClosedLoop)
++{
++	// roll rate step and torque disturbance with a plant delayed 2..4 cycles after the INDI output
++	// (plant_delay 1..3 beyond the motor model; plant_delay 1 is the reference of the other closed loop tests),
++	// with and without compensation (MC_INDI_ACT_DLY = plant_delay * DT), K 25 and K 15.
++	// The compensation synchronizes the estimate, it does not remove the delay from the loop: at K 25 it is
++	// clearly better from 3 cycles on (uncompensated overshoot 26 / 43 %), at K 15 or 2 cycles the uncompensated
++	// loop is slightly less oscillatory (the leading tau_f acts like a phase lead) and both are well damped.
++	printf("[ delay   ] %-3s %-6s %-4s %10s %12s %12s %12s %12s\n", "K", "cycles", "comp", "overshoot%", "t_settle(s)",
++	       "u_p2p_end", "dist_maxdev", "dist_settle");
++
++	for (const float k : {25.f, 15.f}) {
++		const Vector3f gains{k, k, 12.f};
++
++		for (int d = 1; d <= 3; d++) {
++			StepMetrics step[2], dist[2];
++
++			for (int comp = 0; comp < 2; comp++) {
++				const float delay = comp ? d * DT : 0.f;
++				step[comp] = runClosedLoop(INERTIA, 0, 1.f, 0.f, 0.02f, gains, 2.f, Plant{}, 0.f, 0.f, d, delay);
++				dist[comp] = runClosedLoop(INERTIA, 0, 0.f, 0.3f, 0.02f, gains, 2.f, Plant{}, 0.f, 0.f, d, delay);
++				printf("[ delay   ] %-3.0f %-6d %-4s %10.1f %12.3f %12.4f %12.3f %12.3f\n", (double)k, d + 1, comp ? "yes" : "no",
++				       (double)step[comp].overshoot, (double)step[comp].settling_time, (double)step[comp].u_peak_to_peak_end,
++				       (double)dist[comp].max_deviation, (double)dist[comp].settling_time);
++			}
++
++			// compensated: converges without sustained oscillation, constant disturbance rejected
++			EXPECT_LT(step[1].final_error, 1.f);
++			EXPECT_LT(step[1].u_peak_to_peak_end, 1e-3f);
++			EXPECT_LT(dist[1].final_error, 0.005f);
++			EXPECT_LT(dist[1].peak_to_peak_end, 0.005f);
++			// well damped up to 4 cycles at K 25
++			EXPECT_LT(step[1].overshoot, 30.f);
++			EXPECT_LT(step[1].settling_time, 0.4f);
++
++			// large delay and gain: compensated clearly better
++			if (k > 20.f && d >= 2) {
++				EXPECT_LT(step[1].overshoot, step[0].overshoot - 4.f);
++				EXPECT_LT(step[1].settling_time, step[0].settling_time);
++			}
++		}
++	}
++}
+diff --git a/src/modules/mc_rate_control/MulticopterRateControl.cpp b/src/modules/mc_rate_control/MulticopterRateControl.cpp
+index 8c5e8a93d2..711248ca3b 100644
+--- a/src/modules/mc_rate_control/MulticopterRateControl.cpp
++++ b/src/modules/mc_rate_control/MulticopterRateControl.cpp
+@@ -202,12 +202,14 @@ MulticopterRateControl::updateIndiParameters()
+ 	filter.gyro_nf0_bw = getParamFloat("IMU_GYRO_NF0_BW", 20.f);
+ 	filter.gyro_nf1_hz = getParamFloat("IMU_GYRO_NF1_FRQ", 0.f);
+ 	filter.gyro_nf1_bw = getParamFloat("IMU_GYRO_NF1_BW", 20.f);
++	filter.actuator_delay_s = math::max(_param_mc_indi_act_dly.get(), 0.f) * 1e-3f;
+ 
+ 	const IndiRateControl::FilterParams &current = _indi_control.getFilterParams();
+ 
+ 	// all float members, bitwise compare: reconfigure (and reset the INDI states) only on a change
+ 	if (memcmp(&filter, &current, sizeof(filter)) != 0) {
+ 		_indi_control.setFilterParams(filter);
++		checkIndiActuatorDelay();
+ 	}
+ 
+ 	if (_param_mc_rate_mode.get() == 1) {
+@@ -259,6 +261,7 @@ MulticopterRateControl::updateIndiFilterRates(float dt)
+ 			filter.gyro_rate_hz = (_gyro_rate_hz > 0.f) ? roundf(_gyro_rate_hz) : filter.loop_rate_hz;
+ 			_indi_control.setFilterParams(filter);
+ 			PX4_INFO("INDI filters: loop %.0f Hz, gyro %.0f Hz", (double)filter.loop_rate_hz, (double)filter.gyro_rate_hz);
++			checkIndiActuatorDelay();
+ 		}
+ 	}
+ }
+@@ -287,6 +290,18 @@ MulticopterRateControl::rotorSpeedFeedback(const hrt_abstime &now)
+ 	return ((found & required) == required) ? _rotor_speed_meas : nullptr;
+ }
+ 
++void
++MulticopterRateControl::checkIndiActuatorDelay()
++{
++	const IndiRateControl::FilterParams &filter = _indi_control.getFilterParams();
++	const float requested = filter.actuator_delay_s * filter.loop_rate_hz;
++
++	if (requested > _indi_control.actuatorDelaySteps() + 0.01f) {
++		PX4_WARN("INDI: MC_INDI_ACT_DLY %.1f ms is %.1f loop cycles, limited to %.0f",
++			 (double)(filter.actuator_delay_s * 1e3f), (double)requested, (double)_indi_control.actuatorDelaySteps());
++	}
++}
++
+ bool
+ MulticopterRateControl::updateIndiLandedHold(const hrt_abstime &now)
+ {
+diff --git a/src/modules/mc_rate_control/MulticopterRateControl.hpp b/src/modules/mc_rate_control/MulticopterRateControl.hpp
+index 6a31affce1..8aed244c9d 100644
+--- a/src/modules/mc_rate_control/MulticopterRateControl.hpp
++++ b/src/modules/mc_rate_control/MulticopterRateControl.hpp
+@@ -121,6 +121,9 @@ private:
+ 	 */
+ 	bool updateIndiLandedHold(const hrt_abstime &now);
+ 
++	/** warn if MC_INDI_ACT_DLY exceeds the delay buffer at the current loop rate */
++	void checkIndiActuatorDelay();
++
+ 	RateControl _rate_control; ///< class for rate control calculations
+ 	IndiRateControl _indi_control; ///< INDI rate control, runs continuously to stay initialized
+ 
+@@ -253,6 +256,7 @@ private:
+ 		(ParamFloat<px4::params::MC_INDI_WMIN>) _param_mc_indi_wmin,
+ 		(ParamFloat<px4::params::MC_INDI_WMAX>) _param_mc_indi_wmax,
+ 		(ParamBool<px4::params::MC_INDI_RPM_FB>) _param_mc_indi_rpm_fb,
+-		(ParamFloat<px4::params::MC_INDI_DTN_MAX>) _param_mc_indi_dtn_max
++		(ParamFloat<px4::params::MC_INDI_DTN_MAX>) _param_mc_indi_dtn_max,
++		(ParamFloat<px4::params::MC_INDI_ACT_DLY>) _param_mc_indi_act_dly
+ 	)
+ };
+diff --git a/src/modules/mc_rate_control/mc_indi_params.yaml b/src/modules/mc_rate_control/mc_indi_params.yaml
+index 1ca7df302c..b7dd532ac2 100644
+--- a/src/modules/mc_rate_control/mc_indi_params.yaml
++++ b/src/modules/mc_rate_control/mc_indi_params.yaml
+@@ -271,3 +271,22 @@ parameters:
+       max: 2.0
+       decimal: 2
+       increment: 0.01
++    MC_INDI_ACT_DLY:
++      description:
++        short: INDI actuator transport delay
++        long: |-
++          Delay between the publication of actuator_motors and the start of the motor response (output
++          driver update, PWM frame, ESC input filtering and commutation), applied to the commands entering the
++          motor model, so that the achieved torque estimate stays synchronous with the measured angular
++          acceleration. 0 keeps the behaviour without this parameter: the allocation of the previous step drives
++          the motor model at once (one loop cycle after the INDI output). Implemented as a ring buffer at the
++          measured rate loop frequency with linear interpolation between samples, at most 30 loop cycles.
++          Not applied with MC_INDI_RPM_FB (measured rotor speeds). Identify it on hardware with
++          indi_sim/identify_actuator.py (PID doublet log). Changing it resets the INDI states: change it on ground.
++      type: float
++      default: 0.0
++      min: 0.0
++      max: 30.0
++      unit: ms
++      decimal: 1
++      increment: 0.5

@@ -1,0 +1,652 @@
+From d0e1add540663a00732bf5f1bf8845b10804b8a1 Mon Sep 17 00:00:00 2001
+From: luongduy <tranluongduy99@gmail.com>
+Date: Tue, 20 Oct 2026 16:55:52 +0700
+Subject: [PATCH 04/29] feat(rate_control): INDI rotor inertia (G2) term,
+ MC_INDI_IR
+
+Accelerating a rotor applies -I_r dw/dt about its spin axis, in the same
+direction as its drag torque change. On the x500 yaw axis this G2 term
+(Smeur 2016) is 3x the drag effectiveness within one 4 ms step, unmodelled
+it made the yaw command follow the differentiated gyro noise (motor
+vibration 30x PID in gz SITL).
+
+- achieved torque estimate: tau_g2 = I_r sum(-dir axis dw/dt) from the motor
+  model rotor speeds, through the same filter chain as rate_dot_f
+- inversion: (M + G2)(x - tau_n_f) = J (nu - rate_dot_f) + tau_g2_f
+  - G2 (tau_n_f - tau_n_prev), tau_n_prev from the applied actuators
+- MC_INDI_IR default 2.65e-6: x500 rotor izz / rotorVelocitySlowdownSim
+- gz SITL check (yaw doublets): drag effectiveness 1.03, fitted I_r
+  2.6-3.6e-6; yaw motor vibration 4.4x lower
+- indi_status.tau_g2_f, tests for direction, synchronized estimate, closed
+  loop and gyro noise transmission
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ msg/IndiStatus.msg                            |   1 +
+ src/lib/rate_control/indi_rate_control.cpp    | 103 +++++++--
+ src/lib/rate_control/indi_rate_control.hpp    |  34 ++-
+ .../rate_control/indi_rate_control_test.cpp   | 197 +++++++++++++++++-
+ .../MulticopterRateControl.cpp                |   2 +
+ .../MulticopterRateControl.hpp                |   1 +
+ .../mc_rate_control/mc_indi_params.yaml       |  15 ++
+ 7 files changed, 325 insertions(+), 28 deletions(-)
+
+diff --git a/msg/IndiStatus.msg b/msg/IndiStatus.msg
+index 444aa123a8..6d9b9eefa6 100644
+--- a/msg/IndiStatus.msg
++++ b/msg/IndiStatus.msg
+@@ -11,6 +11,7 @@ uint8 mode_requested            # [@enum MODE] MC_RATE_MODE
+ float32[3] nu                   # [rad/s^2] Virtual control, desired angular acceleration
+ float32[3] omega_dot_f          # [rad/s^2] Filtered angular acceleration
+ float32[3] tau_f                # [N m] Filtered achieved torque (motor model, synchronized filters)
++float32[3] tau_g2_f             # [N m] Rotor inertia part of tau_f (MC_INDI_IR)
+ float32[3] tau_cmd              # [N m] Commanded torque
+ float32[3] tau_n_f              # [-] Filtered achieved torque in allocator units
+ float32[3] tau_n_cmd            # [-] [@range -1, 1] INDI torque setpoint in allocator units
+diff --git a/src/lib/rate_control/indi_rate_control.cpp b/src/lib/rate_control/indi_rate_control.cpp
+index 5d4525c368..aaca1118bc 100644
+--- a/src/lib/rate_control/indi_rate_control.cpp
++++ b/src/lib/rate_control/indi_rate_control.cpp
+@@ -56,7 +56,7 @@ void IndiRateControl::setFilterParams(const FilterParams &params)
+ 		_lpf_rate_dot[i].set_cutoff_frequency(params.loop_rate_hz, params.cutoff_hz);
+ 	}
+ 
+-	for (int i = 0; i < 6; i++) {
++	for (int i = 0; i < NUM_TORQUE_CHANNELS; i++) {
+ 		_lpf_tau[i].set_cutoff_frequency(params.loop_rate_hz, params.cutoff_hz);
+ 		_lpf_gyro_mirror[i].set_cutoff_frequency(params.gyro_rate_hz, params.gyro_cutoff_hz);
+ 
+@@ -226,19 +226,57 @@ Vector3f IndiRateControl::normalizedTorque(const float rotor_speed[]) const
+ 	return (_B_torque * u).emult(_scale);
+ }
+ 
+-SquareMatrix3f IndiRateControl::effectiveness(const float rotor_speed[]) const
++float IndiRateControl::rotorSpeedDerivative(float rotor_speed) const
+ {
+-	// d(tau_phys)/du per rotor: dT/du = dT/dw * dw/ds * ds/du
+-	Matrix<float, 3, MAX_ROTORS> torque_jacobian{};
++	// dw/du = dw/ds * ds/du
+ 	const float range = _motor.w_max - _motor.w_min;
+ 	const float a = _motor.thr_mdl_fac;
++	const float signal = (range > FLT_EPSILON) ? math::constrain((rotor_speed - _motor.w_min) / range, 0.f, 1.f) : 0.f;
++	const float ds_du = 1.f / math::max(2.f * a * signal + 1.f - a, FLT_EPSILON);
++	return range * ds_du;
++}
++
++Vector3f IndiRateControl::rotorInertiaTorque(const float rotor_acceleration[]) const
++{
++	Vector3f torque{};
++
++	for (int i = 0; i < _num_rotors; i++) {
++		// reaction of the rotor acceleration, opposite to its spin direction like its drag torque
++		torque -= _motor.rotor_inertia * _rotor_dir[i] * rotor_acceleration[i] * _rotor_axis[i];
++	}
++
++	return torque;
++}
++
++SquareMatrix3f IndiRateControl::rotorInertiaEffectiveness(const float rotor_speed[], float dt) const
++{
++	Matrix<float, 3, MAX_ROTORS> torque_jacobian{};
++
++	if (!(dt > FLT_EPSILON)) {
++		return SquareMatrix3f{};
++	}
++
++	for (int i = 0; i < _num_rotors; i++) {
++		const float w = math::max(rotor_speed[i], _motor.w_min);
++		const Vector3f moment = -_motor.rotor_inertia * _rotor_dir[i] * rotorSpeedDerivative(w) / dt * _rotor_axis[i];
++
++		for (int j = 0; j < 3; j++) {
++			torque_jacobian(j, i) = moment(j);
++		}
++	}
++
++	return SquareMatrix3f(torque_jacobian * _mix);
++}
++
++SquareMatrix3f IndiRateControl::effectiveness(const float rotor_speed[]) const
++{
++	// d(tau_phys)/du per rotor: dT/du = dT/dw * dw/du
++	Matrix<float, 3, MAX_ROTORS> torque_jacobian{};
+ 
+ 	for (int i = 0; i < _num_rotors; i++) {
+ 		// a stopped rotor still gets the effectiveness of the idle speed, keeps M invertible on the ground
+ 		const float w = math::max(rotor_speed[i], _motor.w_min);
+-		const float signal = (range > FLT_EPSILON) ? math::constrain((w - _motor.w_min) / range, 0.f, 1.f) : 0.f;
+-		const float ds_du = 1.f / math::max(2.f * a * signal + 1.f - a, FLT_EPSILON);
+-		const float dthrust_du = 2.f * _motor.kf * w * range * ds_du;
++		const float dthrust_du = 2.f * _motor.kf * w * rotorSpeedDerivative(w);
+ 		const Vector3f moment = rotorMoment(i) * dthrust_du;
+ 
+ 		for (int j = 0; j < 3; j++) {
+@@ -253,6 +291,8 @@ void IndiRateControl::updateRotorSpeeds(const float actuators[], int num_actuato
+ 					float dt)
+ {
+ 	for (int i = 0; i < _num_rotors; i++) {
++		_rotor_speed_prev[i] = _rotor_speed[i];
++
+ 		if (rotor_speed_meas != nullptr) {
+ 			if (PX4_ISFINITE(rotor_speed_meas[i])) {
+ 				_rotor_speed[i] = rotor_speed_meas[i];
+@@ -270,8 +310,9 @@ void IndiRateControl::updateRotorSpeeds(const float actuators[], int num_actuato
+ 
+ void IndiRateControl::resetFilters(const Vector3f &tau, const Vector3f &tau_n)
+ {
+-	for (int i = 0; i < 6; i++) {
+-		const float value = (i < 3) ? tau(i) : tau_n(i - 3);
++	// rotor inertia torque: rotor speeds in steady state
++	for (int i = 0; i < NUM_TORQUE_CHANNELS; i++) {
++		const float value = (i < 3) ? tau(i) : ((i < 6) ? tau_n(i - 3) : 0.f);
+ 		_nf0_gyro_mirror[i].reset(value);
+ 		_nf1_gyro_mirror[i].reset(value);
+ 		_lpf_gyro_mirror[i].reset(value);
+@@ -283,14 +324,15 @@ void IndiRateControl::resetFilters(const Vector3f &tau, const Vector3f &tau_n)
+ 	}
+ 
+ 	_status.tau_f = tau;
++	_status.tau_g2_f.zero();
+ 	_status.tau_n_f = tau_n;
+ 	_status.rate_dot_f.zero();
+ }
+ 
+-void IndiRateControl::filterTorque(const Vector3f &tau, const Vector3f &tau_n)
++void IndiRateControl::filterTorque(const Vector3f &tau, const Vector3f &tau_n, const Vector3f &tau_g2)
+ {
+-	for (int i = 0; i < 6; i++) {
+-		const float input = (i < 3) ? tau(i) : tau_n(i - 3);
++	for (int i = 0; i < NUM_TORQUE_CHANNELS; i++) {
++		const float input = (i < 3) ? tau(i) : ((i < 6) ? tau_n(i - 3) : tau_g2(i - 6));
+ 		float value = input;
+ 
+ 		// same cascade as VehicleAngularVelocity::FilterAngularVelocity(): notch 0, notch 1, low-pass
+@@ -313,10 +355,15 @@ void IndiRateControl::filterTorque(const Vector3f &tau, const Vector3f &tau_n)
+ 		if (i < 3) {
+ 			_status.tau_f(i) = value;
+ 
+-		} else {
++		} else if (i < 6) {
+ 			_status.tau_n_f(i - 3) = value;
++
++		} else {
++			_status.tau_g2_f(i - 6) = value;
+ 		}
+ 	}
++
++	_status.tau_f += _status.tau_g2_f;
+ }
+ 
+ void IndiRateControl::reset(const Vector3f &rate, const float actuators[], int num_actuators,
+@@ -332,6 +379,8 @@ void IndiRateControl::reset(const Vector3f &rate, const float actuators[], int n
+ 		} else {
+ 			_rotor_speed[i] = (i < num_actuators) ? rotorSpeedCommand(actuators[i]) : 0.f;
+ 		}
++
++		_rotor_speed_prev[i] = _rotor_speed[i];
+ 	}
+ 
+ 	_tau_raw_prev = physicalTorque(_rotor_speed);
+@@ -365,9 +414,18 @@ Vector3f IndiRateControl::update(const Vector3f &rate, const Vector3f &rate_sp,
+ 	const Vector3f tau_raw = physicalTorque(_rotor_speed);
+ 	const Vector3f tau_n_raw = normalizedTorque(_rotor_speed);
+ 
++	// rotor inertia: the backward difference of the rotor speeds is already the mean over the last interval
++	float rotor_acceleration[MAX_ROTORS] {};
++
++	for (int i = 0; i < _num_rotors; i++) {
++		rotor_acceleration[i] = (_rotor_speed[i] - _rotor_speed_prev[i]) / dt;
++	}
++
++	const Vector3f tau_g2_raw = rotorInertiaTorque(rotor_acceleration);
++
+ 	// the backward difference of the rate is the mean acceleration over the last interval,
+ 	// i.e. delayed by half a sample: delay the torque by the same amount
+-	filterTorque(0.5f * (tau_raw + _tau_raw_prev), 0.5f * (tau_n_raw + _tau_n_raw_prev));
++	filterTorque(0.5f * (tau_raw + _tau_raw_prev), 0.5f * (tau_n_raw + _tau_n_raw_prev), tau_g2_raw);
+ 	_tau_raw_prev = tau_raw;
+ 	_tau_n_raw_prev = tau_n_raw;
+ 
+@@ -394,16 +452,31 @@ Vector3f IndiRateControl::update(const Vector3f &rate, const Vector3f &rate_sp,
+ 	// in hold through the fixed hover effectiveness (rotors idle on ground: local M^-1 very large)
+ 	SquareMatrix3f effectiveness_inv;
+ 	bool valid = true;
++	Vector3f delta_tau_total = delta_tau;
+ 
+ 	if (landed_hold) {
+ 		effectiveness_inv = _effectiveness_hover_inv;
+ 		valid = _effectiveness_hover_valid;
+ 
++	} else if (_motor.rotor_inertia > 0.f) {
++		// G2 (Smeur 2016): M (x - tau_n_f) + G2 (x - tau_n_prev) = J (nu - rate_dot_f) + tau_g2_f
++		// with tau_n_prev the torque of the actuators applied in the last step
++		float rotor_speed_cmd[MAX_ROTORS] {};
++
++		for (int i = 0; i < _num_rotors; i++) {
++			rotor_speed_cmd[i] = (i < num_actuators) ? rotorSpeedCommand(actuators[i]) : 0.f;
++		}
++
++		const SquareMatrix3f g2 = rotorInertiaEffectiveness(_rotor_speed, dt);
++		const Vector3f tau_n_prev = normalizedTorque(rotor_speed_cmd);
++		delta_tau_total = delta_tau + _status.tau_g2_f - g2 * (_status.tau_n_f - tau_n_prev);
++		valid = inv(SquareMatrix3f(effectiveness(_rotor_speed) + g2), effectiveness_inv);
++
+ 	} else {
+ 		valid = inv(effectiveness(_rotor_speed), effectiveness_inv);
+ 	}
+ 
+-	Vector3f delta_tau_n = effectiveness_inv * delta_tau;
++	Vector3f delta_tau_n = effectiveness_inv * delta_tau_total;
+ 	_status.delta_limited = 0;
+ 	_status.hold_limited = 0;
+ 
+diff --git a/src/lib/rate_control/indi_rate_control.hpp b/src/lib/rate_control/indi_rate_control.hpp
+index dbbf820cd7..659dfb9309 100644
+--- a/src/lib/rate_control/indi_rate_control.hpp
++++ b/src/lib/rate_control/indi_rate_control.hpp
+@@ -38,7 +38,8 @@
+  *
+  *   nu      = K .* (rate_sp - rate) + rate_dot_sp_ff
+  *   tau_cmd = tau_f + J * (nu - rate_dot_f)                       [Nm]
+- *   tau_n   = tau_n_f + M^-1 * (tau_cmd - tau_f)                  [normalized, allocator units]
++ *   tau_n   = tau_n_f + (M + G2)^-1 * (J * (nu - rate_dot_f) + tau_g2_f - G2 * (tau_n_f - tau_n_prev))
++ *                                                                 [normalized, allocator units]
+  *
+  * rate_dot_f: finite difference of the (already gyro-filtered) angular rate, low-pass filtered.
+  * tau_f / tau_n_f: torque ACHIEVED by the motors, estimated from the allocated actuator_motors
+@@ -48,6 +49,12 @@
+  *   - LPF fcut              (same Butterworth as applied to rate_dot)
+  * M = d(tau_phys)/du * mix is the local effectiveness of a normalized torque increment, evaluated
+  *   every step from the individual rotor speeds (dT_i/du_i = 2 kf w_i (w_max - w_min) ds/du).
++ * G2: rotor inertia (Smeur 2016). Accelerating a rotor applies -I_r dw/dt about its spin axis to the body,
++ *   in the same direction as the change of its drag torque. On the yaw axis of a quadrotor this term is
++ *   larger than the drag effectiveness at high frequency. tau_g2_f = I_r * sum(-dir_i axis_i dw_i/dt) from the
++ *   motor model rotor speeds, filtered like rate_dot_f (the backward difference is already the interval mean).
++ *   G2 = I_r / dt * sum(-dir_i axis_i dw_i/du_i) * mix: torque of a command change within one step;
++ *   tau_n_prev is the normalized torque of the actuators applied in the last step (whoever computed them).
+  *
+  * References: Smeur, Chu, de Croon, "Adaptive Incremental Nonlinear Dynamic Inversion for Attitude
+  * Control of Micro Air Vehicles", JGCD 2016; Tal, Karaman, IEEE TCST 2021; Paparazzi stabilization_indi.
+@@ -72,6 +79,7 @@ public:
+ 		float w_max{1000.f};         ///< rotor speed at actuator signal 1 [rad/s] (SIM_GZ_EC_MAX, SDF maxRotVelocity)
+ 		float tau_up{0.016f};        ///< motor time constant spinning up [s] (identified, SDF timeConstantUp 12.5 ms)
+ 		float tau_down{0.032f};      ///< motor time constant spinning down [s] (SDF timeConstantDown 25 ms scaled)
++		float rotor_inertia{0.f};    ///< rotor (+ motor bell) inertia about the spin axis [kg m^2], 0 disables G2
+ 		float thr_mdl_fac{0.f};      ///< THR_MDL_FAC applied by the output driver
+ 	};
+ 
+@@ -89,7 +97,8 @@ public:
+ 	struct Status {
+ 		matrix::Vector3f nu;            ///< virtual control, desired angular acceleration [rad/s^2]
+ 		matrix::Vector3f rate_dot_f;    ///< filtered angular acceleration [rad/s^2]
+-		matrix::Vector3f tau_f;         ///< filtered achieved torque [Nm]
++		matrix::Vector3f tau_f;         ///< filtered achieved torque [Nm], drag/thrust + rotor inertia part
++		matrix::Vector3f tau_g2_f;      ///< filtered rotor inertia part of tau_f [Nm]
+ 		matrix::Vector3f tau_cmd;       ///< commanded torque [Nm]
+ 		matrix::Vector3f tau_n_f;       ///< filtered achieved torque [normalized]
+ 		matrix::Vector3f delta_tau_n;   ///< normalized torque increment after limiting
+@@ -179,6 +188,12 @@ public:
+ 	/** M = d(tau_phys)/du * mix [Nm per normalized torque] at the given rotor speeds */
+ 	matrix::SquareMatrix3f effectiveness(const float rotor_speed[]) const;
+ 
++	/** rotor inertia reaction torque [Nm] from rotor accelerations [rad/s^2] */
++	matrix::Vector3f rotorInertiaTorque(const float rotor_acceleration[]) const;
++
++	/** G2 = I_r / dt * d(w)/du * mix [Nm per normalized torque change within dt] at the given rotor speeds */
++	matrix::SquareMatrix3f rotorInertiaEffectiveness(const float rotor_speed[], float dt) const;
++
+ 	/** rotor speed commanded by an actuator control (inverse THR_MDL_FAC, linear speed map) */
+ 	float rotorSpeedCommand(float actuator) const;
+ 
+@@ -193,8 +208,9 @@ public:
+ 
+ private:
+ 	void updateRotorSpeeds(const float actuators[], int num_actuators, const float *rotor_speed_meas, float dt);
+-	void filterTorque(const matrix::Vector3f &tau, const matrix::Vector3f &tau_n);
++	void filterTorque(const matrix::Vector3f &tau, const matrix::Vector3f &tau_n, const matrix::Vector3f &tau_g2);
+ 	void resetFilters(const matrix::Vector3f &tau, const matrix::Vector3f &tau_n);
++	float rotorSpeedDerivative(float rotor_speed) const; ///< d(w)/du [rad/s] at a rotor speed
+ 
+ 	// configuration
+ 	matrix::Vector3f _inertia{0.02389f, 0.02389f, 0.04400f};
+@@ -220,6 +236,7 @@ private:
+ 
+ 	// states
+ 	float _rotor_speed[MAX_ROTORS] {};
++	float _rotor_speed_prev[MAX_ROTORS] {};
+ 	matrix::Vector3f _rate_prev{};
+ 	matrix::Vector3f _tau_raw_prev{};
+ 	matrix::Vector3f _tau_n_raw_prev{};
+@@ -228,12 +245,13 @@ private:
+ 	bool _nf0_enabled{false};
+ 	bool _nf1_enabled{false};
+ 
+-	// filters: index 0..2 physical torque, 3..5 normalized torque
++	// filters: index 0..2 physical torque, 3..5 normalized torque, 6..8 rotor inertia torque
++	static constexpr int NUM_TORQUE_CHANNELS = 9;
+ 	math::LowPassFilter2p<float> _lpf_rate_dot[3];
+-	math::LowPassFilter2p<float> _lpf_tau[6];
+-	math::LowPassFilter2p<float> _lpf_gyro_mirror[6];
+-	math::NotchFilter<float> _nf0_gyro_mirror[6];
+-	math::NotchFilter<float> _nf1_gyro_mirror[6];
++	math::LowPassFilter2p<float> _lpf_tau[NUM_TORQUE_CHANNELS];
++	math::LowPassFilter2p<float> _lpf_gyro_mirror[NUM_TORQUE_CHANNELS];
++	math::NotchFilter<float> _nf0_gyro_mirror[NUM_TORQUE_CHANNELS];
++	math::NotchFilter<float> _nf1_gyro_mirror[NUM_TORQUE_CHANNELS];
+ 
+ 	Status _status{};
+ };
+diff --git a/src/lib/rate_control/indi_rate_control_test.cpp b/src/lib/rate_control/indi_rate_control_test.cpp
+index be367f37d6..f543dfba2c 100644
+--- a/src/lib/rate_control/indi_rate_control_test.cpp
++++ b/src/lib/rate_control/indi_rate_control_test.cpp
+@@ -37,6 +37,7 @@
+ #include <ControlAllocationPseudoInverse.hpp>
+ 
+ #include <cstdio>
++#include <random>
+ 
+ using namespace matrix;
+ 
+@@ -54,6 +55,7 @@ constexpr float W_MAX = 1000.f;                         // SIM_GZ_EC_MAX
+ constexpr float TAU_UP = 0.0125f;                       // timeConstantUp
+ constexpr float TAU_DOWN = 0.025f;                      // timeConstantDown
+ constexpr float U_HOVER = 0.729f;                       // 2.064 kg * 9.81 / 4 = kf (W_MIN + 850 u)^2
++constexpr float ROTOR_INERTIA = 2.649858e-06f;           // rotor_n izz / rotorVelocitySlowdownSim 10
+ 
+ const Vector3f POSITION[NUM_ROTORS] {{0.174f, 0.174f, 0.f}, {-0.174f, -0.174f, 0.f}, {0.174f, -0.174f, 0.f}, {-0.174f, 0.174f, 0.f}};
+ const Vector3f AXIS[NUM_ROTORS] {{0.f, 0.f, -1.f}, {0.f, 0.f, -1.f}, {0.f, 0.f, -1.f}, {0.f, 0.f, -1.f}};
+@@ -63,9 +65,10 @@ const float CA_KM[NUM_ROTORS] {0.05f, 0.05f, -0.05f, -0.05f};
+ const Vector3f GAINS_DEFAULT{20.f, 20.f, 12.f};      // MC_INDI_KR/KP/KY defaults
+ 
+ void setupIndi(IndiRateControl &indi, const Vector3f &inertia, float gyro_cutoff = 40.f,
+-	       const Vector3f &gains = GAINS_DEFAULT)
++	       const Vector3f &gains = GAINS_DEFAULT, float rotor_inertia = 0.f)
+ {
+ 	IndiRateControl::MotorParams motor{};
++	motor.rotor_inertia = rotor_inertia;
+ 	motor.kf = KF;
+ 	motor.km = KM;
+ 	motor.w_min = W_MIN;
+@@ -141,6 +144,7 @@ struct Plant {
+ 	float kf{KF};
+ 	float tau_up{TAU_UP};
+ 	float tau_down{TAU_DOWN};
++	float rotor_inertia{0.f}; // reaction torque of the rotor accelerations
+ 	bool clamped{false};   // on ground: angular rate held at 0
+ 	Vector3f inertia{INERTIA};
+ 	Vector3f rate{};
+@@ -174,14 +178,20 @@ struct Plant {
+ 		const float h = dt / substeps;
+ 
+ 		for (int s = 0; s < substeps; s++) {
++			float tau_rotor_inertia = 0.f;
++
+ 			for (int i = 0; i < NUM_ROTORS; i++) {
+ 				const float cmd = W_MIN + (W_MAX - W_MIN) * math::constrain(u[i], 0.f, 1.f);
+ 				const float tc = cmd > rotor_speed[i] ? tau_up : tau_down;
+-				rotor_speed[i] += (1.f - expf(-h / tc)) * (cmd - rotor_speed[i]);
++				const float dw = (1.f - expf(-h / tc)) * (cmd - rotor_speed[i]);
++				rotor_speed[i] += dw;
++				// FRD yaw: same direction as the drag torque change
++				tau_rotor_inertia += (CA_KM[i] > 0.f ? 1.f : -1.f) * rotor_inertia * dw / h;
+ 			}
+ 
+ 			const Vector3f j_rate = inertia.emult(rate);
+-			const Vector3f rate_dot = (torque() + tau_ext - rate.cross(j_rate)).edivide(inertia);
++			const Vector3f rate_dot = (torque() + Vector3f(0.f, 0.f, tau_rotor_inertia) + tau_ext - rate.cross(j_rate))
++						  .edivide(inertia);
+ 			rate = clamped ? Vector3f{} : Vector3f(rate + rate_dot * h);
+ 		}
+ 	}
+@@ -220,10 +230,11 @@ struct StepMetrics {
+  * @param band settling band, fraction of the step (or absolute [rad/s] if rate_step = 0)
+  */
+ StepMetrics runClosedLoop(const Vector3f &inertia_ctrl, int axis, float rate_step, float tau_dist, float band,
+-			  const Vector3f &gains = GAINS_DEFAULT, float duration = 2.f, const Plant &plant_config = Plant{})
++			  const Vector3f &gains = GAINS_DEFAULT, float duration = 2.f, const Plant &plant_config = Plant{},
++			  float rotor_inertia_ctrl = 0.f)
+ {
+ 	IndiRateControl indi;
+-	setupIndi(indi, inertia_ctrl, 40.f, gains);
++	setupIndi(indi, inertia_ctrl, 40.f, gains, rotor_inertia_ctrl);
+ 	Allocator allocator;
+ 	Plant plant{plant_config};
+ 	Gyro gyro(40.f);
+@@ -748,3 +759,179 @@ TEST(IndiRateControlTest, LandedHoldIdleBounded)
+ 	EXPECT_GT(fabsf(torque_local(2)), 0.3f);
+ 	EXPECT_NE(indi.status().hold_limited, 0);
+ }
++
++TEST(IndiRateControlTest, RotorInertiaTorqueDirection)
++{
++	// speeding up a rotor: its drag torque change and its inertia reaction act in the same direction
++	IndiRateControl indi;
++	setupIndi(indi, INERTIA, 40.f, GAINS_DEFAULT, ROTOR_INERTIA);
++
++	for (int r = 0; r < NUM_ROTORS; r++) {
++		float w0[NUM_ROTORS], w1[NUM_ROTORS], acc[NUM_ROTORS] {};
++
++		for (int i = 0; i < NUM_ROTORS; i++) {
++			w0[i] = w1[i] = W_MIN + (W_MAX - W_MIN) * U_HOVER;
++		}
++
++		w1[r] += 10.f;
++		acc[r] = 1000.f;
++		const float drag_change = indi.physicalTorque(w1)(2) - indi.physicalTorque(w0)(2);
++		const Vector3f tau_g2 = indi.rotorInertiaTorque(acc);
++		EXPECT_GT(drag_change * tau_g2(2), 0.f) << "rotor " << r;
++		EXPECT_NEAR(fabsf(tau_g2(2)), ROTOR_INERTIA * 1000.f, 1e-9f);
++		EXPECT_NEAR(tau_g2(0), 0.f, 1e-9f);
++		EXPECT_NEAR(tau_g2(1), 0.f, 1e-9f);
++	}
++
++	// G2: only yaw for parallel rotor axes, same sign as the drag effectiveness, I_r / dt * dw/du * mix
++	float w_hover[NUM_ROTORS];
++
++	for (auto &w : w_hover) {
++		w = W_MIN + (W_MAX - W_MIN) * U_HOVER;
++	}
++
++	const SquareMatrix3f g2 = indi.rotorInertiaEffectiveness(w_hover, DT);
++	const SquareMatrix3f m = indi.effectiveness(w_hover);
++	EXPECT_GT(g2(2, 2) * m(2, 2), 0.f);
++	EXPECT_NEAR(g2(0, 0), 0.f, 1e-6f);
++	EXPECT_NEAR(g2(1, 1), 0.f, 1e-6f);
++	float expected = 0.f;
++
++	for (int i = 0; i < NUM_ROTORS; i++) {
++		expected += ROTOR_INERTIA * (W_MAX - W_MIN) / DT * fabsf(indi.mix()(i, 2));
++	}
++
++	EXPECT_NEAR(g2(2, 2), expected, 1e-4f * expected);
++	// at the x500 hover point the rotor inertia dominates the yaw effectiveness within one step
++	printf("yaw effectiveness at hover: drag M %.3f, rotor inertia G2 %.3f Nm per normalized torque\n",
++	       (double)m(2, 2), (double)g2(2, 2));
++	EXPECT_GT(g2(2, 2), m(2, 2));
++}
++
++TEST(IndiRateControlTest, RotorInertiaSyncedEstimate)
++{
++	// open loop yaw excitation on a plant with rotor inertia: the torque estimate divided by J must
++	// track the filtered angular acceleration, only if the G2 branch is modelled
++	float error_ratio[2] {};
++
++	for (int with_g2 = 0; with_g2 < 2; with_g2++) {
++		IndiRateControl indi;
++		setupIndi(indi, INERTIA, 40.f, GAINS_DEFAULT, with_g2 ? ROTOR_INERTIA : 0.f);
++		Allocator allocator;
++		Plant plant{};
++		plant.rotor_inertia = ROTOR_INERTIA;
++		Gyro gyro(40.f);
++
++		float u[NUM_ROTORS];
++		allocator.allocate(Vector3f(), U_HOVER, u);
++		plant.setHover(u[0]);
++		indi.reset(Vector3f(), u, NUM_ROTORS);
++
++		float err_sq = 0.f, ref_sq = 0.f;
++
++		for (int k = 0; k < 1000; k++) {
++			const float t = k * DT;
++			// multi sine 3 .. 40 Hz
++			const float yaw = 0.05f * (sinf(2.f * M_PI_F * 3.f * t) + sinf(2.f * M_PI_F * 11.f * t)
++						   + sinf(2.f * M_PI_F * 23.f * t) + sinf(2.f * M_PI_F * 37.f * t));
++
++			// timing identified in SITL: the actuators of sample k-1 act on [t_k-1, t_k]
++			allocator.allocate(Vector3f(0.f, 0.f, yaw), U_HOVER, u);
++			plant.step(u, Vector3f(), DT);
++			indi.update(gyro.apply(plant.rate), Vector3f(), Vector3f(), u, NUM_ROTORS, nullptr, DT);
++			EXPECT_FALSE(indi.status().fault);
++
++			if (k > 100) {
++				const float est = indi.status().tau_f(2) / INERTIA(2);
++				const float meas = indi.status().rate_dot_f(2);
++				err_sq += (est - meas) * (est - meas);
++				ref_sq += meas * meas;
++			}
++		}
++
++		error_ratio[with_g2] = sqrtf(err_sq / ref_sq);
++	}
++
++	printf("yaw acceleration estimate error (rms / rms): without G2 %.3f, with G2 %.3f\n",
++	       (double)error_ratio[0], (double)error_ratio[1]);
++	EXPECT_GT(error_ratio[0], 0.5f);
++	EXPECT_LT(error_ratio[1], 0.1f);
++}
++
++TEST(IndiRateControlTest, RotorInertiaClosedLoopYaw)
++{
++	// yaw rate step on a plant with rotor inertia (1 sample transport delay as in runClosedLoop): with G2 the
++	// response matches the plant without rotor inertia, inertia errors x2 / x0.5 stay well damped
++	struct Case {
++		float plant_ir;
++		float ctrl_ir;
++	};
++
++	const Case cases[] {{0.f, 0.f}, {ROTOR_INERTIA, 0.f}, {ROTOR_INERTIA, ROTOR_INERTIA}, {2.f * ROTOR_INERTIA, ROTOR_INERTIA},
++		{0.5f * ROTOR_INERTIA, ROTOR_INERTIA}};
++	StepMetrics m[5];
++
++	for (int c = 0; c < 5; c++) {
++		Plant plant{};
++		plant.rotor_inertia = cases[c].plant_ir;
++		m[c] = runClosedLoop(INERTIA, 2, 1.f, 0.f, 0.05f, GAINS_DEFAULT, 2.f, plant, cases[c].ctrl_ir);
++		printf("yaw step plant I_r %.2e ctrl I_r %.2e: overshoot %.1f %%, settling %.3f s, u p2p end %.4f\n",
++		       (double)cases[c].plant_ir, (double)cases[c].ctrl_ir, (double)m[c].overshoot, (double)m[c].settling_time,
++		       (double)m[c].u_peak_to_peak_end);
++		EXPECT_LT(m[c].final_error, 2.f);
++		EXPECT_LT(m[c].overshoot, 10.f);
++	}
++
++	EXPECT_NEAR(m[2].overshoot, m[0].overshoot, 2.f);
++	EXPECT_NEAR(m[2].settling_time, m[0].settling_time, 0.03f);
++}
++
++TEST(IndiRateControlTest, RotorInertiaYawNoiseTransmission)
++{
++	// hover with gyro white noise (gz x500 IMU stddev): the yaw command is dominated by the differentiated
++	// noise J_zz * rate_dot_f / M_yaw. With the rotor inertia modelled the high frequency yaw effectiveness is
++	// M + G2 instead of M, the plant is matched and the motors move much less (gz SITL: 4.4x less)
++	float yaw_diff_rms[2] {};
++
++	for (int with_g2 = 0; with_g2 < 2; with_g2++) {
++		IndiRateControl indi;
++		setupIndi(indi, INERTIA, 40.f, GAINS_DEFAULT, with_g2 ? ROTOR_INERTIA : 0.f);
++		Allocator allocator;
++		Plant plant{};
++		plant.rotor_inertia = ROTOR_INERTIA;
++		Gyro gyro(40.f);
++		std::mt19937 rng(1);
++		std::normal_distribution<float> noise(0.f, 0.00087f);
++
++		float u[NUM_ROTORS];
++		allocator.allocate(Vector3f(), U_HOVER, u);
++		plant.setHover(u[0]);
++		indi.reset(Vector3f(), u, NUM_ROTORS);
++		Vector3f torque_sp{};
++		float yaw_prev = 0.f, sum_sq = 0.f;
++		int n = 0;
++
++		for (int k = 0; k < 2000; k++) {
++			allocator.allocate(torque_sp, U_HOVER, u);
++			plant.step(u, Vector3f(), DT);
++			const Vector3f rate_meas = gyro.apply(plant.rate + Vector3f(noise(rng), noise(rng), noise(rng)));
++			torque_sp = indi.update(rate_meas, Vector3f(), Vector3f(), u, NUM_ROTORS, nullptr, DT);
++			EXPECT_FALSE(indi.status().fault);
++
++			const float yaw = 0.25f * (u[0] + u[1] - u[2] - u[3]);
++
++			if (k > 250) {
++				sum_sq += (yaw - yaw_prev) * (yaw - yaw_prev);
++				n++;
++			}
++
++			yaw_prev = yaw;
++		}
++
++		yaw_diff_rms[with_g2] = sqrtf(sum_sq / n);
++	}
++
++	printf("yaw motor component diff rms with gyro noise: without G2 %.5f, with G2 %.5f\n",
++	       (double)yaw_diff_rms[0], (double)yaw_diff_rms[1]);
++	EXPECT_LT(yaw_diff_rms[1], 0.5f * yaw_diff_rms[0]);
++}
+diff --git a/src/modules/mc_rate_control/MulticopterRateControl.cpp b/src/modules/mc_rate_control/MulticopterRateControl.cpp
+index 7c2388df46..1082fd00c9 100644
+--- a/src/modules/mc_rate_control/MulticopterRateControl.cpp
++++ b/src/modules/mc_rate_control/MulticopterRateControl.cpp
+@@ -141,6 +141,7 @@ MulticopterRateControl::updateIndiParameters()
+ 	IndiRateControl::MotorParams motor{};
+ 	motor.kf = _param_mc_indi_kf.get();
+ 	motor.km = _param_mc_indi_km.get();
++	motor.rotor_inertia = _param_mc_indi_ir.get();
+ 	motor.w_min = _param_mc_indi_wmin.get();
+ 	motor.w_max = _param_mc_indi_wmax.get();
+ 	motor.tau_up = _param_mc_indi_tau_m.get();
+@@ -296,6 +297,7 @@ MulticopterRateControl::publishIndiStatus(const hrt_abstime &timestamp_sample, b
+ 	status.nu.copyTo(indi_status.nu);
+ 	status.rate_dot_f.copyTo(indi_status.omega_dot_f);
+ 	status.tau_f.copyTo(indi_status.tau_f);
++	status.tau_g2_f.copyTo(indi_status.tau_g2_f);
+ 	status.tau_cmd.copyTo(indi_status.tau_cmd);
+ 	status.tau_n_f.copyTo(indi_status.tau_n_f);
+ 	status.tau_n_cmd.copyTo(indi_status.tau_n_cmd);
+diff --git a/src/modules/mc_rate_control/MulticopterRateControl.hpp b/src/modules/mc_rate_control/MulticopterRateControl.hpp
+index 77c5a45f45..ae5d9f61ba 100644
+--- a/src/modules/mc_rate_control/MulticopterRateControl.hpp
++++ b/src/modules/mc_rate_control/MulticopterRateControl.hpp
+@@ -226,6 +226,7 @@ private:
+ 		(ParamFloat<px4::params::MC_INDI_TAU_MD>) _param_mc_indi_tau_md,
+ 		(ParamFloat<px4::params::MC_INDI_KF>) _param_mc_indi_kf,
+ 		(ParamFloat<px4::params::MC_INDI_KM>) _param_mc_indi_km,
++		(ParamFloat<px4::params::MC_INDI_IR>) _param_mc_indi_ir,
+ 		(ParamFloat<px4::params::MC_INDI_WMIN>) _param_mc_indi_wmin,
+ 		(ParamFloat<px4::params::MC_INDI_WMAX>) _param_mc_indi_wmax,
+ 		(ParamBool<px4::params::MC_INDI_RPM_FB>) _param_mc_indi_rpm_fb,
+diff --git a/src/modules/mc_rate_control/mc_indi_params.yaml b/src/modules/mc_rate_control/mc_indi_params.yaml
+index db31443ea5..7c48a1e827 100644
+--- a/src/modules/mc_rate_control/mc_indi_params.yaml
++++ b/src/modules/mc_rate_control/mc_indi_params.yaml
+@@ -148,6 +148,21 @@ parameters:
+       unit: m
+       decimal: 4
+       increment: 0.001
++    MC_INDI_IR:
++      description:
++        short: INDI rotor inertia
++        long: |-
++          Rotor and motor bell inertia about the spin axis, used for the rotor acceleration reaction torque
++          (G2 term, Smeur 2016). On a quadrotor it dominates the yaw effectiveness at high frequency. 0 disables
++          the term. Default gz x500 rotor link izz (2.65e-5) divided by rotorVelocitySlowdownSim (10): the
++          simulated joint spins 10 times slower than the modelled rotor speed.
++      type: float
++      default: 0.00000265
++      min: 0.0
++      max: 0.01
++      unit: kg m^2
++      decimal: 8
++      increment: 0.0000001
+     MC_INDI_WMIN:
+       description:
+         short: INDI rotor speed at zero motor command

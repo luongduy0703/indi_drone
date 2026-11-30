@@ -1,0 +1,216 @@
+From 9dbb0152fe80b38bc4c2ce312eb7a47616b0ba66 Mon Sep 17 00:00:00 2001
+From: luongduy <tranluongduy99@gmail.com>
+Date: Tue, 20 Oct 2026 16:59:46 +0700
+Subject: [PATCH 05/17] fix(mc_rate_control): INDI takeoff hold until airborne
+
+maybe_landed and ground_contact clear while the motors spool up on the
+ground (gz x500: 2.4 s before liftoff), the INDI increments then wound up
+against the ground (up to 0.1 Nm) and were released at liftoff.
+
+Keep the landed hold after the land detector cleared until the vehicle
+climbed MC_INDI_TO_DZ (0.15 m) above the arming altitude, climbs faster
+than MC_INDI_TO_VZ (0.3 m/s) or MC_INDI_TO_TMO (3 s) elapsed. Only
+landed / maybe_landed re-engage it in flight. indi_status.takeoff_hold.
+
+gz SITL: hold released 0.22 s after liftoff (ground truth), torque
+setpoint before liftoff 0.001, takeoff attitude error 2.0/2.4 deg
+(PID 3.2/3.6 deg).
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ msg/IndiStatus.msg                            |  3 +-
+ .../MulticopterRateControl.cpp                | 37 ++++++++++++++++++-
+ .../MulticopterRateControl.hpp                | 21 +++++++++++
+ .../mc_rate_control/mc_indi_params.yaml       | 36 ++++++++++++++++++
+ 4 files changed, 95 insertions(+), 2 deletions(-)
+
+diff --git a/msg/IndiStatus.msg b/msg/IndiStatus.msg
+index 6d9b9eefa6..4f7933c1d1 100644
+--- a/msg/IndiStatus.msg
++++ b/msg/IndiStatus.msg
+@@ -19,7 +19,8 @@ float32[3] tau_n_cmd            # [-] [@range -1, 1] INDI torque setpoint in all
+ uint8 delta_limited             # [-] Torque increment limit active, bitmask (1 roll, 2 pitch, 4 yaw)
+ uint8 hold_limited              # [-] Landed hold output limit (MC_*_INT_LIM) active, bitmask (1 roll, 2 pitch, 4 yaw)
+ bool fault                      # INDI fault latched (fallback to PID until disarm)
+-bool landed_hold                # Landed / maybe landed / disarmed: no incremental accumulation
++bool landed_hold                # Landed / maybe landed / disarmed / takeoff hold: no incremental accumulation
++bool takeoff_hold               # Part of landed_hold after the land detector cleared, until airborne (MC_INDI_TO_*)
+ bool rpm_feedback               # Measured rotor speeds used instead of the motor model
+ 
+ uint32 actuator_age_us          # [us] Age of the actuator_motors sample used (gyro sample time - actuator timestamp_sample)
+diff --git a/src/modules/mc_rate_control/MulticopterRateControl.cpp b/src/modules/mc_rate_control/MulticopterRateControl.cpp
+index f3e02ed89b..81eaf2251c 100644
+--- a/src/modules/mc_rate_control/MulticopterRateControl.cpp
++++ b/src/modules/mc_rate_control/MulticopterRateControl.cpp
+@@ -284,6 +284,39 @@ MulticopterRateControl::rotorSpeedFeedback(const hrt_abstime &now)
+ 	return ((found & required) == required) ? _rotor_speed_meas : nullptr;
+ }
+ 
++bool
++MulticopterRateControl::updateIndiLandedHold(const hrt_abstime &now)
++{
++	_vehicle_local_position_sub.update(&_vehicle_local_position);
++
++	const bool armed = _vehicle_control_mode.flag_armed;
++
++	if (armed && !_was_armed) {
++		_z_at_arming = _vehicle_local_position.z_valid ? _vehicle_local_position.z : NAN;
++	}
++
++	_was_armed = armed;
++
++	if (!armed || _landed || _maybe_landed) {
++		_indi_takeoff_hold = true;
++		_landed_cleared_time = now;
++
++	} else if (_indi_takeoff_hold) {
++		const bool climbed = PX4_ISFINITE(_z_at_arming) && _vehicle_local_position.z_valid
++				     && (_z_at_arming - _vehicle_local_position.z) > _param_mc_indi_to_dz.get();
++		const bool climbing = _vehicle_local_position.v_z_valid
++				      && -_vehicle_local_position.vz > _param_mc_indi_to_vz.get();
++		const bool timeout = (now - _landed_cleared_time) > static_cast<hrt_abstime>(_param_mc_indi_to_tmo.get() * 1e6f);
++
++		// ground_contact clears with the throttle as well (spool up on the ground), it only keeps the hold
++		if (climbed || climbing || timeout) {
++			_indi_takeoff_hold = false;
++		}
++	}
++
++	return _indi_takeoff_hold;
++}
++
+ void
+ MulticopterRateControl::publishIndiStatus(const hrt_abstime &timestamp_sample, bool rpm_feedback)
+ {
+@@ -303,6 +336,7 @@ MulticopterRateControl::publishIndiStatus(const hrt_abstime &timestamp_sample, b
+ 	indi_status.hold_limited = status.hold_limited;
+ 	indi_status.fault = _indi_fault_latched;
+ 	indi_status.landed_hold = status.landed_hold;
++	indi_status.takeoff_hold = _indi_takeoff_hold && !_landed && !_maybe_landed && _vehicle_control_mode.flag_armed;
+ 	indi_status.rpm_feedback = rpm_feedback;
+ 	indi_status.actuator_age_us = (_actuator_motors.timestamp_sample > 0 && timestamp_sample > _actuator_motors.timestamp_sample)
+ 				      ? (uint32_t)(timestamp_sample - _actuator_motors.timestamp_sample) : 0;
+@@ -354,6 +388,7 @@ MulticopterRateControl::Run()
+ 			if (_vehicle_land_detected_sub.copy(&vehicle_land_detected)) {
+ 				_landed = vehicle_land_detected.landed;
+ 				_maybe_landed = vehicle_land_detected.maybe_landed;
++				_ground_contact = vehicle_land_detected.ground_contact;
+ 			}
+ 		}
+ 
+@@ -451,7 +486,7 @@ MulticopterRateControl::Run()
+ 				PX4_INFO("INDI fault cleared (disarmed)");
+ 			}
+ 
+-			const bool landed_hold = !_vehicle_control_mode.flag_armed || _landed || _maybe_landed;
++			const bool landed_hold = updateIndiLandedHold(now);
+ 			const float *rotor_speed = _param_mc_indi_rpm_fb.get() ? rotorSpeedFeedback(now) : nullptr;
+ 			Vector3f torque_indi{};
+ 
+diff --git a/src/modules/mc_rate_control/MulticopterRateControl.hpp b/src/modules/mc_rate_control/MulticopterRateControl.hpp
+index 9d8df9111e..1802fa6f56 100644
+--- a/src/modules/mc_rate_control/MulticopterRateControl.hpp
++++ b/src/modules/mc_rate_control/MulticopterRateControl.hpp
+@@ -62,6 +62,7 @@
+ #include <uORB/topics/vehicle_control_mode.h>
+ #include <uORB/topics/vehicle_imu_status.h>
+ #include <uORB/topics/vehicle_land_detected.h>
++#include <uORB/topics/vehicle_local_position.h>
+ #include <uORB/topics/vehicle_rates_setpoint.h>
+ #include <uORB/topics/vehicle_status.h>
+ #include <uORB/topics/vehicle_thrust_setpoint.h>
+@@ -110,6 +111,14 @@ private:
+ 
+ 	void publishIndiStatus(const hrt_abstime &timestamp_sample, bool rpm_feedback);
+ 
++	/**
++	 * INDI landed hold: on while disarmed / landed / maybe landed and after takeoff until the vehicle is
++	 * airborne (climbed MC_INDI_TO_DZ above the arming altitude, climb rate above MC_INDI_TO_VZ, or
++	 * MC_INDI_TO_TMO after the land detector cleared). maybe_landed and ground_contact already clear while the
++	 * motors spool up on the ground, the increments would wind up there. Only landed / maybe landed re-engage it.
++	 */
++	bool updateIndiLandedHold(const hrt_abstime &now);
++
+ 	RateControl _rate_control; ///< class for rate control calculations
+ 	IndiRateControl _indi_control; ///< INDI rate control, runs continuously to stay initialized
+ 
+@@ -122,6 +131,7 @@ private:
+ 	uORB::Subscription _vehicle_control_mode_sub{ORB_ID(vehicle_control_mode)};
+ 	uORB::Subscription _vehicle_imu_status_sub{ORB_ID(vehicle_imu_status)};
+ 	uORB::Subscription _vehicle_land_detected_sub{ORB_ID(vehicle_land_detected)};
++	uORB::Subscription _vehicle_local_position_sub{ORB_ID(vehicle_local_position)};
+ 	uORB::Subscription _vehicle_rates_setpoint_sub{ORB_ID(vehicle_rates_setpoint)};
+ 	uORB::Subscription _vehicle_status_sub{ORB_ID(vehicle_status)};
+ 
+@@ -141,6 +151,14 @@ private:
+ 
+ 	bool _landed{true};
+ 	bool _maybe_landed{true};
++	bool _ground_contact{true};
++
++	// INDI takeoff hold
++	bool _indi_takeoff_hold{true};
++	bool _was_armed{false};
++	float _z_at_arming{NAN};                ///< [m] local position z (down) when armed
++	hrt_abstime _landed_cleared_time{0};    ///< last time landed or maybe_landed was set
++	vehicle_local_position_s _vehicle_local_position{};
+ 
+ 	hrt_abstime _last_run{0};
+ 
+@@ -224,6 +242,9 @@ private:
+ 		(ParamFloat<px4::params::MC_INDI_TAU_MD>) _param_mc_indi_tau_md,
+ 		(ParamFloat<px4::params::MC_INDI_KF>) _param_mc_indi_kf,
+ 		(ParamFloat<px4::params::MC_INDI_KM>) _param_mc_indi_km,
++		(ParamFloat<px4::params::MC_INDI_TO_DZ>) _param_mc_indi_to_dz,
++		(ParamFloat<px4::params::MC_INDI_TO_VZ>) _param_mc_indi_to_vz,
++		(ParamFloat<px4::params::MC_INDI_TO_TMO>) _param_mc_indi_to_tmo,
+ 		(ParamFloat<px4::params::MC_INDI_IR>) _param_mc_indi_ir,
+ 		(ParamFloat<px4::params::MC_INDI_WMIN>) _param_mc_indi_wmin,
+ 		(ParamFloat<px4::params::MC_INDI_WMAX>) _param_mc_indi_wmax,
+diff --git a/src/modules/mc_rate_control/mc_indi_params.yaml b/src/modules/mc_rate_control/mc_indi_params.yaml
+index 7c48a1e827..e8ec51d947 100644
+--- a/src/modules/mc_rate_control/mc_indi_params.yaml
++++ b/src/modules/mc_rate_control/mc_indi_params.yaml
+@@ -163,6 +163,42 @@ parameters:
+       unit: kg m^2
+       decimal: 8
+       increment: 0.0000001
++    MC_INDI_TO_DZ:
++      description:
++        short: INDI takeoff hold release altitude
++        long: |-
++          The landed hold (no incremental accumulation) stays on after the land detector cleared until the
++          vehicle climbed this height above the arming altitude, MC_INDI_TO_VZ or MC_INDI_TO_TMO.
++          maybe_landed and ground_contact clear while the motors spool up on the ground.
++      type: float
++      default: 0.15
++      min: 0.0
++      max: 5.0
++      unit: m
++      decimal: 2
++      increment: 0.01
++    MC_INDI_TO_VZ:
++      description:
++        short: INDI takeoff hold release climb rate
++        long: Release the takeoff hold above this climb rate (estimated), see MC_INDI_TO_DZ.
++      type: float
++      default: 0.3
++      min: 0.0
++      max: 5.0
++      unit: m/s
++      decimal: 2
++      increment: 0.05
++    MC_INDI_TO_TMO:
++      description:
++        short: INDI takeoff hold timeout
++        long: Release the takeoff hold this long after the land detector cleared, see MC_INDI_TO_DZ.
++      type: float
++      default: 3.0
++      min: 0.0
++      max: 30.0
++      unit: s
++      decimal: 1
++      increment: 0.1
+     MC_INDI_WMIN:
+       description:
+         short: INDI rotor speed at zero motor command

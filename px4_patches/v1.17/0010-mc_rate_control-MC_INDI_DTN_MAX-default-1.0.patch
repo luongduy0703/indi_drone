@@ -1,0 +1,83 @@
+From 5e6739d78169bcb9a6d849c5d35efc7f21458ace Mon Sep 17 00:00:00 2001
+From: luongduy <tranluongduy99@gmail.com>
+Date: Wed, 21 Oct 2026 00:37:15 +0700
+Subject: [PATCH 10/17] mc_rate_control: MC_INDI_DTN_MAX default 1.0
+
+The increment limit is relative to the filtered achieved torque, so 0.25
+delayed motor saturation by about 80 ms and made a 2.5 Nm roll pulse
+worse than PID (57 vs 37 deg). With 1.0 it is 32 deg, no limit activity
+in normal flight and unchanged hover vibration. The description states
+the limit is a numerical fault guard, not response shaping.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ src/lib/rate_control/indi_rate_control.hpp      |  2 +-
+ src/lib/rate_control/indi_rate_control_test.cpp |  5 +++--
+ src/modules/mc_rate_control/mc_indi_params.yaml | 10 ++++++++--
+ 3 files changed, 12 insertions(+), 5 deletions(-)
+
+diff --git a/src/lib/rate_control/indi_rate_control.hpp b/src/lib/rate_control/indi_rate_control.hpp
+index df28c75278..7bf6cd4548 100644
+--- a/src/lib/rate_control/indi_rate_control.hpp
++++ b/src/lib/rate_control/indi_rate_control.hpp
+@@ -216,7 +216,7 @@ private:
+ 	// configuration
+ 	matrix::Vector3f _inertia{0.02389f, 0.02389f, 0.04400f};
+ 	matrix::Vector3f _gains{25.f, 25.f, 12.f};
+-	float _delta_limit{0.25f};
++	float _delta_limit{1.f};
+ 	float _hover_actuator{0.6f};
+ 	matrix::Vector3f _hold_limit{0.3f, 0.3f, 0.3f};
+ 	matrix::SquareMatrix3f _effectiveness_hover_inv{};
+diff --git a/src/lib/rate_control/indi_rate_control_test.cpp b/src/lib/rate_control/indi_rate_control_test.cpp
+index 755ea8a50b..ed08abccb5 100644
+--- a/src/lib/rate_control/indi_rate_control_test.cpp
++++ b/src/lib/rate_control/indi_rate_control_test.cpp
+@@ -56,6 +56,7 @@ constexpr float TAU_UP = 0.0125f;                       // timeConstantUp
+ constexpr float TAU_DOWN = 0.025f;                      // timeConstantDown
+ constexpr float U_HOVER = 0.729f;                       // 2.064 kg * 9.81 / 4 = kf (W_MIN + 850 u)^2
+ constexpr float ROTOR_INERTIA = 2.649858e-06f;           // rotor_n izz / rotorVelocitySlowdownSim 10
++constexpr float DELTA_LIMIT = 1.f;                       // MC_INDI_DTN_MAX
+ 
+ const Vector3f POSITION[NUM_ROTORS] {{0.174f, 0.174f, 0.f}, {-0.174f, -0.174f, 0.f}, {0.174f, -0.174f, 0.f}, {-0.174f, 0.174f, 0.f}};
+ const Vector3f AXIS[NUM_ROTORS] {{0.f, 0.f, -1.f}, {0.f, 0.f, -1.f}, {0.f, 0.f, -1.f}, {0.f, 0.f, -1.f}};
+@@ -87,7 +88,7 @@ void setupIndi(IndiRateControl &indi, const Vector3f &inertia, float gyro_cutoff
+ 
+ 	indi.setInertia(inertia);
+ 	indi.setGains(gains);
+-	indi.setDeltaTorqueLimit(0.25f);
++	indi.setDeltaTorqueLimit(DELTA_LIMIT);
+ 	indi.setHoverActuator(U_HOVER);
+ 	indi.setHoldTorqueLimit(Vector3f(0.3f, 0.3f, 0.3f)); // MC_RR/PR/YR_INT_LIM defaults
+ 	ASSERT_TRUE(indi.setRotorGeometry(NUM_ROTORS, POSITION, AXIS, CT, CA_KM));
+@@ -532,7 +533,7 @@ TEST(IndiRateControlTest, DeltaTorqueLimit)
+ 	EXPECT_EQ(indi.status().delta_limited, 0b111);
+ 
+ 	for (int j = 0; j < 3; j++) {
+-		EXPECT_LE(fabsf(indi.status().delta_tau_n(j)), 0.25f + 1e-6f);
++		EXPECT_LE(fabsf(indi.status().delta_tau_n(j)), DELTA_LIMIT + 1e-6f);
+ 	}
+ }
+ 
+diff --git a/src/modules/mc_rate_control/mc_indi_params.yaml b/src/modules/mc_rate_control/mc_indi_params.yaml
+index eaed2ac9ef..1ca7df302c 100644
+--- a/src/modules/mc_rate_control/mc_indi_params.yaml
++++ b/src/modules/mc_rate_control/mc_indi_params.yaml
+@@ -258,9 +258,15 @@ parameters:
+     MC_INDI_DTN_MAX:
+       description:
+         short: INDI maximum torque increment per step
+-        long: Limits the normalized torque increment added to the achieved torque in one control step.
++        long: |-
++          Limits the normalized torque increment added to the filtered achieved torque in one control step.
++          This is a guard against numerical faults (e.g. a gyro or rotor speed glitch producing a huge
++          increment), not a response shaping parameter: it should not be active in normal flight, including
++          large disturbances. The increment is relative to the filtered torque, so a small value delays motor
++          saturation by several steps (0.25: about 80 ms on gz x500) and degrades disturbance rejection.
++          Tune the response with MC_INDI_KR/KP/KY instead.
+       type: float
+-      default: 0.25
++      default: 1.0
+       min: 0.01
+       max: 2.0
+       decimal: 2

@@ -1,0 +1,1339 @@
+From f3bfa27a29abed846291891e7594fda7ae4bd467 Mon Sep 17 00:00:00 2001
+From: luongduy <tranluongduy99@gmail.com>
+Date: Tue, 20 Oct 2026 15:17:02 +0700
+Subject: [PATCH 01/17] feat(rate_control): add IndiRateControl torque-level
+ INDI library
+
+Add an incremental nonlinear dynamic inversion (INDI) angular rate
+controller next to RateControl:
+
+- nu = K (rate_sp - rate) + ff, tau_cmd = tau_f + J (nu - rate_dot_f)
+- achieved torque estimated from allocated actuator_motors through a
+  first order motor model, expressed both in Nm and in allocator units
+  ((B u) .* scale, rebuilt from the CA_ROTOR geometry like
+  ControlAllocationPseudoInverse)
+- Nm -> normalized torque increment through M = dtau/du * mix,
+  evaluated from the individual rotor speeds every step
+- synchronous filtering: half-sample delay for the finite difference,
+  mirror of the gyro notch/LPF chain at gyro rate, same Butterworth
+  (fcut) on rate_dot and torque
+- per-step increment limit, latched fault on non-finite values or a
+  singular effectiveness
+
+RateControl gets setIntegralForOutput() for bumpless transfer.
+
+Unit tests compare against the real allocator, check M^-1, filter
+synchronization, fault handling and a closed loop with model mismatch.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ src/lib/rate_control/CMakeLists.txt           |  10 +
+ src/lib/rate_control/indi_rate_control.cpp    | 405 ++++++++++++
+ src/lib/rate_control/indi_rate_control.hpp    | 219 +++++++
+ .../rate_control/indi_rate_control_test.cpp   | 594 ++++++++++++++++++
+ src/lib/rate_control/rate_control.cpp         |  15 +
+ src/lib/rate_control/rate_control.hpp         |   8 +
+ 6 files changed, 1251 insertions(+)
+ create mode 100644 src/lib/rate_control/indi_rate_control.cpp
+ create mode 100644 src/lib/rate_control/indi_rate_control.hpp
+ create mode 100644 src/lib/rate_control/indi_rate_control_test.cpp
+
+diff --git a/src/lib/rate_control/CMakeLists.txt b/src/lib/rate_control/CMakeLists.txt
+index f95b133eea..14709c44ec 100644
+--- a/src/lib/rate_control/CMakeLists.txt
++++ b/src/lib/rate_control/CMakeLists.txt
+@@ -40,3 +40,13 @@ target_include_directories(RateControl PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+ target_link_libraries(RateControl PRIVATE mathlib)
+ 
+ px4_add_unit_gtest(SRC rate_control_test.cpp LINKLIBS RateControl)
++
++px4_add_library(IndiRateControl
++	indi_rate_control.cpp
++	indi_rate_control.hpp
++)
++target_compile_options(IndiRateControl PRIVATE ${MAX_CUSTOM_OPT_LEVEL})
++target_include_directories(IndiRateControl PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
++target_link_libraries(IndiRateControl PRIVATE mathlib)
++
++px4_add_unit_gtest(SRC indi_rate_control_test.cpp LINKLIBS IndiRateControl RateControl ControlAllocation)
+diff --git a/src/lib/rate_control/indi_rate_control.cpp b/src/lib/rate_control/indi_rate_control.cpp
+new file mode 100644
+index 0000000000..5974bec6c9
+--- /dev/null
++++ b/src/lib/rate_control/indi_rate_control.cpp
+@@ -0,0 +1,405 @@
++/****************************************************************************
++ *
++ *   Copyright (c) 2026 PX4 Development Team. All rights reserved.
++ *
++ * Redistribution and use in source and binary forms, with or without
++ * modification, are permitted provided that the following conditions
++ * are met:
++ *
++ * 1. Redistributions of source code must retain the above copyright
++ *    notice, this list of conditions and the following disclaimer.
++ * 2. Redistributions in binary form must reproduce the above copyright
++ *    notice, this list of conditions and the following disclaimer in
++ *    the documentation and/or other materials provided with the
++ *    distribution.
++ * 3. Neither the name PX4 nor the names of its contributors may be
++ *    used to endorse or promote products derived from this software
++ *    without specific prior written permission.
++ *
++ * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
++ * "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
++ * LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS
++ * FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE
++ * COPYRIGHT OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT,
++ * INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING,
++ * BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS
++ * OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED
++ * AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT
++ * LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN
++ * ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
++ * POSSIBILITY OF SUCH DAMAGE.
++ *
++ ****************************************************************************/
++
++/**
++ * @file indi_rate_control.cpp
++ */
++
++#include "indi_rate_control.hpp"
++#include <px4_platform_common/defines.h>
++
++using namespace matrix;
++
++static bool isFiniteVector(const Vector3f &v)
++{
++	return PX4_ISFINITE(v(0)) && PX4_ISFINITE(v(1)) && PX4_ISFINITE(v(2));
++}
++
++void IndiRateControl::setFilterParams(const FilterParams &params)
++{
++	_filter_params = params;
++
++	// the gyro filters run at the gyro rate, the torque estimate is held between loop updates (ZOH)
++	_gyro_substeps = math::max(1, static_cast<int>(lroundf(params.gyro_rate_hz / params.loop_rate_hz)));
++
++	for (int i = 0; i < 3; i++) {
++		_lpf_rate_dot[i].set_cutoff_frequency(params.loop_rate_hz, params.cutoff_hz);
++	}
++
++	for (int i = 0; i < 6; i++) {
++		_lpf_tau[i].set_cutoff_frequency(params.loop_rate_hz, params.cutoff_hz);
++		_lpf_gyro_mirror[i].set_cutoff_frequency(params.gyro_rate_hz, params.gyro_cutoff_hz);
++
++		_nf0_enabled = params.gyro_nf0_hz > 0.f
++			       && _nf0_gyro_mirror[i].setParameters(params.gyro_rate_hz, params.gyro_nf0_hz, params.gyro_nf0_bw);
++		_nf1_enabled = params.gyro_nf1_hz > 0.f
++			       && _nf1_gyro_mirror[i].setParameters(params.gyro_rate_hz, params.gyro_nf1_hz, params.gyro_nf1_bw);
++	}
++
++	_initialized = false;
++}
++
++bool IndiRateControl::setRotorGeometry(int num_rotors, const Vector3f position[], const Vector3f axis[],
++				       const float ct[], const float km[])
++{
++	if (num_rotors <= 0 || num_rotors > MAX_ROTORS) {
++		return false;
++	}
++
++	// allocator effectiveness, see ActuatorEffectivenessRotors::computeEffectivenessMatrix()
++	Matrix<float, 6, MAX_ROTORS> effectiveness{};
++
++	for (int i = 0; i < num_rotors; i++) {
++		const float axis_norm = axis[i].norm();
++
++		if (axis_norm < FLT_EPSILON || fabsf(ct[i]) < FLT_EPSILON) {
++			return false;
++		}
++
++		const Vector3f a = axis[i] / axis_norm;
++		const Vector3f moment = ct[i] * position[i].cross(a) - ct[i] * km[i] * a;
++		const Vector3f thrust = ct[i] * a;
++
++		for (int j = 0; j < 3; j++) {
++			effectiveness(j, i) = moment(j);
++			effectiveness(j + 3, i) = thrust(j);
++		}
++
++		_rotor_arm[i] = position[i].cross(a);
++		_rotor_axis[i] = a;
++		_rotor_dir[i] = (km[i] > 0.f) ? 1.f : ((km[i] < 0.f) ? -1.f : 0.f);
++	}
++
++	// normalized pseudo-inverse, see ControlAllocationPseudoInverse::updateControlAllocationMatrixScale()
++	// and normalizeControlAllocationMatrix() with normalize_rpy = true (multicopter)
++	Matrix<float, MAX_ROTORS, 6> mix;
++
++	if (!geninv(effectiveness, mix)) {
++		return false;
++	}
++
++	int num_non_zero_roll_torque = 0;
++	int num_non_zero_pitch_torque = 0;
++
++	for (int i = 0; i < MAX_ROTORS; i++) {
++		if (fabsf(mix(i, 0)) > 1e-3f) {
++			++num_non_zero_roll_torque;
++		}
++
++		if (fabsf(mix(i, 1)) > 1e-3f) {
++			++num_non_zero_pitch_torque;
++		}
++	}
++
++	float roll_norm_scale = 1.f;
++
++	if (num_non_zero_roll_torque > 0) {
++		roll_norm_scale = sqrtf(mix.col(0).norm_squared() / (num_non_zero_roll_torque / 2.f));
++	}
++
++	float pitch_norm_scale = 1.f;
++
++	if (num_non_zero_pitch_torque > 0) {
++		pitch_norm_scale = sqrtf(mix.col(1).norm_squared() / (num_non_zero_pitch_torque / 2.f));
++	}
++
++	_scale(0) = fmaxf(roll_norm_scale, pitch_norm_scale);
++	_scale(1) = _scale(0);
++	_scale(2) = mix.col(2).max();
++
++	if (_scale(0) > FLT_EPSILON) {
++		mix.col(0) /= _scale(0);
++		mix.col(1) /= _scale(1);
++	}
++
++	if (_scale(2) > FLT_EPSILON) {
++		mix.col(2) /= _scale(2);
++	}
++
++	for (int i = 0; i < MAX_ROTORS; i++) {
++		for (int j = 0; j < 3; j++) {
++			_mix(i, j) = (fabsf(mix(i, j)) < 1e-3f) ? 0.f : mix(i, j);
++			_B_torque(j, i) = effectiveness(j, i);
++		}
++	}
++
++	_num_rotors = num_rotors;
++	_initialized = false;
++	return true;
++}
++
++Vector3f IndiRateControl::rotorMoment(int i) const
++{
++	return _rotor_arm[i] - _motor.km * _rotor_dir[i] * _rotor_axis[i];
++}
++
++float IndiRateControl::rotorSpeedCommand(float actuator) const
++{
++	// NaN or negative: motor stopped (FunctionMotors maps it to NAN -> disarmed output value 0)
++	if (!PX4_ISFINITE(actuator) || actuator < -FLT_EPSILON) {
++		return 0.f;
++	}
++
++	float signal = math::constrain(actuator, 0.f, 1.f);
++
++	// inverse thrust model, see FunctionMotors::updateValues()
++	const float a = _motor.thr_mdl_fac;
++
++	if (a > FLT_EPSILON && a <= 1.f && signal > FLT_EPSILON) {
++		const float b = 1.f - a;
++		signal = -b / (2.f * a) + sqrtf(b * b / (4.f * a * a) + signal / a);
++	}
++
++	return _motor.w_min + (_motor.w_max - _motor.w_min) * signal;
++}
++
++float IndiRateControl::actuatorFromRotorSpeed(float rotor_speed) const
++{
++	const float range = _motor.w_max - _motor.w_min;
++	const float signal = (range > FLT_EPSILON) ? math::constrain((rotor_speed - _motor.w_min) / range, 0.f, 1.f) : 0.f;
++	const float a = _motor.thr_mdl_fac;
++	return a * signal * signal + (1.f - a) * signal;
++}
++
++Vector3f IndiRateControl::physicalTorque(const float rotor_speed[]) const
++{
++	Vector3f torque{};
++
++	for (int i = 0; i < _num_rotors; i++) {
++		torque += _motor.kf * rotor_speed[i] * rotor_speed[i] * rotorMoment(i);
++	}
++
++	return torque;
++}
++
++Vector3f IndiRateControl::normalizedTorque(const float rotor_speed[]) const
++{
++	// allocated control as computed by ControlAllocation::getAllocatedControl() (trim = 0 for rotors)
++	Vector<float, MAX_ROTORS> u{};
++
++	for (int i = 0; i < _num_rotors; i++) {
++		u(i) = actuatorFromRotorSpeed(rotor_speed[i]);
++	}
++
++	return (_B_torque * u).emult(_scale);
++}
++
++SquareMatrix3f IndiRateControl::effectiveness(const float rotor_speed[]) const
++{
++	// d(tau_phys)/du per rotor: dT/du = dT/dw * dw/ds * ds/du
++	Matrix<float, 3, MAX_ROTORS> torque_jacobian{};
++	const float range = _motor.w_max - _motor.w_min;
++	const float a = _motor.thr_mdl_fac;
++
++	for (int i = 0; i < _num_rotors; i++) {
++		// a stopped rotor still gets the effectiveness of the idle speed, keeps M invertible on the ground
++		const float w = math::max(rotor_speed[i], _motor.w_min);
++		const float signal = (range > FLT_EPSILON) ? math::constrain((w - _motor.w_min) / range, 0.f, 1.f) : 0.f;
++		const float ds_du = 1.f / math::max(2.f * a * signal + 1.f - a, FLT_EPSILON);
++		const float dthrust_du = 2.f * _motor.kf * w * range * ds_du;
++		const Vector3f moment = rotorMoment(i) * dthrust_du;
++
++		for (int j = 0; j < 3; j++) {
++			torque_jacobian(j, i) = moment(j);
++		}
++	}
++
++	return SquareMatrix3f(torque_jacobian * _mix);
++}
++
++void IndiRateControl::updateRotorSpeeds(const float actuators[], int num_actuators, const float *rotor_speed_meas,
++					float dt)
++{
++	for (int i = 0; i < _num_rotors; i++) {
++		if (rotor_speed_meas != nullptr) {
++			if (PX4_ISFINITE(rotor_speed_meas[i])) {
++				_rotor_speed[i] = rotor_speed_meas[i];
++			}
++
++			continue;
++		}
++
++		const float command = (i < num_actuators) ? rotorSpeedCommand(actuators[i]) : 0.f;
++		const float time_constant = (command > _rotor_speed[i]) ? _motor.tau_up : _motor.tau_down;
++		const float alpha = (time_constant > FLT_EPSILON) ? 1.f - expf(-dt / time_constant) : 1.f;
++		_rotor_speed[i] += alpha * (command - _rotor_speed[i]);
++	}
++}
++
++void IndiRateControl::resetFilters(const Vector3f &tau, const Vector3f &tau_n)
++{
++	for (int i = 0; i < 6; i++) {
++		const float value = (i < 3) ? tau(i) : tau_n(i - 3);
++		_nf0_gyro_mirror[i].reset(value);
++		_nf1_gyro_mirror[i].reset(value);
++		_lpf_gyro_mirror[i].reset(value);
++		_lpf_tau[i].reset(value);
++	}
++
++	for (int i = 0; i < 3; i++) {
++		_lpf_rate_dot[i].reset(0.f);
++	}
++
++	_status.tau_f = tau;
++	_status.tau_n_f = tau_n;
++	_status.rate_dot_f.zero();
++}
++
++void IndiRateControl::filterTorque(const Vector3f &tau, const Vector3f &tau_n)
++{
++	for (int i = 0; i < 6; i++) {
++		const float input = (i < 3) ? tau(i) : tau_n(i - 3);
++		float value = input;
++
++		// same cascade as VehicleAngularVelocity::FilterAngularVelocity(): notch 0, notch 1, low-pass
++		for (int n = 0; n < _gyro_substeps; n++) {
++			value = input;
++
++			if (_nf0_enabled) {
++				value = _nf0_gyro_mirror[i].apply(value);
++			}
++
++			if (_nf1_enabled) {
++				value = _nf1_gyro_mirror[i].apply(value);
++			}
++
++			value = _lpf_gyro_mirror[i].apply(value);
++		}
++
++		value = _lpf_tau[i].apply(value);
++
++		if (i < 3) {
++			_status.tau_f(i) = value;
++
++		} else {
++			_status.tau_n_f(i - 3) = value;
++		}
++	}
++}
++
++void IndiRateControl::reset(const Vector3f &rate, const float actuators[], int num_actuators,
++			    const float *rotor_speed_meas)
++{
++	for (int i = 0; i < MAX_ROTORS; i++) {
++		if (i >= _num_rotors) {
++			_rotor_speed[i] = 0.f;
++
++		} else if (rotor_speed_meas != nullptr && PX4_ISFINITE(rotor_speed_meas[i])) {
++			_rotor_speed[i] = rotor_speed_meas[i];
++
++		} else {
++			_rotor_speed[i] = (i < num_actuators) ? rotorSpeedCommand(actuators[i]) : 0.f;
++		}
++	}
++
++	_tau_raw_prev = physicalTorque(_rotor_speed);
++	_tau_n_raw_prev = normalizedTorque(_rotor_speed);
++	resetFilters(_tau_raw_prev, _tau_n_raw_prev);
++
++	_rate_prev = isFiniteVector(rate) ? rate : Vector3f{};
++	_status.nu.zero();
++	_status.tau_cmd = _status.tau_f;
++	_status.delta_tau_n.zero();
++	_status.delta_limited = false;
++	_initialized = true;
++}
++
++Vector3f IndiRateControl::update(const Vector3f &rate, const Vector3f &rate_sp, const Vector3f &rate_dot_sp,
++				 const float actuators[], int num_actuators, const float *rotor_speed_meas, float dt)
++{
++	if (_num_rotors == 0 || !(dt > FLT_EPSILON) || !isFiniteVector(rate) || !isFiniteVector(rate_sp)
++	    || !isFiniteVector(rate_dot_sp)) {
++		_status.fault = true;
++		return isFiniteVector(_status.tau_n_f) ? _status.tau_n_f : Vector3f{};
++	}
++
++	if (!_initialized) {
++		reset(rate, actuators, num_actuators, rotor_speed_meas);
++	}
++
++	// achieved torque estimate from the allocated actuators
++	updateRotorSpeeds(actuators, num_actuators, rotor_speed_meas, dt);
++	const Vector3f tau_raw = physicalTorque(_rotor_speed);
++	const Vector3f tau_n_raw = normalizedTorque(_rotor_speed);
++
++	// the backward difference of the rate is the mean acceleration over the last interval,
++	// i.e. delayed by half a sample: delay the torque by the same amount
++	filterTorque(0.5f * (tau_raw + _tau_raw_prev), 0.5f * (tau_n_raw + _tau_n_raw_prev));
++	_tau_raw_prev = tau_raw;
++	_tau_n_raw_prev = tau_n_raw;
++
++	// angular acceleration estimate, same final filter as the torque
++	const Vector3f rate_dot_raw = (rate - _rate_prev) / dt;
++	_rate_prev = rate;
++
++	for (int i = 0; i < 3; i++) {
++		_status.rate_dot_f(i) = _lpf_rate_dot[i].apply(rate_dot_raw(i));
++	}
++
++	// INDI control law
++	_status.nu = _gains.emult(rate_sp - rate) + rate_dot_sp;
++	const Vector3f delta_tau = _inertia.emult(_status.nu - _status.rate_dot_f);
++	_status.tau_cmd = _status.tau_f + delta_tau;
++
++	// physical torque increment -> normalized torque increment through the local effectiveness
++	SquareMatrix3f effectiveness_inv;
++	bool valid = inv(effectiveness(_rotor_speed), effectiveness_inv);
++
++	Vector3f delta_tau_n = effectiveness_inv * delta_tau;
++	_status.delta_limited = false;
++
++	for (int i = 0; i < 3; i++) {
++		if (fabsf(delta_tau_n(i)) > _delta_limit) {
++			delta_tau_n(i) = math::constrain(delta_tau_n(i), -_delta_limit, _delta_limit);
++			_status.delta_limited = true;
++		}
++	}
++
++	_status.delta_tau_n = delta_tau_n;
++
++	Vector3f torque_sp = _status.tau_n_f + delta_tau_n;
++
++	valid = valid && isFiniteVector(torque_sp) && isFiniteVector(_status.tau_f) && isFiniteVector(_status.rate_dot_f);
++
++	if (!valid) {
++		_status.fault = true;
++		_initialized = false;
++		return Vector3f{};
++	}
++
++	for (int i = 0; i < 3; i++) {
++		torque_sp(i) = math::constrain(torque_sp(i), -1.f, 1.f);
++	}
++
++	return torque_sp;
++}
+diff --git a/src/lib/rate_control/indi_rate_control.hpp b/src/lib/rate_control/indi_rate_control.hpp
+new file mode 100644
+index 0000000000..876aec7d8b
+--- /dev/null
++++ b/src/lib/rate_control/indi_rate_control.hpp
+@@ -0,0 +1,219 @@
++/****************************************************************************
++ *
++ *   Copyright (c) 2026 PX4 Development Team. All rights reserved.
++ *
++ * Redistribution and use in source and binary forms, with or without
++ * modification, are permitted provided that the following conditions
++ * are met:
++ *
++ * 1. Redistributions of source code must retain the above copyright
++ *    notice, this list of conditions and the following disclaimer.
++ * 2. Redistributions in binary form must reproduce the above copyright
++ *    notice, this list of conditions and the following disclaimer in
++ *    the documentation and/or other materials provided with the
++ *    distribution.
++ * 3. Neither the name PX4 nor the names of its contributors may be
++ *    used to endorse or promote products derived from this software
++ *    without specific prior written permission.
++ *
++ * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
++ * "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
++ * LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS
++ * FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE
++ * COPYRIGHT OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT,
++ * INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING,
++ * BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS
++ * OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED
++ * AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT
++ * LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN
++ * ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
++ * POSSIBILITY OF SUCH DAMAGE.
++ *
++ ****************************************************************************/
++
++/**
++ * @file indi_rate_control.hpp
++ *
++ * Torque-level INDI (Incremental Nonlinear Dynamic Inversion) angular rate control.
++ *
++ *   nu      = K .* (rate_sp - rate) + rate_dot_sp_ff
++ *   tau_cmd = tau_f + J * (nu - rate_dot_f)                       [Nm]
++ *   tau_n   = tau_n_f + M^-1 * (tau_cmd - tau_f)                  [normalized, allocator units]
++ *
++ * rate_dot_f: finite difference of the (already gyro-filtered) angular rate, low-pass filtered.
++ * tau_f / tau_n_f: torque ACHIEVED by the motors, estimated from the allocated actuator_motors
++ *   through a first order motor model, then passed through the same filter chain as rate_dot_f:
++ *   - half-sample average   (mirrors the half-sample delay of the finite difference)
++ *   - gyro notch 0/1 + LPF  (mirrors IMU_GYRO_NF0/NF1/CUTOFF applied upstream, at the gyro rate)
++ *   - LPF fcut              (same Butterworth as applied to rate_dot)
++ * M = d(tau_phys)/du * mix is the local effectiveness of a normalized torque increment, evaluated
++ *   every step from the individual rotor speeds (dT_i/du_i = 2 kf w_i (w_max - w_min) ds/du).
++ *
++ * References: Smeur, Chu, de Croon, "Adaptive Incremental Nonlinear Dynamic Inversion for Attitude
++ * Control of Micro Air Vehicles", JGCD 2016; Tal, Karaman, IEEE TCST 2021; Paparazzi stabilization_indi.
++ */
++
++#pragma once
++
++#include <matrix/matrix/math.hpp>
++#include <mathlib/mathlib.h>
++#include <lib/mathlib/math/filter/LowPassFilter2p.hpp>
++#include <lib/mathlib/math/filter/NotchFilter.hpp>
++
++class IndiRateControl
++{
++public:
++	static constexpr int MAX_ROTORS = 8;
++
++	struct MotorParams {
++		float kf{8.54858e-06f};      ///< thrust = kf * w^2 [N/(rad/s)^2] (x500 SDF motorConstant)
++		float km{0.016f};            ///< drag torque = km * thrust [m] (x500 SDF momentConstant)
++		float w_min{150.f};          ///< rotor speed at actuator signal 0 [rad/s] (SIM_GZ_EC_MIN)
++		float w_max{1000.f};         ///< rotor speed at actuator signal 1 [rad/s] (SIM_GZ_EC_MAX, SDF maxRotVelocity)
++		float tau_up{0.0125f};       ///< motor time constant spinning up [s] (SDF timeConstantUp)
++		float tau_down{0.025f};      ///< motor time constant spinning down [s] (SDF timeConstantDown)
++		float thr_mdl_fac{0.f};      ///< THR_MDL_FAC applied by the output driver
++	};
++
++	struct FilterParams {
++		float loop_rate_hz{250.f};   ///< rate at which update() is called
++		float cutoff_hz{25.f};       ///< INDI Butterworth cutoff (MC_INDI_FCUT)
++		float gyro_rate_hz{250.f};   ///< sample rate of the upstream gyro filters
++		float gyro_cutoff_hz{40.f};  ///< IMU_GYRO_CUTOFF, <= 0 disables the mirror
++		float gyro_nf0_hz{0.f};      ///< IMU_GYRO_NF0_FRQ, <= 0 disables the mirror
++		float gyro_nf0_bw{20.f};     ///< IMU_GYRO_NF0_BW
++		float gyro_nf1_hz{0.f};      ///< IMU_GYRO_NF1_FRQ, <= 0 disables the mirror
++		float gyro_nf1_bw{20.f};     ///< IMU_GYRO_NF1_BW
++	};
++
++	struct Status {
++		matrix::Vector3f nu;            ///< virtual control, desired angular acceleration [rad/s^2]
++		matrix::Vector3f rate_dot_f;    ///< filtered angular acceleration [rad/s^2]
++		matrix::Vector3f tau_f;         ///< filtered achieved torque [Nm]
++		matrix::Vector3f tau_cmd;       ///< commanded torque [Nm]
++		matrix::Vector3f tau_n_f;       ///< filtered achieved torque [normalized]
++		matrix::Vector3f delta_tau_n;   ///< normalized torque increment after limiting
++		bool delta_limited{false};      ///< increment limit active on at least one axis
++		bool fault{false};              ///< non-finite value or singular effectiveness, output invalid
++	};
++
++	IndiRateControl() = default;
++	~IndiRateControl() = default;
++
++	/** diagonal inertia [kg m^2] */
++	void setInertia(const matrix::Vector3f &inertia) { _inertia = inertia; }
++
++	/** angular rate gains K [1/s] */
++	void setGains(const matrix::Vector3f &gains) { _gains = gains; }
++
++	/** maximum absolute normalized torque increment per step */
++	void setDeltaTorqueLimit(float limit) { _delta_limit = limit; }
++
++	void setMotorParams(const MotorParams &params) { _motor = params; }
++
++	/** filter configuration, resets the filter states */
++	void setFilterParams(const FilterParams &params);
++	const FilterParams &getFilterParams() const { return _filter_params; }
++
++	/**
++	 * Rotor geometry in the control allocator convention (CA_ROTORn_P{X,Y,Z}, A{X,Y,Z}, CT, KM).
++	 * Used to rebuild the allocator effectiveness matrix B, its normalized pseudo-inverse (mix) and
++	 * the normalization scale exactly as ControlAllocationPseudoInverse does (normalize_rpy = true).
++	 * Physical torques use the same positions and axes, sign(KM) for the spin direction and
++	 * MotorParams kf / km for the magnitudes.
++	 * @return false if the geometry is invalid
++	 */
++	bool setRotorGeometry(int num_rotors, const matrix::Vector3f position[], const matrix::Vector3f axis[],
++			      const float ct[], const float km[]);
++
++	/**
++	 * Initialize all states to steady state at the current rate and actuator outputs.
++	 * @param rotor_speed_meas measured rotor speeds [rad/s] or nullptr to use the motor model
++	 */
++	void reset(const matrix::Vector3f &rate, const float actuators[], int num_actuators,
++		   const float *rotor_speed_meas = nullptr);
++
++	/**
++	 * Run one control step. Motor model, filters and control law are all advanced here, so the
++	 * angular acceleration and the torque estimate are always filtered synchronously.
++	 * @param rate filtered angular rate [rad/s]
++	 * @param rate_sp angular rate setpoint [rad/s]
++	 * @param rate_dot_sp angular acceleration feed forward [rad/s^2]
++	 * @param actuators latest allocated actuator_motors controls [0, 1] (NaN = stopped)
++	 * @param rotor_speed_meas measured rotor speeds [rad/s] or nullptr to use the motor model
++	 * @param dt time since last update [s]
++	 * @return normalized torque setpoint [-1, 1]; only valid if !status().fault
++	 */
++	matrix::Vector3f update(const matrix::Vector3f &rate, const matrix::Vector3f &rate_sp,
++				const matrix::Vector3f &rate_dot_sp, const float actuators[], int num_actuators,
++				const float *rotor_speed_meas, float dt);
++
++	const Status &status() const { return _status; }
++
++	/** clear a latched fault (call reset() before using the output again) */
++	void clearFault() { _status.fault = false; }
++
++	// model helpers, public for testing and logging
++
++	/** physical torque [Nm] from rotor speeds [rad/s] */
++	matrix::Vector3f physicalTorque(const float rotor_speed[]) const;
++
++	/** torque achieved in allocator units, (B * u) .* scale, from rotor speeds [rad/s] */
++	matrix::Vector3f normalizedTorque(const float rotor_speed[]) const;
++
++	/** M = d(tau_phys)/du * mix [Nm per normalized torque] at the given rotor speeds */
++	matrix::SquareMatrix3f effectiveness(const float rotor_speed[]) const;
++
++	/** rotor speed commanded by an actuator control (inverse THR_MDL_FAC, linear speed map) */
++	float rotorSpeedCommand(float actuator) const;
++
++	/** actuator control corresponding to a rotor speed */
++	float actuatorFromRotorSpeed(float rotor_speed) const;
++
++	/** normalized pseudo-inverse of the allocator, torque columns (rotor x axis) */
++	const matrix::Matrix<float, MAX_ROTORS, 3> &mix() const { return _mix; }
++	const matrix::Vector3f &allocationScale() const { return _scale; }
++	int numRotors() const { return _num_rotors; }
++	const float *rotorSpeeds() const { return _rotor_speed; }
++
++private:
++	void updateRotorSpeeds(const float actuators[], int num_actuators, const float *rotor_speed_meas, float dt);
++	void filterTorque(const matrix::Vector3f &tau, const matrix::Vector3f &tau_n);
++	void resetFilters(const matrix::Vector3f &tau, const matrix::Vector3f &tau_n);
++
++	// configuration
++	matrix::Vector3f _inertia{0.02389f, 0.02389f, 0.04400f};
++	matrix::Vector3f _gains{20.f, 20.f, 12.f};
++	float _delta_limit{0.25f};
++	MotorParams _motor{};
++	FilterParams _filter_params{};
++
++	matrix::Vector3f rotorMoment(int i) const;  ///< physical torque per Newton of thrust of rotor i [m]
++
++	int _num_rotors{0};
++	matrix::Vector3f _rotor_arm[MAX_ROTORS] {};      ///< position x axis
++	matrix::Vector3f _rotor_axis[MAX_ROTORS] {};     ///< unit thrust axis
++	float _rotor_dir[MAX_ROTORS] {};                 ///< sign(CA_ROTORn_KM), spin direction
++	matrix::Matrix<float, 3, MAX_ROTORS> _B_torque{}; ///< allocator effectiveness, torque rows
++	matrix::Matrix<float, MAX_ROTORS, 3> _mix{};     ///< normalized allocator pseudo-inverse, torque columns
++	matrix::Vector3f _scale{1.f, 1.f, 1.f};          ///< allocator normalization scale, torque axes
++
++	// states
++	float _rotor_speed[MAX_ROTORS] {};
++	matrix::Vector3f _rate_prev{};
++	matrix::Vector3f _tau_raw_prev{};
++	matrix::Vector3f _tau_n_raw_prev{};
++	bool _initialized{false};
++	int _gyro_substeps{1};
++	bool _nf0_enabled{false};
++	bool _nf1_enabled{false};
++
++	// filters: index 0..2 physical torque, 3..5 normalized torque
++	math::LowPassFilter2p<float> _lpf_rate_dot[3];
++	math::LowPassFilter2p<float> _lpf_tau[6];
++	math::LowPassFilter2p<float> _lpf_gyro_mirror[6];
++	math::NotchFilter<float> _nf0_gyro_mirror[6];
++	math::NotchFilter<float> _nf1_gyro_mirror[6];
++
++	Status _status{};
++};
+diff --git a/src/lib/rate_control/indi_rate_control_test.cpp b/src/lib/rate_control/indi_rate_control_test.cpp
+new file mode 100644
+index 0000000000..f8274ac186
+--- /dev/null
++++ b/src/lib/rate_control/indi_rate_control_test.cpp
+@@ -0,0 +1,594 @@
++/****************************************************************************
++ *
++ *   Copyright (C) 2026 PX4 Development Team. All rights reserved.
++ *
++ * Redistribution and use in source and binary forms, with or without
++ * modification, are permitted provided that the following conditions
++ * are met:
++ *
++ * 1. Redistributions of source code must retain the above copyright
++ *    notice, this list of conditions and the following disclaimer.
++ * 2. Redistributions in binary form must reproduce the above copyright
++ *    notice, this list of conditions and the following disclaimer in
++ *    the documentation and/or other materials provided with the
++ *    distribution.
++ * 3. Neither the name PX4 nor the names of its contributors may be
++ *    used to endorse or promote products derived from this software
++ *    without specific prior written permission.
++ *
++ * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
++ * "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
++ * LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS
++ * FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE
++ * COPYRIGHT OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT,
++ * INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING,
++ * BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS
++ * OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED
++ * AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT
++ * LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN
++ * ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
++ * POSSIBILITY OF SUCH DAMAGE.
++ *
++ ****************************************************************************/
++
++#include <gtest/gtest.h>
++#include <lib/rate_control/indi_rate_control.hpp>
++#include <lib/rate_control/rate_control.hpp>
++#include <ControlAllocationPseudoInverse.hpp>
++
++#include <cstdio>
++
++using namespace matrix;
++
++namespace
++{
++
++// x500 (Tools/simulation/gz/models/x500*/model.sdf, ROMFS/.../airframes/4001_gz_x500)
++constexpr int NUM_ROTORS = 4;
++constexpr float DT = 0.004f;                            // 250 Hz rate loop / gyro
++const Vector3f INERTIA{0.02389f, 0.02389f, 0.04400f};   // base_link + rotors, parallel axis
++constexpr float KF = 8.54858e-06f;                      // motorConstant
++constexpr float KM = 0.016f;                            // momentConstant
++constexpr float W_MIN = 150.f;                          // SIM_GZ_EC_MIN
++constexpr float W_MAX = 1000.f;                         // SIM_GZ_EC_MAX
++constexpr float TAU_UP = 0.0125f;                       // timeConstantUp
++constexpr float TAU_DOWN = 0.025f;                      // timeConstantDown
++constexpr float U_HOVER = 0.729f;                       // 2.064 kg * 9.81 / 4 = kf (W_MIN + 850 u)^2
++
++const Vector3f POSITION[NUM_ROTORS] {{0.174f, 0.174f, 0.f}, {-0.174f, -0.174f, 0.f}, {0.174f, -0.174f, 0.f}, {-0.174f, 0.174f, 0.f}};
++const Vector3f AXIS[NUM_ROTORS] {{0.f, 0.f, -1.f}, {0.f, 0.f, -1.f}, {0.f, 0.f, -1.f}, {0.f, 0.f, -1.f}};
++const float CT[NUM_ROTORS] {6.5f, 6.5f, 6.5f, 6.5f};     // CA_ROTORn_CT default
++const float CA_KM[NUM_ROTORS] {0.05f, 0.05f, -0.05f, -0.05f};
++
++const Vector3f GAINS_DEFAULT{20.f, 20.f, 12.f};      // MC_INDI_KR/KP/KY defaults
++
++void setupIndi(IndiRateControl &indi, const Vector3f &inertia, float gyro_cutoff = 40.f,
++	       const Vector3f &gains = GAINS_DEFAULT)
++{
++	IndiRateControl::MotorParams motor{};
++	motor.kf = KF;
++	motor.km = KM;
++	motor.w_min = W_MIN;
++	motor.w_max = W_MAX;
++	motor.tau_up = TAU_UP;
++	motor.tau_down = TAU_DOWN;
++	indi.setMotorParams(motor);
++
++	IndiRateControl::FilterParams filter{};
++	filter.loop_rate_hz = 1.f / DT;
++	filter.cutoff_hz = 25.f;
++	filter.gyro_rate_hz = 1.f / DT;
++	filter.gyro_cutoff_hz = gyro_cutoff;
++	indi.setFilterParams(filter);
++
++	indi.setInertia(inertia);
++	indi.setGains(gains);
++	indi.setDeltaTorqueLimit(0.25f);
++	ASSERT_TRUE(indi.setRotorGeometry(NUM_ROTORS, POSITION, AXIS, CT, CA_KM));
++}
++
++// the real PX4 allocator, configured like control_allocator for the x500
++struct Allocator {
++	ControlAllocationPseudoInverse alloc;
++
++	Allocator()
++	{
++		Matrix<float, 6, 16> effectiveness{};
++
++		for (int i = 0; i < NUM_ROTORS; i++) {
++			const Vector3f moment = CT[i] * POSITION[i].cross(AXIS[i]) - CT[i] * CA_KM[i] * AXIS[i];
++			const Vector3f thrust = CT[i] * AXIS[i];
++
++			for (int j = 0; j < 3; j++) {
++				effectiveness(j, i) = moment(j);
++				effectiveness(j + 3, i) = thrust(j);
++			}
++		}
++
++		Vector<float, 16> zero{};
++		Vector<float, 16> one{};
++		one.setAll(1.f);
++		alloc.setNormalizeRPY(true);
++		alloc.setActuatorMin(zero);
++		alloc.setActuatorMax(one);
++		alloc.setEffectivenessMatrix(effectiveness, zero, zero, NUM_ROTORS, true);
++	}
++
++	void allocate(const Vector3f &torque, float thrust, float u[NUM_ROTORS], bool clip = true)
++	{
++		Vector<float, 6> control_sp{};
++		control_sp(0) = torque(0);
++		control_sp(1) = torque(1);
++		control_sp(2) = torque(2);
++		control_sp(5) = -thrust;
++		alloc.setControlSetpoint(control_sp);
++		alloc.allocate();
++
++		if (clip) {
++			alloc.clipActuatorSetpoint();
++		}
++
++		for (int i = 0; i < NUM_ROTORS; i++) {
++			u[i] = alloc.getActuatorSetpoint()(i);
++		}
++	}
++};
++
++// independent rigid body + gz MulticopterMotorModel-like plant
++struct Plant {
++	Vector3f inertia{INERTIA};
++	Vector3f rate{};
++	float rotor_speed[NUM_ROTORS] {};
++
++	void setHover(float u)
++	{
++		for (int i = 0; i < NUM_ROTORS; i++) {
++			rotor_speed[i] = W_MIN + (W_MAX - W_MIN) * u;
++		}
++	}
++
++	Vector3f torque() const
++	{
++		Vector3f tau{};
++
++		for (int i = 0; i < NUM_ROTORS; i++) {
++			const float thrust = KF * rotor_speed[i] * rotor_speed[i];
++			const float dir = CA_KM[i] > 0.f ? 1.f : -1.f;
++			// FRD: roll = -y T, pitch = x T, yaw = dir km T
++			tau += Vector3f(-POSITION[i](1) * thrust, POSITION[i](0) * thrust, dir * KM * thrust);
++		}
++
++		return tau;
++	}
++
++	// integrate one loop period with 1 ms physics steps
++	void step(const float u[NUM_ROTORS], const Vector3f &tau_ext, float dt)
++	{
++		const int substeps = 4;
++		const float h = dt / substeps;
++
++		for (int s = 0; s < substeps; s++) {
++			for (int i = 0; i < NUM_ROTORS; i++) {
++				const float cmd = W_MIN + (W_MAX - W_MIN) * math::constrain(u[i], 0.f, 1.f);
++				const float tc = cmd > rotor_speed[i] ? TAU_UP : TAU_DOWN;
++				rotor_speed[i] += (1.f - expf(-h / tc)) * (cmd - rotor_speed[i]);
++			}
++
++			const Vector3f j_rate = inertia.emult(rate);
++			const Vector3f rate_dot = (torque() + tau_ext - rate.cross(j_rate)).edivide(inertia);
++			rate += rate_dot * h;
++		}
++	}
++};
++
++struct Gyro {
++	math::LowPassFilter2p<float> lpf[3];
++
++	explicit Gyro(float cutoff)
++	{
++		for (auto &f : lpf) {
++			f.set_cutoff_frequency(1.f / DT, cutoff);
++		}
++	}
++
++	Vector3f apply(const Vector3f &rate)
++	{
++		return Vector3f(lpf[0].apply(rate(0)), lpf[1].apply(rate(1)), lpf[2].apply(rate(2)));
++	}
++};
++
++struct StepMetrics {
++	float overshoot{0.f};      // [%] of the step
++	float settling_time{0.f};  // [s] after the step until permanently within the band
++	float final_error{0.f};    // [%] mean over the last 0.25 s
++	float peak_to_peak_end{0.f}; // rate error peak to peak over the last 0.5 s [rad/s]
++	float u_peak_to_peak_end{0.f}; // motor 0 command peak to peak over the last 0.5 s
++	float max_deviation{0.f};  // [rad/s] max |rate error| (disturbance case)
++};
++
++/**
++ * Closed loop: plant -> gyro LPF -> INDI -> allocator -> 1 sample transport delay -> plant
++ * @param axis step axis
++ * @param rate_step rate setpoint step [rad/s] (0 for a disturbance test)
++ * @param tau_dist external torque step [Nm] on the axis
++ * @param band settling band, fraction of the step (or absolute [rad/s] if rate_step = 0)
++ */
++StepMetrics runClosedLoop(const Vector3f &inertia_ctrl, int axis, float rate_step, float tau_dist, float band,
++			  const Vector3f &gains = GAINS_DEFAULT, float duration = 2.f)
++{
++	IndiRateControl indi;
++	setupIndi(indi, inertia_ctrl, 40.f, gains);
++	Allocator allocator;
++	Plant plant;
++	Gyro gyro(40.f);
++
++	float u_alloc[NUM_ROTORS];
++	allocator.allocate(Vector3f(), U_HOVER, u_alloc);
++	plant.setHover(u_alloc[0]);
++	indi.reset(Vector3f(), u_alloc, NUM_ROTORS);
++
++	const float t_step = 0.1f;
++	const int steps = static_cast<int>(duration / DT);
++	StepMetrics m{};
++	float rate_max = -1e9f;
++	float last_out_of_band = 0.f;
++	float err_sum_end = 0.f;
++	int err_n_end = 0;
++	float err_min_end = 1e9f, err_max_end = -1e9f, u_min_end = 1e9f, u_max_end = -1e9f;
++
++	for (int k = 0; k < steps; k++) {
++		const float t = k * DT;
++		const bool stepped = t >= t_step;
++
++		Vector3f rate_sp{};
++		rate_sp(axis) = stepped ? rate_step : 0.f;
++		Vector3f tau_ext{};
++		tau_ext(axis) = stepped ? tau_dist : 0.f;
++
++		const Vector3f rate_meas = gyro.apply(plant.rate);
++
++		// INDI sees the actuators allocated in the previous step
++		const Vector3f torque_sp = indi.update(rate_meas, rate_sp, Vector3f(), u_alloc, NUM_ROTORS, nullptr, DT);
++		EXPECT_FALSE(indi.status().fault);
++
++		// the allocation of step k-1 acts on [t_k, t_k+1]: one sample transport delay with respect to
++		// the INDI motor model, which assumes it acted on [t_k-1, t_k]
++		plant.step(u_alloc, tau_ext, DT);
++
++		allocator.allocate(torque_sp, U_HOVER, u_alloc);
++
++		// metrics on the true rate
++		const float rate = plant.rate(axis);
++		const float err = rate - rate_sp(axis);
++		const float ref = (fabsf(rate_step) > FLT_EPSILON) ? fabsf(rate_step) : 1.f;
++
++		if (stepped) {
++			rate_max = math::max(rate_max, rate * (rate_step < 0.f ? -1.f : 1.f));
++			m.max_deviation = math::max(m.max_deviation, fabsf(err));
++
++			if (fabsf(err) > band * ref) {
++				last_out_of_band = t;
++			}
++		}
++
++		if (t >= duration - 0.5f) {
++			err_min_end = math::min(err_min_end, err);
++			err_max_end = math::max(err_max_end, err);
++			u_min_end = math::min(u_min_end, u_alloc[0]);
++			u_max_end = math::max(u_max_end, u_alloc[0]);
++		}
++
++		if (t >= duration - 0.25f) {
++			err_sum_end += err;
++			err_n_end++;
++		}
++	}
++
++	if (fabsf(rate_step) > FLT_EPSILON) {
++		m.overshoot = math::max(0.f, (rate_max - fabsf(rate_step)) / fabsf(rate_step) * 100.f);
++		m.final_error = fabsf(err_sum_end / err_n_end) / fabsf(rate_step) * 100.f;
++
++	} else {
++		m.final_error = fabsf(err_sum_end / err_n_end);
++	}
++
++	m.settling_time = last_out_of_band - t_step + DT;
++	m.peak_to_peak_end = err_max_end - err_min_end;
++	m.u_peak_to_peak_end = u_max_end - u_min_end;
++	return m;
++}
++
++} // namespace
++
++TEST(IndiRateControlTest, HoverZeroOutput)
++{
++	IndiRateControl indi;
++	setupIndi(indi, INERTIA);
++	const float u[NUM_ROTORS] {U_HOVER, U_HOVER, U_HOVER, U_HOVER};
++
++	for (int k = 0; k < 100; k++) {
++		const Vector3f torque = indi.update(Vector3f(), Vector3f(), Vector3f(), u, NUM_ROTORS, nullptr, DT);
++		EXPECT_FALSE(indi.status().fault);
++		EXPECT_NEAR(torque.norm(), 0.f, 1e-5f);
++	}
++}
++
++TEST(IndiRateControlTest, MixMatchesControlAllocator)
++{
++	IndiRateControl indi;
++	setupIndi(indi, INERTIA);
++	Allocator allocator;
++
++	float u0[NUM_ROTORS];
++	allocator.allocate(Vector3f(), U_HOVER, u0, false);
++
++	const Vector3f torques[] {{0.1f, 0.f, 0.f}, {0.f, -0.2f, 0.f}, {0.f, 0.f, 0.15f}, {0.05f, -0.07f, 0.12f}};
++
++	for (const Vector3f &torque : torques) {
++		float u[NUM_ROTORS];
++		allocator.allocate(torque, U_HOVER, u, false);
++		const Vector<float, IndiRateControl::MAX_ROTORS> du = indi.mix() * torque;
++		float rotor_speed[NUM_ROTORS];
++
++		for (int i = 0; i < NUM_ROTORS; i++) {
++			EXPECT_NEAR(u[i] - u0[i], du(i), 1e-5f);
++			rotor_speed[i] = indi.rotorSpeedCommand(u[i]);
++		}
++
++		// achieved torque in allocator units equals the allocator's own getAllocatedControl()
++		const Vector<float, 6> allocated = allocator.alloc.getAllocatedControl();
++		const Vector3f achieved = indi.normalizedTorque(rotor_speed);
++
++		for (int j = 0; j < 3; j++) {
++			EXPECT_NEAR(achieved(j), allocated(j), 1e-4f);
++			EXPECT_NEAR(achieved(j), torque(j), 1e-4f);
++		}
++	}
++}
++
++TEST(IndiRateControlTest, AchievedTorqueUnderSaturation)
++{
++	// with a saturated allocation the achieved torque differs from the setpoint and must follow the actuators
++	IndiRateControl indi;
++	setupIndi(indi, INERTIA);
++	Allocator allocator;
++
++	float u[NUM_ROTORS];
++	const Vector3f torque_sp{0.8f, 0.f, 0.f};
++	allocator.allocate(torque_sp, U_HOVER, u, true);
++	float rotor_speed[NUM_ROTORS];
++
++	for (int i = 0; i < NUM_ROTORS; i++) {
++		rotor_speed[i] = indi.rotorSpeedCommand(u[i]);
++	}
++
++	const Vector3f achieved = indi.normalizedTorque(rotor_speed);
++	const Vector<float, 6> allocated = allocator.alloc.getAllocatedControl();
++	EXPECT_LT(achieved(0), torque_sp(0) - 0.1f);
++	EXPECT_NEAR(achieved(0), allocated(0), 1e-4f);
++}
++
++TEST(IndiRateControlTest, EffectivenessInverse)
++{
++	// apply a known normalized increment, reconstruct the physical torque increment
++	IndiRateControl indi;
++	setupIndi(indi, INERTIA);
++
++	// asymmetric operating points keep every motor inside [0, 1] (no clipping in the reference)
++	const Vector3f operating_points[] {{0.f, 0.f, 0.f}, {0.1f, -0.05f, 0.08f}, {-0.08f, 0.1f, -0.1f}};
++	const float thrusts[] {U_HOVER, 0.45f, 0.6f};
++	const Vector3f increments[] {{0.02f, 0.f, 0.f}, {0.f, -0.02f, 0.f}, {0.f, 0.f, 0.02f}, {0.015f, -0.01f, 0.012f}};
++
++	for (const float thrust : thrusts) {
++		for (const Vector3f &op : operating_points) {
++			const Vector<float, IndiRateControl::MAX_ROTORS> u0 = indi.mix() * op;
++			float w0[NUM_ROTORS];
++
++			for (int i = 0; i < NUM_ROTORS; i++) {
++				ASSERT_GT(thrust + u0(i), 0.02f);
++				ASSERT_LT(thrust + u0(i), 0.98f);
++				w0[i] = indi.rotorSpeedCommand(thrust + u0(i));
++			}
++
++			const SquareMatrix3f effectiveness = indi.effectiveness(w0);
++			SquareMatrix3f effectiveness_inv;
++			ASSERT_TRUE(inv(effectiveness, effectiveness_inv));
++
++			for (const Vector3f &delta_n : increments) {
++				// central difference: second order accurate reference for d(tau_phys)
++				const Vector<float, IndiRateControl::MAX_ROTORS> du = indi.mix() * delta_n;
++				float w_plus[NUM_ROTORS], w_minus[NUM_ROTORS];
++
++				for (int i = 0; i < NUM_ROTORS; i++) {
++					w_plus[i] = indi.rotorSpeedCommand(thrust + u0(i) + 0.5f * du(i));
++					w_minus[i] = indi.rotorSpeedCommand(thrust + u0(i) - 0.5f * du(i));
++				}
++
++				const Vector3f delta_tau = indi.physicalTorque(w_plus) - indi.physicalTorque(w_minus);
++				const Vector3f predicted = effectiveness * delta_n;
++				const Vector3f reconstructed_n = effectiveness_inv * delta_tau;
++
++				for (int j = 0; j < 3; j++) {
++					EXPECT_NEAR(predicted(j), delta_tau(j), 1e-3f * delta_tau.norm() + 1e-6f);
++					EXPECT_NEAR(reconstructed_n(j), delta_n(j), 1e-3f * delta_n.norm() + 1e-6f);
++				}
++			}
++		}
++	}
++
++	// M depends on the individual rotor states: higher throttle -> more torque per normalized unit
++	float w_low[NUM_ROTORS], w_high[NUM_ROTORS];
++
++	for (int i = 0; i < NUM_ROTORS; i++) {
++		w_low[i] = indi.rotorSpeedCommand(0.4f);
++		w_high[i] = indi.rotorSpeedCommand(0.8f);
++	}
++
++	EXPECT_GT(indi.effectiveness(w_high)(0, 0), 1.3f * indi.effectiveness(w_low)(0, 0));
++}
++
++TEST(IndiRateControlTest, FilterSynchronization)
++{
++	// open loop excitation of an exact plant: J * rate_dot_f must match tau_f when the filters are synchronous
++	for (int variant = 0; variant < 2; variant++) {
++		IndiRateControl indi;
++		// variant 1: gyro LPF not mirrored on the torque path
++		setupIndi(indi, INERTIA, variant == 0 ? 40.f : 0.f);
++		Allocator allocator;
++		Plant plant;
++		Gyro gyro(40.f);
++
++		float u[NUM_ROTORS];
++		allocator.allocate(Vector3f(), U_HOVER, u);
++		plant.setHover(u[0]);
++		indi.reset(Vector3f(), u, NUM_ROTORS);
++
++		float err_sq = 0.f, sig_sq = 0.f;
++
++		for (int k = 0; k < 1000; k++) {
++			const float t = k * DT;
++			const Vector3f rate_meas = gyro.apply(plant.rate);
++			indi.update(rate_meas, Vector3f(), Vector3f(), u, NUM_ROTORS, nullptr, DT);
++
++			if (t > 0.5f) {
++				const Vector3f err = INERTIA.emult(indi.status().rate_dot_f) - indi.status().tau_f;
++				err_sq += err.norm_squared();
++				sig_sq += indi.status().tau_f.norm_squared();
++			}
++
++			// multi-sine excitation, 1.5..12 Hz
++			const Vector3f torque{0.05f * sinf(2.f *M_PI_F * 2.f * t) + 0.03f * sinf(2.f *M_PI_F * 7.f * t),
++					      0.04f * sinf(2.f *M_PI_F * 3.f * t) + 0.03f * sinf(2.f *M_PI_F * 12.f * t),
++					      0.05f * sinf(2.f *M_PI_F * 1.5f * t)};
++			allocator.allocate(torque, U_HOVER, u);
++
++			// u acts on [t_k, t_k+1] and is seen by INDI at k+1: model and plant timing identical
++			plant.step(u, Vector3f(), DT);
++		}
++
++		const float rel_err = sqrtf(err_sq / sig_sq);
++		printf("[ sync    ] gyro LPF mirrored: %s  relative error J*rate_dot_f vs tau_f: %.2f %%\n",
++		       variant == 0 ? "yes" : "no ", (double)(rel_err * 100.f));
++
++		if (variant == 0) {
++			EXPECT_LT(rel_err, 0.05f);
++
++		} else {
++			EXPECT_GT(rel_err, 0.08f);
++		}
++	}
++}
++
++TEST(IndiRateControlTest, NonFiniteInputFault)
++{
++	IndiRateControl indi;
++	setupIndi(indi, INERTIA);
++	const float u[NUM_ROTORS] {U_HOVER, U_HOVER, U_HOVER, U_HOVER};
++
++	indi.update(Vector3f(), Vector3f(), Vector3f(), u, NUM_ROTORS, nullptr, DT);
++	EXPECT_FALSE(indi.status().fault);
++
++	const Vector3f torque = indi.update(Vector3f(NAN, 0.f, 0.f), Vector3f(), Vector3f(), u, NUM_ROTORS, nullptr, DT);
++	EXPECT_TRUE(indi.status().fault);
++	EXPECT_TRUE(PX4_ISFINITE(torque(0)) && PX4_ISFINITE(torque(1)) && PX4_ISFINITE(torque(2)));
++
++	indi.clearFault();
++	indi.reset(Vector3f(), u, NUM_ROTORS);
++	indi.update(Vector3f(), Vector3f(), Vector3f(), u, NUM_ROTORS, nullptr, DT);
++	EXPECT_FALSE(indi.status().fault);
++
++	// disarmed actuators (NaN) are stopped motors, not a fault
++	const float u_nan[NUM_ROTORS] {NAN, NAN, NAN, NAN};
++	indi.update(Vector3f(), Vector3f(), Vector3f(), u_nan, NUM_ROTORS, nullptr, DT);
++	EXPECT_FALSE(indi.status().fault);
++}
++
++TEST(IndiRateControlTest, DeltaTorqueLimit)
++{
++	IndiRateControl indi;
++	setupIndi(indi, INERTIA);
++	const float u[NUM_ROTORS] {U_HOVER, U_HOVER, U_HOVER, U_HOVER};
++	indi.reset(Vector3f(), u, NUM_ROTORS);
++
++	indi.update(Vector3f(), Vector3f(20.f, -20.f, 20.f), Vector3f(), u, NUM_ROTORS, nullptr, DT);
++	EXPECT_TRUE(indi.status().delta_limited);
++
++	for (int j = 0; j < 3; j++) {
++		EXPECT_LE(fabsf(indi.status().delta_tau_n(j)), 0.25f + 1e-6f);
++	}
++}
++
++TEST(IndiRateControlTest, RateControlBumplessIntegral)
++{
++	RateControl rate_control;
++	rate_control.setPidGains(Vector3f(0.15f, 0.15f, 0.2f), Vector3f(0.2f, 0.2f, 0.1f), Vector3f(0.003f, 0.003f, 0.f));
++	rate_control.setIntegratorLimit(Vector3f(0.3f, 0.3f, 0.3f));
++	rate_control.setFeedForwardGain(Vector3f());
++
++	const Vector3f rate{0.1f, -0.2f, 0.05f};
++	const Vector3f rate_sp{0.3f, 0.1f, 0.f};
++	const Vector3f accel{1.f, -2.f, 0.5f};
++	const Vector3f target{0.05f, -0.1f, 0.02f};
++
++	rate_control.setIntegralForOutput(rate, rate_sp, accel, target);
++	// dt = 0: update() returns the output without integrating
++	const Vector3f torque = rate_control.update(rate, rate_sp, accel, 0.f, false);
++
++	for (int j = 0; j < 3; j++) {
++		EXPECT_NEAR(torque(j), target(j), 1e-6f);
++	}
++}
++
++TEST(IndiRateControlTest, ClosedLoopModelMismatch)
++{
++	const float factors[] {1.f, 0.7f, 1.3f};
++	const char *axis_names[] {"roll", "pitch", "yaw"};
++
++	printf("[ closed  ] %-6s %-5s %-6s %10s %12s %12s %12s %10s\n", "J_ctrl", "axis", "case", "overshoot%",
++	       "t_settle(s)", "final_err", "p2p_end", "u_p2p_end");
++
++	for (const float factor : factors) {
++		const Vector3f inertia_ctrl = INERTIA * factor;
++
++		// rate setpoint steps, 2 % settling band
++		const int axes[] {0, 2};
++		const float steps[] {1.f, 0.5f};
++
++		for (int n = 0; n < 2; n++) {
++			const StepMetrics m = runClosedLoop(inertia_ctrl, axes[n], steps[n], 0.f, 0.02f);
++			printf("[ closed  ] %-6.1f %-5s %-6s %10.1f %12.3f %11.2f%% %12.4f %10.4f\n", (double)factor,
++			       axis_names[axes[n]], "step", (double)m.overshoot, (double)m.settling_time, (double)m.final_error,
++			       (double)m.peak_to_peak_end, (double)m.u_peak_to_peak_end);
++
++			EXPECT_LT(m.final_error, 1.f);           // converges (< 1 % of the step)
++			// exact model: < 10 %, J -30 % slows the inner loop (more effective lag): < 20 %
++			EXPECT_LT(m.overshoot, fabsf(factor - 1.f) < 0.01f ? 10.f : 20.f);
++			EXPECT_LT(m.settling_time, 0.6f);
++			EXPECT_LT(m.peak_to_peak_end, 0.01f * steps[n]); // no sustained oscillation
++			EXPECT_LT(m.u_peak_to_peak_end, 1e-3f);
++		}
++
++		// external torque step 0.3 Nm on roll with zero rate setpoint, band 0.02 rad/s
++		const StepMetrics m = runClosedLoop(inertia_ctrl, 0, 0.f, 0.3f, 0.02f);
++		printf("[ closed  ] %-6.1f %-5s %-6s %10s %12.3f %9.4f r/s %12.4f %10.4f  max_dev %.3f rad/s\n", (double)factor,
++		       "roll", "dist", "-", (double)m.settling_time, (double)m.final_error, (double)m.peak_to_peak_end,
++		       (double)m.u_peak_to_peak_end, (double)m.max_deviation);
++
++		EXPECT_LT(m.final_error, 0.005f);   // INDI rejects constant disturbances without integrator
++		EXPECT_LT(m.peak_to_peak_end, 0.005f);
++		EXPECT_LT(m.settling_time, 0.6f);
++	}
++}
++
++TEST(IndiRateControlTest, ClosedLoopGainSweep)
++{
++	// informative: roll rate step 1 rad/s vs K, J exact, 1 sample transport delay, gyro LPF 40 Hz
++	printf("[ sweep   ] %-4s %10s %12s\n", "K", "overshoot%", "t_settle(s)");
++	const float gains[] {10.f, 15.f, 20.f, 25.f, 30.f, 40.f};
++
++	for (const float k : gains) {
++		const StepMetrics m = runClosedLoop(INERTIA, 0, 1.f, 0.f, 0.02f, Vector3f(k, k, k));
++		printf("[ sweep   ] %-4.0f %10.1f %12.3f\n", (double)k, (double)m.overshoot, (double)m.settling_time);
++		EXPECT_LT(m.final_error, 1.f);
++	}
++}
+diff --git a/src/lib/rate_control/rate_control.cpp b/src/lib/rate_control/rate_control.cpp
+index 7d6367a886..dbf23c390e 100644
+--- a/src/lib/rate_control/rate_control.cpp
++++ b/src/lib/rate_control/rate_control.cpp
+@@ -117,6 +117,21 @@ void RateControl::updateIntegral(Vector3f &rate_error, const float dt)
+ 	}
+ }
+ 
++void RateControl::setIntegralForOutput(const Vector3f &rate, const Vector3f &rate_sp, const Vector3f &angular_accel,
++				       const Vector3f &torque_target)
++{
++	const Vector3f rate_error = rate_sp - rate;
++	const Vector3f torque_pdff = _gain_p.emult(rate_error) - _gain_d.emult(angular_accel) + _gain_ff.emult(rate_sp);
++
++	for (int i = 0; i < 3; i++) {
++		const float rate_i = torque_target(i) - torque_pdff(i);
++
++		if (PX4_ISFINITE(rate_i)) {
++			_rate_int(i) = math::constrain(rate_i, -_lim_int(i), _lim_int(i));
++		}
++	}
++}
++
+ void RateControl::getRateControlStatus(rate_ctrl_status_s &rate_ctrl_status)
+ {
+ 	rate_ctrl_status.rollspeed_integ = _rate_int(0);
+diff --git a/src/lib/rate_control/rate_control.hpp b/src/lib/rate_control/rate_control.hpp
+index 0ee8bd1516..d7a0abd078 100644
+--- a/src/lib/rate_control/rate_control.hpp
++++ b/src/lib/rate_control/rate_control.hpp
+@@ -114,6 +114,14 @@ public:
+ 		}
+ 	}
+ 
++	/**
++	 * Set the integral term such that update() with the same inputs returns torque_target
++	 * (bumpless transfer from another controller): I = target - (P + D + FF), limited to the integrator limit.
++	 * @see update()
++	 */
++	void setIntegralForOutput(const matrix::Vector3f &rate, const matrix::Vector3f &rate_sp,
++				  const matrix::Vector3f &angular_accel, const matrix::Vector3f &torque_target);
++
+ 	/**
+ 	 * Get status message of controller for logging/debugging
+ 	 * @param rate_ctrl_status status message to fill with internal states
