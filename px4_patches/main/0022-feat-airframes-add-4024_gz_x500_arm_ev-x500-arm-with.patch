@@ -1,7 +1,7 @@
 From 4105be9fb56720088bc6d27763cdb87d57714e71 Mon Sep 17 00:00:00 2001
 From: luongduy <tranluongduy99@gmail.com>
 Date: Wed, 28 Oct 2026 11:31:19 +0700
-Subject: [PATCH 22/29] feat(airframes): add 4024_gz_x500_arm_ev, x500 arm with
+Subject: [PATCH] feat(airframes): add 4024_gz_x500_arm_ev, x500 arm with
  external vision navigation
 
 Phase 7 P7-1: 4022 with external vision as the horizontal position, height and

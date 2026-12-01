@@ -1,8 +1,8 @@
 From 8400698b308a44a2d1451b194ec49dfbbe0e137f Mon Sep 17 00:00:00 2001
 From: luongduy <tranluongduy99@gmail.com>
 Date: Mon, 16 Nov 2026 16:30:31 +0700
-Subject: [PATCH 15/17] test(rate_control): INDI G2 with actuator delay, yaw
- with 12" rotor inertia
+Subject: [PATCH] test(rate_control): INDI G2 with actuator delay, yaw with 12"
+ rotor inertia
 
 With MC_INDI_ACT_DLY the rotor acceleration of tau_g2_f already comes from
 the delayed motor model. The G2 increment term keeps the latest command as

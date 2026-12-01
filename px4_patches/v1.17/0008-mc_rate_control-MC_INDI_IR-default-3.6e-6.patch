@@ -1,7 +1,7 @@
 From 6d1d32002ee1f97d28d1e5d26d4abb1552522ddd Mon Sep 17 00:00:00 2001
 From: luongduy <tranluongduy99@gmail.com>
 Date: Tue, 20 Oct 2026 18:10:03 +0700
-Subject: [PATCH 08/17] mc_rate_control: MC_INDI_IR default 3.6e-6
+Subject: [PATCH] mc_rate_control: MC_INDI_IR default 3.6e-6
 
 A/B in SITL (3 runs each, hover + roll doublet + yaw doublet):
 yaw motor vibration in hover 0.00128 -> 0.00101 (-21 %), yaw doublet

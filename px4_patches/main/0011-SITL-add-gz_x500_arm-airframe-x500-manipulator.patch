@@ -1,7 +1,7 @@
 From e76ceb768c087ab013113a8e51890220014c5afa Mon Sep 17 00:00:00 2001
 From: luongduy <tranluongduy99@gmail.com>
 Date: Wed, 21 Oct 2026 10:46:17 +0700
-Subject: [PATCH 11/29] SITL: add gz_x500_arm airframe (x500 + manipulator)
+Subject: [PATCH] SITL: add gz_x500_arm airframe (x500 + manipulator)
 
 Airframe 4022 copied from 4001 with PX4_SIM_MODEL x500_arm, MC_INDI_KF 1.07e-5 and
 MC_INDI_JXX/JYY/JZZ of the vehicle with the arm in the neutral pose. The gz models

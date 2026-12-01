@@ -1,7 +1,7 @@
 From 7f77a66740293d68759efb11af9f01f18fa62317 Mon Sep 17 00:00:00 2001
 From: luongduy <tranluongduy99@gmail.com>
 Date: Tue, 27 Oct 2026 00:41:02 +0700
-Subject: [PATCH 17/29] feat(airframes): gz_x500_arm failure detector flight
+Subject: [PATCH] feat(airframes): gz_x500_arm failure detector flight
  termination
 
 Roll or pitch beyond 60 deg for 0.3 s terminates the flight (CBRK_FLIGHTTERM 0).

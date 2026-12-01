@@ -1,7 +1,7 @@
 From c61ef5688081d212c6cd770844420fb01d05fe48 Mon Sep 17 00:00:00 2001
 From: luongduy <tranluongduy99@gmail.com>
 Date: Tue, 20 Oct 2026 18:41:19 +0700
-Subject: [PATCH 09/17] mc_rate_control: MC_INDI_KR / MC_INDI_KP default 25
+Subject: [PATCH] mc_rate_control: MC_INDI_KR / MC_INDI_KP default 25
 
 A/B in SITL against 20, 3 runs each:
 - roll rate steps +-45 deg/s: rise 10-90 % 64.7 -> 48.5 ms,

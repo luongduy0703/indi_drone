@@ -1,8 +1,8 @@
 From 05e867edaeb75ccd75ec8042b6793a47cbc318d2 Mon Sep 17 00:00:00 2001
 From: luongduy <tranluongduy99@gmail.com>
 Date: Tue, 27 Oct 2026 07:42:52 +0700
-Subject: [PATCH 21/29] feat(airframes): 4023 gz_x500_arm_gps reads the
- distance sensor without fusing it
+Subject: [PATCH] feat(airframes): 4023 gz_x500_arm_gps reads the distance
+ sensor without fusing it
 
 EKF2_RNG_CTRL 0 keeps the estimator of the GNSS configuration unchanged.
 ---

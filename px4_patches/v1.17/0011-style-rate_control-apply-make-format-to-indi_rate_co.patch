@@ -1,7 +1,7 @@
 From 54252607d4dccbbb49e9bd83e1763eb63786d1ed Mon Sep 17 00:00:00 2001
 From: luongduy <tranluongduy99@gmail.com>
 Date: Mon, 26 Oct 2026 20:37:15 +0700
-Subject: [PATCH 11/17] style(rate_control): apply make format to
+Subject: [PATCH] style(rate_control): apply make format to
  indi_rate_control_test
 
 ---

@@ -1,7 +1,7 @@
 From 97f2dac3df892fe22db1b07d9bf47c1e2f0a00dd Mon Sep 17 00:00:00 2001
 From: luongduy <tranluongduy99@gmail.com>
 Date: Mon, 16 Nov 2026 16:27:46 +0700
-Subject: [PATCH 13/17] feat(rate_control): INDI actuator transport delay
+Subject: [PATCH] feat(rate_control): INDI actuator transport delay
  MC_INDI_ACT_DLY
 
 PWM ESCs without rotor speed feedback respond several loop cycles after

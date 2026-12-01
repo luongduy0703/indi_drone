@@ -1,8 +1,8 @@
 From e6b559253dd7b2c279fe143e3b98da30fd5598c7 Mon Sep 17 00:00:00 2001
 From: luongduy <tranluongduy99@gmail.com>
 Date: Thu, 26 Nov 2026 11:36:36 +0700
-Subject: [PATCH 17/17] feat(boards): px4_fmu-v6c indi label without fixed-wing
- and VTOL modules
+Subject: [PATCH] feat(boards): px4_fmu-v6c indi label without fixed-wing and
+ VTOL modules
 
 The v1.17.0 default build with the INDI rate controller overflows the
 fmu-v6c flash (100.26 %). The indi label drops the fixed-wing, VTOL,

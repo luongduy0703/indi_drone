@@ -1,4 +1,4 @@
 branch=feature/indi-rate-control-v1.17
 base=d6f12ad1c4f70ad3230afd7d86e971421e02fef4
 base_ref=v1.17.0
-head=e6b559253dd7b2c279fe143e3b98da30fd5598c7
+head=e525a78f7c70ffbeb903d9d0399bf58182b26c6c

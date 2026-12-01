@@ -1,7 +1,7 @@
 From 0bc64aef722636a051d4de52a7d127e6f5f4235a Mon Sep 17 00:00:00 2001
 From: luongduy <tranluongduy99@gmail.com>
 Date: Tue, 27 Oct 2026 00:41:02 +0700
-Subject: [PATCH 12/17] fix(mc_rate_control): always publish indi_status
+Subject: [PATCH] fix(mc_rate_control): always publish indi_status
 
 Publish with mode PID when the INDI geometry is invalid, so consumers can tell
 a refused INDI from a stale message.

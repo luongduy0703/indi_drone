@@ -1,7 +1,7 @@
 From 2c47917758d20cd32acccf0c469d78c72d6ccf19 Mon Sep 17 00:00:00 2001
 From: luongduy <tranluongduy99@gmail.com>
 Date: Wed, 21 Oct 2026 11:15:10 +0700
-Subject: [PATCH 12/29] gz models: x500_arm inertia table label
+Subject: [PATCH] gz models: x500_arm inertia table label
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 ---

@@ -1,7 +1,7 @@
 From d40047bbe63bf58c6efc96194f27d6befce384d8 Mon Sep 17 00:00:00 2001
 From: luongduy <tranluongduy99@gmail.com>
 Date: Wed, 21 Oct 2026 00:37:15 +0700
-Subject: [PATCH 10/29] mc_rate_control: MC_INDI_DTN_MAX default 1.0
+Subject: [PATCH] mc_rate_control: MC_INDI_DTN_MAX default 1.0
 
 The increment limit is relative to the filtered achieved torque, so 0.25
 delayed motor saturation by about 80 ms and made a 2.5 Nm roll pulse

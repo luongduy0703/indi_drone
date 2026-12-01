@@ -1,8 +1,8 @@
 From caaf15ee3a7fe19a55a79005dd0916561f038d99 Mon Sep 17 00:00:00 2001
 From: luongduy <tranluongduy99@gmail.com>
 Date: Tue, 20 Oct 2026 15:17:02 +0700
-Subject: [PATCH 01/29] feat(rate_control): add IndiRateControl torque-level
- INDI library
+Subject: [PATCH] feat(rate_control): add IndiRateControl torque-level INDI
+ library
 
 Add an incremental nonlinear dynamic inversion (INDI) angular rate
 controller next to RateControl:

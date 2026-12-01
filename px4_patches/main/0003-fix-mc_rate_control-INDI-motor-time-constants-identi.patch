@@ -1,8 +1,8 @@
 From f33d2e4205aafce7617492bf307e4d819f015df9 Mon Sep 17 00:00:00 2001
 From: luongduy <tranluongduy99@gmail.com>
 Date: Tue, 20 Oct 2026 16:39:30 +0700
-Subject: [PATCH 03/29] fix(mc_rate_control): INDI motor time constants
- identified from gz x500 flight logs
+Subject: [PATCH] fix(mc_rate_control): INDI motor time constants identified
+ from gz x500 flight logs
 
 MC_INDI_TAU_M 12.5 -> 16 ms (least squares fit of the motor model on roll/pitch
 doublets against the raw gyro), MC_INDI_TAU_MD scaled by the same ratio

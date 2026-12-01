@@ -1,8 +1,8 @@
 From 61950c07ec194399420369c6ff1658f8eeea1a36 Mon Sep 17 00:00:00 2001
 From: luongduy <tranluongduy99@gmail.com>
 Date: Wed, 21 Oct 2026 11:54:43 +0700
-Subject: [PATCH 13/29] gz_x500_arm: MC_INDI_J* at the geometric mean of the
- pose range
+Subject: [PATCH] gz_x500_arm: MC_INDI_J* at the geometric mean of the pose
+ range
 
 Neutral-pose J gave J_ctrl / Jxx = 2.0 with the arm extended (Phase 3 stability limit
 ~2.2). Geometric mean of min / max over folded, neutral and extended poses keeps the

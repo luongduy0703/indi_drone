@@ -1,8 +1,7 @@
 From 90d7e1d8ddcfcfcec7de036bc11c4299bbc16e9e Mon Sep 17 00:00:00 2001
 From: luongduy <tranluongduy99@gmail.com>
 Date: Mon, 26 Oct 2026 20:37:05 +0700
-Subject: [PATCH 15/29] fix(airframes): gz_x500_arm offboard loss failsafe to
- Hold
+Subject: [PATCH] fix(airframes): gz_x500_arm offboard loss failsafe to Hold
 
 The default (Position mode) cannot run without RC, so the failsafe fell
 through to the RC loss action (Return) and the vehicle landed at home

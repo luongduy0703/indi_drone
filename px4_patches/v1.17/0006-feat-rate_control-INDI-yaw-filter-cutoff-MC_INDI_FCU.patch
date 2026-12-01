@@ -1,8 +1,7 @@
 From c7be3a88b118a70a87f34abe08e27ae13a3bd093 Mon Sep 17 00:00:00 2001
 From: luongduy <tranluongduy99@gmail.com>
 Date: Tue, 20 Oct 2026 17:20:44 +0700
-Subject: [PATCH 06/17] feat(rate_control): INDI yaw filter cutoff
- MC_INDI_FCUT_Y
+Subject: [PATCH] feat(rate_control): INDI yaw filter cutoff MC_INDI_FCUT_Y
 
 Separate Butterworth cutoff for the yaw axis, applied identically to the
 angular acceleration and to all torque estimate channels of that axis

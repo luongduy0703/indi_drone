@@ -1,8 +1,7 @@
 From cf95a645f1396fc55abbbd45661e9bc7bfb82052 Mon Sep 17 00:00:00 2001
 From: luongduy <tranluongduy99@gmail.com>
 Date: Tue, 20 Oct 2026 16:55:52 +0700
-Subject: [PATCH 04/17] feat(rate_control): INDI rotor inertia (G2) term,
- MC_INDI_IR
+Subject: [PATCH] feat(rate_control): INDI rotor inertia (G2) term, MC_INDI_IR
 
 Accelerating a rotor applies -I_r dw/dt about its spin axis, in the same
 direction as its drag torque change. On the x500 yaw axis this G2 term

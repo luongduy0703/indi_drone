@@ -10,7 +10,7 @@ export_series() {  # <px4 tree> <base ref> <output dir>
     base_sha="$(git -C "$tree" rev-parse "$base^{commit}")"
     rm -rf "$out"
     mkdir -p "$out"
-    git -C "$tree" format-patch -q --no-signature -o "$out" "$base_sha..HEAD"
+    git -C "$tree" format-patch -q --no-signature --no-numbered -o "$out" "$base_sha..HEAD"
     {
         echo "branch=$(git -C "$tree" branch --show-current)"
         echo "base=$base_sha"

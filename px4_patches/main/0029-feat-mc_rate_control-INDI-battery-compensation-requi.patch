@@ -1,8 +1,8 @@
 From 91da54fa6bbc9b789cbef7117d9f843abd0512f0 Mon Sep 17 00:00:00 2001
 From: luongduy <tranluongduy99@gmail.com>
 Date: Mon, 16 Nov 2026 16:34:07 +0700
-Subject: [PATCH 29/29] feat(mc_rate_control): INDI battery compensation
- requires MC_INDI_V_NOM
+Subject: [PATCH] feat(mc_rate_control): INDI battery compensation requires
+ MC_INDI_V_NOM
 
 MC_INDI_V_NOM default is now 0 (not set). With MC_INDI_BAT_EN = 1 and
 V_NOM not set the compensation stays off (motor model at the identified

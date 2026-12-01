@@ -1,7 +1,7 @@
 From ec5c9d05a6e8588eca81238b0cb36575d8cf8281 Mon Sep 17 00:00:00 2001
 From: luongduy <tranluongduy99@gmail.com>
 Date: Tue, 20 Oct 2026 15:45:23 +0700
-Subject: [PATCH 02/17] feat(mc_rate_control): selectable INDI rate controller
+Subject: [PATCH] feat(mc_rate_control): selectable INDI rate controller
  (MC_RATE_MODE)
 
 - MC_RATE_MODE 0 = PID (default, unchanged behavior), 1 = INDI; switchable

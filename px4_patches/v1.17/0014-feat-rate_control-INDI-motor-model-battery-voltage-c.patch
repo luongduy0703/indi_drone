@@ -1,7 +1,7 @@
 From 75b21525180ccdde13fdfec0077e1292e763104f Mon Sep 17 00:00:00 2001
 From: luongduy <tranluongduy99@gmail.com>
 Date: Mon, 16 Nov 2026 16:27:57 +0700
-Subject: [PATCH 14/17] feat(rate_control): INDI motor model battery voltage
+Subject: [PATCH] feat(rate_control): INDI motor model battery voltage
  compensation
 
 With PWM ESCs the rotor speed of a command scales with the supply voltage.
