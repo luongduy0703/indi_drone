@@ -1,0 +1,13 @@
+{
+ "arm": [
+  {
+   "t_sim": 22.372,
+   "event": "hover",
+   "altitude": 1.087
+  },
+  {
+   "t_sim": 42.296,
+   "event": "land"
+  }
+ ]
+}

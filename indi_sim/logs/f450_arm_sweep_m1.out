@@ -1,0 +1,13 @@
+[00:06:22] arm ready, home error 0.000 rad
+[00:06:23] connected, waiting for position estimate
+[00:06:23] MC_RATE_MODE = 1 (INDI)
+[00:06:24] armed
+[00:06:24] takeoff to 1.1 m
+[00:06:35] at 1.08 m
+[00:06:43] arm -> extended (3.0 s)
+[00:06:46] arm at extended, joint error 0.008 rad
+[00:06:54] arm -> home (3.0 s)
+[00:06:57] arm at home, joint error 0.007 rad
+[00:07:05] landing
+[00:07:11] disarmed
+[00:07:13] ULog: /home/luongduy/INDI_drone/indi_sim/logs/f450_arm_sweep_m1_20261202_000713.ulg

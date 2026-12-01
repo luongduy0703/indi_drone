@@ -1,0 +1,9 @@
+{
+ "program": "takeoff_payload",
+ "mode": 1,
+ "world": "default",
+ "model": "f450_payload",
+ "params": {
+  "MC_RATE_MODE": 1
+ }
+}

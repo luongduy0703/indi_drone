@@ -1,0 +1,10 @@
+[00:05:14] arm ready, home error 0.000 rad
+[00:05:15] connected, waiting for position estimate
+[00:05:15] MC_RATE_MODE = 1 (INDI)
+[00:05:16] armed
+[00:05:16] takeoff to 1.1 m
+[00:05:27] at 1.09 m
+[00:05:27] hover 20 s
+[00:05:47] landing
+[00:05:53] disarmed
+[00:05:55] ULog: /home/luongduy/INDI_drone/indi_sim/logs/f450_arm_smoke_indi_20261202_000555.ulg
