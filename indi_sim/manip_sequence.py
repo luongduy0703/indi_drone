@@ -1,5 +1,5 @@
 """Shim: the A1 takeoff / landing sequencer lives in the aerial_manip_sim package (Phase 6 B), one source for
-offboard_bridge and the MAVSDK test flights (x500_arm_flight.py). Works without sourcing the ROS workspace."""
+offboard_bridge and the MAVSDK test flights (f450_arm_flight.py). Works without sourcing the ROS workspace."""
 
 import sys
 from pathlib import Path

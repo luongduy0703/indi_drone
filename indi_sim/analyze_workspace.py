@@ -1,20 +1,20 @@
 #!/usr/bin/env python3
-"""Usable workspace of the arm under the x500 (Phase 6 B, decision 2): where must the object lie relative to the
+"""Usable workspace of the arm under the F450 (Phase 6 B, decision 2): where must the object lie relative to the
 drone for task_manager to pick it and put it on its home point without the arm coming near the landing gear / body.
 
 For every object position on a grid in the task_manager frame (same geometry as the pipeline: drone copy of
 assarm_task, TASK_BASE_OFFSET, rest pose and home point of task.yaml), the full pick-and-place plan is made
   - without the drone check (the arm project's planner): fails = out of reach / table / no vertical path
-  - with the drone check (aerial_manip_sim obstacles, config/x500_obstacles.yaml, 10 mm)
+  - with the drone check (aerial_manip_sim obstacles, config/f450_obstacles.yaml, 10 mm)
 on a fine grid at the pipeline hover height, and on a coarse grid for table distances -10..+6 cm around it (choice
-of the hover height). Results in the x500 body frame (base_link, x forward, y left).
+of the hover height). Results in the F450 body frame (base_link, x forward, y left).
 
     source ~/INDI_drone/aerial_manip_ws/install/setup.bash
     python3 analyze_workspace.py [--step 0.01] [--out results/phase6b_workspace] [--link-clearance 0.02]
-                                 [--obstacles gz/models_lg/x500_arm/x500_obstacles.yaml]
+                                 [--obstacles gz/models_lg/f450_arm/f450_obstacles.yaml]
 
---obstacles: the drone boxes (default config/x500_obstacles.yaml of aerial_manip_sim); P7-1 decision 2026-10-28: the
-longer landing gear variant of make_x500_arm.py --gear-ext writes its own next to the model. The summary then also
+--obstacles: the drone boxes (default config/f450_obstacles.yaml of aerial_manip_sim); P7-1 decision 2026-10-28: the
+longer landing gear variant of make_f450_arm.py --gear-ext writes its own next to the model. The summary then also
 gives the skid bottom height above the table (skid_above_table_cm) for every hover height of the sweeps.
 
 --link-clearance (round 4, decision 2): the drone copy of the planner also keeps every arm link but the fingers this
@@ -35,9 +35,9 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 
 HERE = Path(__file__).parent
-URDF = HERE / "gz" / "models" / "x500_arm" / "arm_x500.urdf"
+URDF = HERE / "gz" / "models" / "f450_arm" / "arm_f450.urdf"
 TASK_YAML = HERE.resolve().parent / "aerial_manip_ws/src/aerial_manip_sim/config/task.yaml"  # the arm project's, copied
-OBST = [Path.home() / "INDI_drone/aerial_manip_ws/src/aerial_manip_sim/config/x500_obstacles.yaml"]  # main: --obstacles
+OBST = [Path.home() / "INDI_drone/aerial_manip_ws/src/aerial_manip_sim/config/f450_obstacles.yaml"]  # main: --obstacles
 OFFSET = [0.0, 0.0, -0.17]  # arm_motion TASK_BASE_OFFSET
 CLASSES = ["out of reach / table", "hits the drone (or a link near the table)", "usable"]
 
@@ -93,7 +93,7 @@ def classify(args):
 
 
 def task_to_body(p):
-    """task_manager frame -> x500 base_link (FLU)"""
+    """task_manager frame -> F450 base_link (FLU)"""
     cfg = yaml.safe_load(open(OBST[0]))
     x, y, z, yaw = cfg["arm_mount"]
     c, s = np.cos(yaw), np.sin(yaw)
@@ -106,7 +106,7 @@ def main():
     ap.add_argument("--step", type=float, default=0.01, help="grid of the map at the hover height [m]")
     ap.add_argument("--out", default=str(HERE / "results" / "phase6b_workspace"))
     ap.add_argument("--link-clearance", type=float, default=0.0, help="arm links above the table [m] (round 4)")
-    ap.add_argument("--obstacles", help="drone boxes yaml (default config/x500_obstacles.yaml)")
+    ap.add_argument("--obstacles", help="drone boxes yaml (default config/f450_obstacles.yaml)")
     args = ap.parse_args()
     LINK_CLEARANCE[0] = args.link_clearance
     if args.obstacles:
@@ -210,7 +210,7 @@ def main():
     ax3.set_title("usable area: link clearance (fingers in transit and\nevery other link) vs hover height", fontsize=10)
     ax3.legend(fontsize=7)
     ax3.grid(alpha=0.3)
-    fig.suptitle("Where the object must lie for the arm under the x500 (top view, black = landing gear), "
+    fig.suptitle("Where the object must lie for the arm under the F450 (top view, black = landing gear), "
                  f"links >= {args.link_clearance * 100:.1f} cm above the table")
     fig.tight_layout()
     out = Path(args.out)

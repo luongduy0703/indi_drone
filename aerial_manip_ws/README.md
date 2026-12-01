@@ -1,4 +1,4 @@
-# aerial_manip_ws: ROS 2 side of x500_arm (Phase 6 B)
+# aerial_manip_ws: ROS 2 side of f450_arm (Phase 6 B)
 
 Workspace on top of `~/INDI_drone/gz_harmonic_ws` (ros_gz / gz_ros2_control for Gazebo Harmonic).
 
@@ -30,10 +30,10 @@ ros2 run aerial_manip_sim mission pick
 Topics: `/manip/setpoint` (px4_msgs/TrajectorySetpoint, local NED: the planner input), `/manip/state`,
 `/manip/stand`, `/manip/arm_unlocked`, `/arm/home_error`, `/arm/com`, `/arm/events`; services
 `/offboard_bridge/{takeoff,land,land_here,hold,disarm,set_indi}`, `/arm_motion/{run,stop}`.
-`/x500_arm/arm_contacts` (ros_gz_interfaces/Contacts): contact sensors of every arm collision, in the bag.
+`/f450_arm/arm_contacts` (ros_gz_interfaces/Contacts): contact sensors of every arm collision, in the bag.
 
 `aerial_manip_sim/assarm_task/`: copy of the arm project's task_manager / planner / kinematics (config/task.yaml is
-its task.yaml; `webcam_perception/` + config/perception_sim.yaml its fixed-webcam perception, SIM ONLY); the planner keeps every move 10 mm away from the drone boxes of `config/x500_obstacles.yaml`
+its task.yaml; `webcam_perception/` + config/perception_sim.yaml its fixed-webcam perception, SIM ONLY); the planner keeps every move 10 mm away from the drone boxes of `config/f450_obstacles.yaml`
 (measure the real frame and replace them before flying).
 
 Landing: the stand sequence waits for the arm at home; if it is not home within 10 s (`landing.arm_home_timeout`)
@@ -49,7 +49,7 @@ the bridge reports `HOMING_FAILED` and hovers in place without descending, until
   On the drone, QGroundControl is the GCS.
 - **`offboard_bridge` parameter `sim_test_services`** (default `false`; `sim.launch.py` sets it `true`):
   `~/test_drop_setpoints` stops the offboard stream for `test_drop_time` s (failsafe test). Not on the drone.
-- PX4 airframe `4022_gz_x500_arm` sets `COM_OBL_RC_ACT` 5 (offboard loss -> Hold). The default (Position mode)
+- PX4 airframe `4022_gz_f450_arm` sets `COM_OBL_RC_ACT` 5 (offboard loss -> Hold). The default (Position mode)
   cannot run without RC and falls through to the RC-loss action (`NAV_RCL_ACT` 2, Return), which landed the drone
   with the arm out in round 2. **Set `COM_OBL_RC_ACT` on the real drone too** (check it with the RC setup).
 - Takeoff is refused unless PX4 runs the rate controller asked through `~/set_indi` (`indi_status.mode`, not only

@@ -304,7 +304,7 @@ class ArmServo(Node):
         p("odom_delay", 0.05)                   # s, odometry arrival -> its state (measured in SITL, module doc)
         p("close_start", 0.05)                  # rad, gripper joint: the fingers started closing (step 3)
         p("joint_limits", "")                   # config/joint_limits.yaml ("" = no limiter)
-        p("drone_obstacles", "")                # config/x500_obstacles.yaml ("" = no clearance check)
+        p("drone_obstacles", "")                # config/f450_obstacles.yaml ("" = no clearance check)
         # round 6 (a), pose_source vision: one-sided approach of J2 / J3 near the grasp (OneSidedApproach)
         p("one_sided", False)
         p("one_sided_overshoot_deg", 2.0)       # past the target against d (> the 1 deg dead band)

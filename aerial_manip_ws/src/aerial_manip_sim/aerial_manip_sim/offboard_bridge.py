@@ -107,16 +107,16 @@ class OffboardBridge(Node):
         p("sim_test_services", False)       # SITL only: ~/test_drop_setpoints
         p("sim_monitor_log_only", False)    # SITL only: the ground monitor logs its trip, no forced disarm
         p("test_drop_time", 2.0)            # s
-        p("stand_wall_top", 0.247)          # m above the pad top (gz/models/arm_stand/design.json wall_height)
+        p("stand_wall_top", 0.220)          # m above the pad top (gz/models/arm_stand/design.json wall_height)
         landing = (("tolerance_xy", 0.02), ("settle_time", 1.0), ("descent_speed", 0.3), ("commit_margin", 0.10),
                    ("arm_home_tolerance", 0.03), ("arm_home_timeout", 10.0), ("arm_unlock_margin", 0.30),
                    ("align_timeout", 15.0), ("retry_climb", 0.30), ("max_attempts", 3))
         for k, v in landing:
             p(f"landing.{k}", v)
-        # ground monitor; ground_range: the range on the stand (0.355 m, the sensor sees the floor beside it) minus the
-        # pad height (0.158 m), i.e. the reading with the drone level on the floor
+        # ground monitor; ground_range: the range on the stand (F450: 0.362 m, the sensor sees the floor beside it) minus
+        # the pad height (0.177 m), i.e. the reading with the drone level on the floor (x500: 0.355 - 0.158 = 0.20)
         monitor = (("contact_time", 1.0), ("tilt_deg", 20.0), ("tilt_time", 2.0), ("low_height", 0.5),
-                   ("ground_range", 0.20), ("contact_margin", 0.08), ("contact_climb", 0.08), ("climb_time", 1.0))
+                   ("ground_range", 0.185), ("contact_margin", 0.08), ("contact_climb", 0.08), ("climb_time", 1.0))
         for k, v in monitor:
             p(f"monitor.{k}", v)
         ev_loss = (("timeout", 0.3), ("wait", 3.0), ("max_climb", 0.25), ("safe_range", 0.65),

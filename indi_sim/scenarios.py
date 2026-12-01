@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Automated flight scenarios for PID vs INDI rate control on PX4 SITL gz_x500.
+"""Automated flight scenarios for PID vs INDI rate control on PX4 SITL gz_f450 (airframe 4026, the real drone's F450 frame).
 
 Indoor constraint: altitude <= 2 m (ceiling 3 m), the script lands if 2.5 m is exceeded.
 
@@ -10,7 +10,7 @@ Examples (SITL started by this script, headless):
     python3 scenarios.py doublet --mode 1
     python3 scenarios.py chirp --mode 0          # roll / pitch rate log sweeps (identify_actuator.py)
     python3 scenarios.py autotune --mode 0       # PX4 mc_autotune excitation, gains not applied (identify_actuator.py)
-With the Gazebo GUI: add --gui. Against an already running SITL (e.g. 'make px4_sitl gz_x500'): add --attach.
+With the Gazebo GUI: add --gui. Against an already running SITL (e.g. ./launch_gui.sh): add --attach.
 """
 
 import argparse

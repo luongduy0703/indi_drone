@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Takeoff hold release thresholds (run_phase5.sh g): x500 and the off-center payload.
+"""Takeoff hold release thresholds (run_phase5.sh g): f450 and the off-center payload.
 
     python3 summarize_takeoff.py [--prefix p5b]          -> results/<prefix>_takeoff.md
 
 Groups (mean ± std over the repeats):
-  default 0.3 / 0.15: the INDI flights of pulse, manip_low, manip_high (x500) and payload (x500_payload),
+  default 0.3 / 0.15: the INDI flights of pulse, manip_low, manip_high (f450) and payload (f450_payload),
   vz<V>_dz<D>: <prefix>_takeoff[_payload]_vz<V>_dz<D>_r<i>_indi, PID reference: the PID flights of the same programs.
 Torque before liftoff: max |vehicle_torque_setpoint| (normalized allocator units) in [liftoff - 4 s, liftoff].
 Attitude error at liftoff: the vehicle tilts on the ground before the whole body is 1 cm up (payload).
@@ -41,10 +41,10 @@ def group_of(stem, prefix):
     program, ctrl = m.groups()
     t = re.match(r"(takeoff(?:_payload)?)_vz([\d.]+)_dz([\d.]+)$", program)
     if t:
-        model = "payload" if t.group(1).endswith("payload") else "x500"
+        model = "payload" if t.group(1).endswith("payload") else "f450"
         return model, f"INDI VZ {t.group(2)} / DZ {t.group(3)}"
     if program in ("pulse", "manip_low", "manip_high"):
-        model = "x500"
+        model = "f450"
     elif program == "payload":
         model = "payload"
     else:
@@ -66,7 +66,7 @@ def main():
              "takeoff att err max r / p [°] | hold release after liftoff [s] | release reason |",
              "|---|---|---|---|---|---|---|---|"]
     order = ["PID", "INDI VZ 0.3 / DZ 0.15 (default)", "INDI VZ 0.15 / DZ 0.08", "INDI VZ 0.1 / DZ 0.08"]
-    for model in ("x500", "payload"):
+    for model in ("f450", "payload"):
         for cfg in order + sorted({c for m, c in groups if m == model} - set(order)):
             ms = [m for m in groups.get((model, cfg), []) if m.get("liftoff_s") is not None]
             if not ms:

@@ -6,7 +6,8 @@
 Measured: angular acceleration from the raw gz IMU (sensor_gyro, 250 Hz, no PX4 filtering). The
 groundtruth angular velocity of gz_bridge is not usable: Euler angle difference of the 50 Hz pose.
 Model: actuator_motors (allocated at gyro sample k) -> transport delay d samples -> first order
-motor (tau_up, tau_down = 2 tau_up as in the x500 SDF) -> torque from the x500 SDF constants.
+motor (tau_up, tau_down = TAU_RATIO tau_up as in the F450 SDF) -> torque from the F450 model constants
+(config/f450.yaml through gz/f450/make_f450.py).
 d = 0 is what the INDI motor model assumes (the allocation of sample k acts from t_k on).
 
 1. cross-correlation of the commanded torque (no motor model) with the measured acceleration
@@ -15,6 +16,7 @@ d = 0 is what the INDI motor model assumes (the allocation of sample k acts from
 
 import argparse
 import json
+import sys
 from pathlib import Path
 
 import matplotlib
@@ -27,18 +29,27 @@ from pyulog import ULog  # noqa: E402
 RESULTS_DIR = Path(__file__).resolve().parent / "results"
 DT = 0.004
 
-# x500: Tools/simulation/gz/models/x500/model.sdf, airframe 4001_gz_x500 (FRD positions)
-KF = 8.54858e-06
-W_MIN, W_MAX = 150.0, 1000.0
-POS_X = np.array([0.174, -0.174, 0.174, -0.174])
-POS_Y = np.array([0.174, -0.174, -0.174, 0.174])
-INERTIA = np.array([0.02389, 0.02389])
+# F450: gz/models/f450 (config/f450.yaml), airframe 4026_gz_f450 (FRD positions)
+sys.path.insert(0, str(Path(__file__).resolve().parent / "gz" / "f450"))
+import make_f450  # noqa: E402
+
+_CFG = make_f450.yaml.safe_load(open(Path(__file__).resolve().parent / "config" / "f450.yaml"))
+KF = float(_CFG["motor"]["motor_constant"])
+W_MIN, W_MAX = float(_CFG["motor"]["w_min"]), float(_CFG["motor"]["w_max"])
+TAU_RATIO = float(_CFG["motor"]["time_constant_down"]) / float(_CFG["motor"]["time_constant_up"])
+_A = float(_CFG["rotors"]["radius"]) / np.sqrt(2)
+POS_X = np.array([_A, -_A, _A, -_A])
+POS_Y = np.array([_A, -_A, -_A, _A])
+_M, _C, _J = make_f450.composite([(m, c, i) for _, m, c, i in make_f450.frame_bodies(_CFG)]
+                                 + [(float(_CFG["rotors"]["prop_mass"]), p, make_f450.rotor_inertia(_CFG))
+                                    for p in make_f450.rotor_positions(_CFG)])
+INERTIA = np.array([_J[0, 0], _J[1, 1]])
 # yaw: drag torque km * T and rotor inertia reaction I_r * dw/dt, spin direction sign(CA_ROTORn_KM)
-KM = 0.016
-J_ZZ = 0.044
+KM = float(_CFG["motor"]["moment_constant"])
+J_ZZ = float(_J[2, 2])
 ROTOR_DIR = np.array([1.0, 1.0, -1.0, -1.0])
-# rotor_n link izz 2.6499e-05 / rotorVelocitySlowdownSim 10 (the joint spins 10x slower than the modelled rotor)
-I_ROTOR_SDF = 2.649858234714004e-05 / 10
+# rotor_n link izz / rotorVelocitySlowdownSim 10 (the joint spins 10x slower than the modelled rotor)
+I_ROTOR_SDF = float(_CFG["rotors"]["prop_izz"]) / 10
 
 
 def topic(ulog, name):
@@ -91,14 +102,14 @@ def yaw_fit(u, acc_z, valid, delay, tau_up, tau_down):
 
 
 def motor_torque(u, delay, tau_up, tau_down=None):
-    """roll / pitch torque [Nm] at every grid sample k, u (4, N) in actuator units (tau_down default 2 tau_up)"""
+    """roll / pitch torque [Nm] at every grid sample k, u (4, N) in actuator units (tau_down default TAU_RATIO tau_up)"""
     n = u.shape[1]
     u_applied = np.empty_like(u)
     u_applied[:, delay:] = u[:, :n - delay] if delay > 0 else u
     u_applied[:, :delay] = u[:, :1]
     w_cmd = W_MIN + (W_MAX - W_MIN) * np.clip(u_applied, 0, 1)
     a_up = 1 - np.exp(-DT / tau_up)
-    a_down = 1 - np.exp(-DT / (tau_down if tau_down is not None else 2 * tau_up))
+    a_down = 1 - np.exp(-DT / (tau_down if tau_down is not None else TAU_RATIO * tau_up))
     w = np.empty_like(w_cmd)
     w[:, 0] = w_cmd[:, 0]
     for k in range(1, n):
@@ -121,8 +132,8 @@ def main():
     parser.add_argument("log")
     parser.add_argument("--max-delay", type=int, default=6)
     parser.add_argument("--yaw-delay", type=int, default=0, help="transport delay of the yaw fit [samples]")
-    parser.add_argument("--tau-up", type=float, default=0.016, help="motor model of the yaw fit [s]")
-    parser.add_argument("--tau-down", type=float, default=0.032, help="motor model of the yaw fit [s]")
+    parser.add_argument("--tau-up", type=float, default=0.044, help="motor model of the yaw fit [s]")
+    parser.add_argument("--tau-down", type=float, default=0.066, help="motor model of the yaw fit [s]")
     args = parser.parse_args()
 
     ulog = ULog(args.log)
@@ -178,7 +189,7 @@ def main():
           f"roll {lag_peak[0]} samples, pitch {lag_peak[1]} samples ({DT * 1e3:.0f} ms/sample)")
 
     # 2. model fit over transport delay and motor time constant
-    taus = np.arange(0.006, 0.0405, 0.0025)
+    taus = np.arange(0.006, 0.0805, 0.0025)
     grid = np.zeros((args.max_delay + 1, len(taus)))
     scales = np.zeros_like(grid)
     for d in range(args.max_delay + 1):
@@ -193,7 +204,7 @@ def main():
     d_best, j_best = np.unravel_index(np.argmin(grid), grid.shape)
 
     # 3. separate up / down time constants at the best transport delay
-    taus_down = np.arange(0.006, 0.0605, 0.0025)
+    taus_down = np.arange(0.006, 0.1205, 0.0025)
     grid_ud = np.zeros((len(taus), len(taus_down)))
     for j, tau_u in enumerate(taus):
         for k, tau_d in enumerate(taus_down):
@@ -210,11 +221,11 @@ def main():
         "separate_fit_tau_up_s": float(taus[ju]),
         "separate_fit_tau_down_s": float(taus_down[kd]),
         "separate_fit_residual_ratio": float(grid_ud[ju, kd]),
-        "separate_fit_residual_at_tau_down_2x": float(grid[d_best, j_best]),
+        "separate_fit_residual_at_tau_down_ratio": float(grid[d_best, j_best]),
         "scale_factor": float(scales[d_best, j_best]),
         "residual_vs_delay_at_best_tau": {int(d): float(grid[d, j_best]) for d in range(args.max_delay + 1)},
         "best_tau_vs_delay": {int(d): float(taus[np.argmin(grid[d])]) for d in range(args.max_delay + 1)},
-        "residual_at_sdf_tau_0.0125": {int(d): float(grid[d, np.argmin(np.abs(taus - 0.0125))])
+        "residual_at_sdf_tau": {int(d): float(grid[d, np.argmin(np.abs(taus - float(_CFG["motor"]["time_constant_up"])))])
                                         for d in range(args.max_delay + 1)},
         "xcorr_peak_lag_samples": lag_peak,
         "yaw": yaw_fit(u, acc_z, valid, args.yaw_delay, args.tau_up, args.tau_down),

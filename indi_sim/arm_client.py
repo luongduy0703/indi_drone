@@ -1,4 +1,4 @@
-"""ROS 2 client of the x500_arm manipulator for the flight scripts (rclpy spun in a background thread).
+"""ROS 2 client of the f450_arm manipulator for the flight scripts (rclpy spun in a background thread).
 
 Commands the arm through the arm project's own interface (arm_controller FollowJointTrajectory action), reads
 /joint_states and records events with the simulation time (/clock, = PX4 / ULog time: gz_bridge sets the PX4
@@ -19,7 +19,7 @@ from sensor_msgs.msg import JointState
 from trajectory_msgs.msg import JointTrajectoryPoint
 
 ARM_JOINTS = ["Revolute_Joint_1", "Revolute_Joint_2", "Revolute_Joint_3", "Revolute_Joint_4"]
-# poses [J1, J2, J3, J4] rad; home = rest pose on the drone (config/x500_arm.yaml arm.home)
+# poses [J1, J2, J3, J4] rad; home = rest pose on the drone (config/f450_arm.yaml arm.home)
 POSES = {
     "home": [0.0, 0.523599, -1.570796, 0.0],
     "extended": [0.0, 1.570796, 0.0, 0.0],
@@ -30,7 +30,7 @@ class ArmClient:
     def __init__(self):
         if not rclpy.ok():
             rclpy.init()
-        self.node = rclpy.create_node("x500_arm_flight", parameter_overrides=[
+        self.node = rclpy.create_node("f450_arm_flight", parameter_overrides=[
             Parameter("use_sim_time", Parameter.Type.BOOL, True)])
         self.positions = {}
         self.events = []

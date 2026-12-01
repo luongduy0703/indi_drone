@@ -14,7 +14,7 @@ point on the stand: the PX4 local frame of the GNSS / flow airframes, offboard_b
 velocities NaN, position variance noise_pos^2 (EKF2_EV_NOISE_MD 0: EKF2_EVP_NOISE is the lower bound, minimum 1 cm).
 Also /mocap/pose (geometry_msgs/PoseStamped, world ENU, the noisy pose as sent) for the bag.
 
-Airframe 4024_gz_x500_arm_ev (EKF2_EV_CTRL position + yaw, EKF2_HGT_REF vision, no magnetometer, no GNSS / flow).
+Airframe 4024_gz_f450_arm_ev (EKF2_EV_CTRL position + yaw, EKF2_HGT_REF vision, no magnetometer, no GNSS / flow).
 """
 
 import collections
@@ -120,7 +120,7 @@ class FakeMocap(Node):
         super().__init__("fake_mocap")
         p = self.declare_parameter
         p("gz_world", "indi_pick_place")
-        p("gz_model", "x500_arm_0")
+        p("gz_model", "f450_arm_0")
         p("origin_enu", [0.0, 0.0, 0.0])    # world ENU of the PX4 local origin (the spawn point, on the stand)
         p("noise_pos", 0.01)                # m, white, per axis (sweep 0.005 / 0.01 / 0.02 / 0.04)
         p("noise_att", 0.0035)              # rad, white (0.2 deg)

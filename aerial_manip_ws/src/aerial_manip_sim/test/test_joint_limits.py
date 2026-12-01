@@ -1,4 +1,4 @@
-"""pytest test/test_joint_limits.py (needs the generated indi_sim model: python3 gz/x500_arm/make_x500_arm.py)"""
+"""pytest test/test_joint_limits.py (needs the generated indi_sim model: python3 gz/f450_arm/make_f450_arm.py)"""
 
 from pathlib import Path
 
@@ -8,9 +8,9 @@ import yaml
 
 from aerial_manip_sim.joint_limits import JointLimits, RateLimiter, profile, trapezoid
 
-URDF = Path.home() / "INDI_drone/indi_sim/gz/models/x500_arm/arm_x500.urdf"
+URDF = Path.home() / "INDI_drone/indi_sim/gz/models/f450_arm/arm_f450.urdf"
 CFG = Path(__file__).resolve().parents[1] / "config" / "joint_limits.yaml"
-needs_model = pytest.mark.skipif(not URDF.exists(), reason="x500_arm model not generated")
+needs_model = pytest.mark.skipif(not URDF.exists(), reason="f450_arm model not generated")
 HOME = [0.0, 0.524, -1.571, 0.0]
 STRETCHED = [0.0, 1.5708, 0.0, 0.0]
 
@@ -22,10 +22,11 @@ def lim():
 @needs_model
 def test_limits_follow_the_approved_table():
     m = lim()
-    v, a = m.limits(STRETCHED)  # J1 at the largest inertia: 0.27 rad/s, 7.7 rad/s^2
-    assert v[0] == pytest.approx(0.27, abs=0.01) and a[0] == pytest.approx(7.7, abs=0.1)
-    # J2 / J3 share the pitch budget by inertia (P7-1 decision 1): the same limits, 2.32 rad/s and 66 rad/s^2
-    assert v[1] == pytest.approx(2.32, abs=0.02) and a[1] == pytest.approx(66.4, abs=0.5)
+    # F450 capacity 3.70 / 3.70 / 0.419 N m (x500_arm approved table: 0.27 rad/s, 7.7 rad/s^2; 2.32 rad/s, 66.4 rad/s^2)
+    v, a = m.limits(STRETCHED)  # J1 at the largest inertia: 0.40 rad/s, 11.3 rad/s^2
+    assert v[0] == pytest.approx(0.396, abs=0.01) and a[0] == pytest.approx(11.3, abs=0.1)
+    # J2 / J3 share the pitch budget by inertia (P7-1 decision 1): the same limits, 2.78 rad/s and 79.5 rad/s^2
+    assert v[1] == pytest.approx(2.78, abs=0.02) and a[1] == pytest.approx(79.5, abs=0.5)
     assert v[2] == pytest.approx(v[1]) and a[2] == pytest.approx(a[1])
     assert v[3] == pytest.approx(6.98) and np.isinf(a[3])
     vh, ah = m.limits(HOME)  # J1 at home (I 0.0014): far less restrictive, J2 / J3 do not depend on the pose

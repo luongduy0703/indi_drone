@@ -1,4 +1,9 @@
-"""PX4 SITL (gz_x500) helpers shared by the indi_sim scripts."""
+"""PX4 SITL (gz_f450) helpers shared by the indi_sim scripts.
+
+The F450 models live in indi_sim/gz/models (gz/f450/make_f450.py), not in PX4's model directory. PX4 only spawns
+from $PX4_GZ_MODELS when Gazebo is already running (px4-rc.gzsim sources gz_env.sh, which points PX4_GZ_MODELS at
+PX4's own models, when it starts Gazebo itself), so indi_sim always starts Gazebo first, then PX4.
+"""
 
 import os
 import shutil
@@ -17,6 +22,10 @@ LOGGER_TOPICS = SIM_DIR / "config" / "logger_topics.txt"
 # indoor flight: ceiling 3 m, every scenario stays at or below 2 m
 MAX_ALTITUDE = 2.0
 ABORT_ALTITUDE = 2.5
+
+# default vehicle: the F450 of the real drone (airframe 4026_gz_f450, model gz/models/f450)
+MODEL = "f450"
+AIRFRAME = "4026"
 
 
 def install_logger_topics():
@@ -40,16 +49,19 @@ def stop_sitl():
 
 def start_sitl(world="default", gui=False, params=None, console_log=None, timeout=90.0, extra_env=None,
                keep_running=False):
-    """Start PX4 SITL + Gazebo in daemon mode, return once the startup script finished.
+    """Start PX4 SITL in daemon mode, return once the startup script finished.
 
+    keep_running=False: Gazebo is started here first (world: name in WORLDS or an .sdf path, PX4's server config),
+    then PX4 spawns the default F450 (MODEL / AIRFRAME). keep_running=True: Gazebo already runs (start_sitl_custom,
+    f450_arm_sitl.py), extra_env names the world, model and airframe.
     params: dict of parameters applied at boot (PX4_PARAM_<name> environment overrides, see rcS).
-    extra_env / keep_running: used by start_sitl_custom (Gazebo already running).
     """
+    if not keep_running:
+        return start_sitl_custom(world=world, model=MODEL, gui=gui, params=params, timeout=timeout,
+                                 server_config=PX4_SERVER_CONFIG, console_log=console_log)
+
     if not (BUILD_DIR / "bin" / "px4").exists():
         raise RuntimeError(f"PX4 SITL not built: run 'make px4_sitl_default' in {PX4_DIR}")
-
-    if not keep_running:
-        stop_sitl()
 
     # fresh parameters every run (parameters set by a previous scenario must not leak)
     for f in ROOTFS.glob("parameters*.bson"):
@@ -59,15 +71,13 @@ def start_sitl(world="default", gui=False, params=None, console_log=None, timeou
 
     env = dict(os.environ)
     env.update({
-        "PX4_SYS_AUTOSTART": "4001",
-        "PX4_SIM_MODEL": "gz_x500",
+        "PX4_SYS_AUTOSTART": AIRFRAME,
+        "PX4_SIM_MODEL": f"gz_{MODEL}",
         "PX4_GZ_WORLD": world,
+        "PX4_GZ_MODELS": str(GZ_DIR / "models"),
     })
     env.update(extra_env or {})
-    if gui and not keep_running:
-        env.pop("HEADLESS", None)
-    else:
-        env["HEADLESS"] = "1"  # with keep_running the GUI is started by start_sitl_custom
+    env["HEADLESS"] = "1"  # the GUI is started together with the Gazebo server
     for name, value in (params or {}).items():
         env[f"PX4_PARAM_{name}"] = str(value)
 
@@ -124,21 +134,22 @@ def collect_ulog(tag, since):
 # --- Phase 5: Gazebo started by indi_sim (server config with the disturbance plugin, model / world copies) ---
 
 GZ_DIR = SIM_DIR / "gz"
-GZ_SERVER_CONFIG = GZ_DIR / "server.config"
+GZ_SERVER_CONFIG = GZ_DIR / "server.config"  # + IndiDisturbance (Phase 5)
 GZ_PLUGIN_DIR = GZ_DIR / "plugins" / "build"
 PX4_GZ = PX4_DIR / "Tools" / "simulation" / "gz"
+PX4_SERVER_CONFIG = PX4_DIR / "src" / "modules" / "simulation" / "gz_bridge" / "server.config"
 WORLDS = {
     "default": PX4_GZ / "worlds" / "default.sdf",       # original, unchanged
     "windy": GZ_DIR / "worlds" / "indi_windy.sdf",       # copy of windy.sdf, wind set at run time
 }
 
 
-def gz_env():
+def gz_env(server_config=GZ_SERVER_CONFIG):
     env = dict(os.environ)
     env["GZ_SIM_RESOURCE_PATH"] = ":".join(str(p) for p in (GZ_DIR / "models", PX4_GZ / "models", PX4_GZ / "worlds"))
     env["GZ_SIM_SYSTEM_PLUGIN_PATH"] = ":".join(
         str(p) for p in (BUILD_DIR / "src" / "modules" / "simulation" / "gz_plugins", GZ_PLUGIN_DIR))
-    env["GZ_SIM_SERVER_CONFIG_PATH"] = str(GZ_SERVER_CONFIG)
+    env["GZ_SIM_SERVER_CONFIG_PATH"] = str(server_config)
     return env
 
 
@@ -148,18 +159,20 @@ def gz_world_name(world_sdf):
     return text[start:text.index(text[start - 1], start)]
 
 
-def start_sitl_custom(world="default", model="x500", gui=False, params=None, timeout=90.0):
-    """Start gz sim with the indi_sim server config, then PX4 (spawns model, from the indi_sim copies if not x500).
+def start_sitl_custom(world="default", model=MODEL, gui=False, params=None, timeout=90.0,
+                      server_config=GZ_SERVER_CONFIG, console_log=None):
+    """Start gz sim (indi_sim server config with the disturbance plugin by default), then PX4, which spawns `model`
+    (an F450 variant of gz/models: f450, f450_payload, f450_wind) with airframe AIRFRAME.
 
     PX4 finds the running world and does not source gz_env.sh, PX4_GZ_MODELS from here is used for the spawn.
     """
-    if not (GZ_PLUGIN_DIR / "libIndiDisturbance.so").exists():
+    if server_config == GZ_SERVER_CONFIG and not (GZ_PLUGIN_DIR / "libIndiDisturbance.so").exists():
         raise RuntimeError(f"disturbance plugin not built: cmake -S {GZ_DIR / 'plugins'} -B {GZ_PLUGIN_DIR} && "
                            f"cmake --build {GZ_PLUGIN_DIR}")
     stop_sitl()
     world_sdf = WORLDS.get(world, world)
     name = gz_world_name(world_sdf)
-    env = gz_env()
+    env = gz_env(server_config)
     LOG_DIR.mkdir(parents=True, exist_ok=True)
     gz_log = open(LOG_DIR / "gz_console.log", "w")
     subprocess.Popen(["gz", "sim", "--verbose=1", "-r", "-s", str(world_sdf)], env=env, stdout=gz_log,
@@ -176,7 +189,6 @@ def start_sitl_custom(world="default", model="x500", gui=False, params=None, tim
         subprocess.Popen(["gz", "sim", "-g"], env=env, stdout=subprocess.DEVNULL, stderr=subprocess.STDOUT,
                          start_new_session=True)
 
-    px4_env = {"PX4_GZ_WORLD": name, "PX4_SIM_MODEL": f"gz_{model}",
-               "PX4_GZ_MODELS": str(PX4_GZ / "models" if model == "x500" else GZ_DIR / "models")}
+    px4_env = {"PX4_GZ_WORLD": name, "PX4_SIM_MODEL": f"gz_{model}", "PX4_GZ_MODELS": str(GZ_DIR / "models")}
     return start_sitl(world=name, gui=gui, params=params, timeout=timeout, extra_env={**env, **px4_env},
-                      keep_running=True)
+                      keep_running=True, console_log=console_log)

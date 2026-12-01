@@ -1,6 +1,6 @@
-"""Takeoff / landing sequence of x500_arm with the landing stand (Phase 6 A1), pure logic (no ROS, no MAVSDK).
+"""Takeoff / landing sequence of f450_arm with the landing stand (Phase 6 A1), pure logic (no ROS, no MAVSDK).
 
-Used by offboard_bridge (Part B) and by indi_sim/x500_arm_flight.py (MAVSDK test flights, through the
+Used by offboard_bridge (Part B) and by indi_sim/f450_arm_flight.py (MAVSDK test flights, through the
 indi_sim/manip_sequence.py shim).
 Frame: PX4 local NED, origin = takeoff point = stand pad top (the drone starts on the stand).
 

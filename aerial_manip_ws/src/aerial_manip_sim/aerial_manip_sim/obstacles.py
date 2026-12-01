@@ -1,8 +1,8 @@
 """Clearance between the moving arm and the drone (landing gear, body), numpy only (Phase 6 B, decision 2), and
 between the arm and the table (ArmTableClearance, round 4 decision 2).
 
-The arm boxes are the <collision><box> of the URDF (arm_x500.urdf, make_x500_arm.py), sampled on a grid
-(`samples` points per edge, volume included); the drone boxes come from config/x500_obstacles.yaml (base_link
+The arm boxes are the <collision><box> of the URDF (arm_f450.urdf, make_f450_arm.py), sampled on a grid
+(`samples` points per edge, volume included); the drone boxes come from config/f450_obstacles.yaml (base_link
 frame). Distance 0 = overlap. Links fixed to the arm base (mount plate, first servo) do not move relative to the
 drone and are skipped.
 

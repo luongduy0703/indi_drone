@@ -1,4 +1,4 @@
-"""pytest test/test_arm_servo.py (needs the generated indi_sim model: python3 gz/x500_arm/make_x500_arm.py)"""
+"""pytest test/test_arm_servo.py (needs the generated indi_sim model: python3 gz/f450_arm/make_f450_arm.py)"""
 
 from pathlib import Path
 
@@ -11,9 +11,9 @@ from aerial_manip_sim.arm_model import ArmModel as FK, rot_axis
 from aerial_manip_sim.arm_servo import OneSidedApproach, Plan, PoseFusion, compensate_joints, weight_for_height
 from aerial_manip_sim.assarm_task.kinematics import ARM_JOINTS, ArmModel
 
-URDF = Path.home() / "INDI_drone/indi_sim/gz/models/x500_arm/arm_x500.urdf"
+URDF = Path.home() / "INDI_drone/indi_sim/gz/models/f450_arm/arm_f450.urdf"
 OFF = np.array([0.0, 0.0, -0.13])
-needs_model = pytest.mark.skipif(not URDF.exists(), reason="x500_arm model not generated")
+needs_model = pytest.mark.skipif(not URDF.exists(), reason="f450_arm model not generated")
 
 
 def model():
@@ -73,7 +73,7 @@ def test_clearance_check_stops_short_of_the_landing_gear():
     import yaml
     from aerial_manip_sim.arm_servo import ArmServo
     from aerial_manip_sim.obstacles import DroneObstacles
-    cfg = yaml.safe_load((Path(__file__).resolve().parents[1] / "config" / "x500_obstacles.yaml").read_text())
+    cfg = yaml.safe_load((Path(__file__).resolve().parents[1] / "config" / "f450_obstacles.yaml").read_text())
     raw = URDF.read_text()
     obs = DroneObstacles(FK(raw).with_world_root(raw, list(OFF)), cfg, list(OFF))
     fake = SimpleNamespace(obstacles=obs, q_meas={})

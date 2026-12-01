@@ -1,7 +1,7 @@
 """onboard_vision: the downward camera and the LD06 of the drone, anchored to the table markers (P7-3 round 3,
 decision 2026-10-29). Replaces the arm project's fixed webcam (object position) and the drone pose of arm_servo.
 
-Every image (camera config perception_servo of indi_sim/config/x500_arm.yaml, OpenCV K from its FOV):
+Every image (camera config perception_servo of indi_sim/config/f450_arm.yaml, OpenCV K from its FOV):
   1. ArUco DICT_4X4_50: table markers (ids 0-3 of the arm project, 4-7 around the ball area, the world json) -> camera
      pose in the table frame (PnP on every corner, >= min_markers markers, RMS <= max_rms_px)
   2. -> base_link and arm base in the table frame (the camera mount); z corrected by the LD06 table height (below)
@@ -75,7 +75,7 @@ def camera_matrix(c):
 
 
 def camera_mount_R(wide):
-    """OpenCV camera axes in base_link for a downward camera (make_x500_arm.perception_elements: gz sensor x = view,
+    """OpenCV camera axes in base_link for a downward camera (make_f450_arm.perception_elements: gz sensor x = view,
     y = image left, z = image up; wide x: image width along body x)"""
     xs = np.array([0.0, 0.0, -1.0])
     ys = np.array([1.0, 0.0, 0.0]) if wide == "x" else np.array([0.0, 1.0, 0.0])
@@ -95,7 +95,7 @@ class OnboardVision(Node):
     def __init__(self):
         super().__init__("onboard_vision")
         p = self.declare_parameter
-        p("x500_config", str(SIM / "config" / "x500_arm.yaml"))
+        p("f450_arm_config", str(SIM / "config" / "f450_arm.yaml"))
         p("pick_config", str(SIM / "config" / "pick_place.yaml"))
         p("world_json", str(SIM / "gz" / "worlds" / "indi_pick_place_servo.json"))
         # the arm project's table markers (assarm_perception config/perception_sim.yaml)
@@ -120,12 +120,12 @@ class OnboardVision(Node):
         p("lidar_gate", 0.06)                   # m, |table hit z| for the height check
         p("lidar_timeout", 0.35)                # s, LD06 height correction age
         p("max_residual", 0.03)                 # m, gripper marker residual larger = rejected
-        p("drone_obstacles", "")                # config/x500_obstacles.yaml (drone boxes, base_link); "" = none
+        p("drone_obstacles", "")                # config/f450_obstacles.yaml (drone boxes, base_link); "" = none
         p("lidar_box_margin", 0.02)             # m, drone / arm boxes grown by this for the LD06 hits (~ its noise)
         p("snap_dir", "")                       # "" = no snapshots
         p("snap_period", 5.0)                   # s (sim)
         g = lambda n: self.get_parameter(n).value  # noqa: E731
-        cfg = yaml.safe_load(open(g("x500_config")))["perception_servo"]
+        cfg = yaml.safe_load(open(g("f450_arm_config")))["perception_servo"]
         pick = yaml.safe_load(open(g("pick_config")))
         world = json.loads(Path(g("world_json")).read_text())
         self.cam, self.lid = cfg["camera"], cfg["lidar"]

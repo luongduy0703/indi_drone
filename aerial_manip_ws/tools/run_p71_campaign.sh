@@ -141,8 +141,8 @@ if [ "$WHAT" = touch ]; then
     done
 fi
 # P7-1 decision 2026-10-29 item 3, fair PID baseline:
-#   autotune  PX4 mc_autotune_attitude_control on x500_arm (airframe 4024, PID, arm home, hover over the stand),
-#             gains applied at the disarm (MC_AT_APPLY 1) and read back -> airframe 4025_gz_x500_arm_ev_pidtuned
+#   autotune  PX4 mc_autotune_attitude_control on f450_arm (airframe 4024, PID, arm home, hover over the stand),
+#             gains applied at the disarm (MC_AT_APPLY 1) and read back -> airframe 4025_gz_f450_arm_ev_pidtuned
 #   pidcmp    PID default (4024) / PID autotuned (4025) / INDI (4024): hover, reach_slow, manipulator torque (step
 #             0.74 N m + sine 0.5 Hz, roll and pitch), pick window (comp:=groundtruth, EV 1 cm), n=5 (N), seed per
 #             run; PIDCMP="hover reach disturb pick" / CTRLS="pid_def pid_at indi" for a subset; pid_p<P>: 4025 with

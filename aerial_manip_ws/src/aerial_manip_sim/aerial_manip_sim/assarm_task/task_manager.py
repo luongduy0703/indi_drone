@@ -3,12 +3,12 @@
 States: STARTING -> IDLE -> SETTLING -> RETURNING -> COOLDOWN -> IDLE
 Perception is ignored while the arm is moving (the gripper hides or carries the object).
 
-Drone copy (aerial_manip_sim): drone_obstacles (path of config/x500_obstacles.yaml, "" = off) and
+Drone copy (aerial_manip_sim): drone_obstacles (path of config/f450_obstacles.yaml, "" = off) and
 task_base_offset (arm base in this node's "world" frame, arm_motion TASK_BASE_OFFSET): the planner keeps every move
 clear of the landing gear / body (planner.PlanParams.obstacle).
 Round 4: table_link_clearance (m, 0 = off): every arm link stays this far above the table along the transits, outside
 the grasp phase (planner.PlanParams.table_links), sized from the drone's height error. sim_table_contact_stop (SIM ONLY, the
-MG996R servos have no force / current feedback): Gazebo contacts of the arm with the table (/x500_arm/arm_contacts)
+MG996R servos have no force / current feedback): Gazebo contacts of the arm with the table (/f450_arm/arm_contacts)
 outside the grasp phase (a finger during the steps of GRASP_STEPS) stop the arm (goal cancelled), fold the elbow and
 go to rest; the attempt counts as failed.
 Part C: arm_action (default the arm controller): arm_servo's action for the base-motion compensation.
@@ -62,7 +62,7 @@ class TaskManager(Node):
         self.declare_parameter('gripper_release', 0.5)
         self.declare_parameter('approach_height', 0.05)
         self.declare_parameter('joint_speed', 0.8)
-        self.declare_parameter('drone_obstacles', '')             # drone copy: config/x500_obstacles.yaml
+        self.declare_parameter('drone_obstacles', '')             # drone copy: config/f450_obstacles.yaml
         self.declare_parameter('task_base_offset', [0.0, 0.0, -0.17])
         self.declare_parameter('table_link_clearance', 0.0)       # drone copy: m, 0 = off
         self.declare_parameter('sim_table_contact_stop', False)   # drone copy, SIM ONLY (Gazebo contacts)
@@ -121,7 +121,7 @@ class TaskManager(Node):
                                  10, callback_group=actions)
         if p('sim_table_contact_stop'):
             from ros_gz_interfaces.msg import Contacts
-            self.create_subscription(Contacts, '/x500_arm/arm_contacts', self.on_contacts, 50, callback_group=actions)
+            self.create_subscription(Contacts, '/f450_arm/arm_contacts', self.on_contacts, 50, callback_group=actions)
             self.get_logger().warn('sim_table_contact_stop: Gazebo table contacts stop the arm (SIM ONLY)')
 
     # ------------------------------------------------------------------ inputs
@@ -158,7 +158,7 @@ class TaskManager(Node):
         for c in msg.contacts:
             names = (c.collision1.name, c.collision2.name)
             table = [n for n in names if '::' in n and n.split('::')[0] == 'table']
-            arm = [n for n in names if 'x500_arm' in n]
+            arm = [n for n in names if 'f450_arm' in n]
             if not table or not arm:
                 continue
             link = arm[0].split('::')[1]

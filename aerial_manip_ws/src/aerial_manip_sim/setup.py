@@ -18,7 +18,7 @@ setup(
     zip_safe=True,
     maintainer="luongduy",
     maintainer_email="tranluongduy99@gmail.com",
-    description="x500_arm aerial manipulation in SITL (Phase 6 B)",
+    description="f450_arm aerial manipulation in SITL (Phase 6 B)",
     license="BSD-3-Clause",
     tests_require=["pytest"],
     entry_points={

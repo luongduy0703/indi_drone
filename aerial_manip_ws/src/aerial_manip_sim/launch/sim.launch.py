@@ -16,7 +16,7 @@ mode pipeline: world indi_pick_place (stand + table setup of the arm project, ma
   remapped to arm_motion's relay and two thresholds overridden here, TASK_OVERRIDES), started once the model is
   spawned. The old arm project is not needed any more (2026-11-09, CoVip integration).
   task:=drone (only value): the task_manager copy, planner kept clear of the landing gear / body
-  (config/x500_obstacles.yaml). task:=original (the arm project's own task_manager, Part B round 2) was removed with
+  (config/f450_obstacles.yaml). task:=original (the arm project's own task_manager, Part B round 2) was removed with
   the dependency on the old project: reproduce it with the tag pre-covip-integration.
   joint_speed: task_manager's joint speed [rad/s] (task.yaml 0.8; Part B lever b: 0.4).
 hover_up: the drone works this much above the table frame's hover height (indi_pick_place.json, 1.3 m): the arm base
@@ -40,7 +40,7 @@ nav: flow (default, airframe 4022: optical flow + distance sensor, no GNSS, as t
 Flight: ros2 service call /offboard_bridge/takeoff std_srvs/srv/Trigger, then setpoints on /manip/setpoint,
   /offboard_bridge/land (stand landing sequence). The drone is spawned on the stand (A1).
 Logs: ULog in PX4 (indi_sim/logs is collected by the flight scripts), rosbag in indi_sim/logs/bags/<tag>_<date>.
-Reuses indi_sim (x500_arm_sitl.py / sitl.py): model and world generation, Gazebo and PX4 environment.
+Reuses indi_sim (f450_arm_sitl.py / sitl.py): model and world generation, Gazebo and PX4 environment.
 """
 
 import os
@@ -61,7 +61,7 @@ BAG_TOPICS = ["/joint_states", "/arm/com", "/arm/com_offset", "/arm/home_error",
               "/fmu/out/vehicle_odometry", "/fmu/out/vehicle_local_position", "/fmu/out/vehicle_status",
               "/fmu/in/trajectory_setpoint", "/task/state", "/task/object_position", "/object/position",
               "/perception/camera_pose", "/clock", "/arm/at_work", "/truth/drone_pose", "/truth/ball_pose",
-              "/task/robot_description", "/x500_arm/arm_contacts", "/x500_arm/gear_contacts", "/fmu/out/distance_sensor", "/fmu/out/vehicle_attitude",
+              "/task/robot_description", "/f450_arm/arm_contacts", "/f450_arm/gear_contacts", "/fmu/out/distance_sensor", "/fmu/out/vehicle_attitude",
               "/fmu/out/vehicle_land_detected", "/servo/state", "/servo/command",
               "/servo_model/state", "/mocap/pose", "/vision/drone_pose", "/vision/state", "/vision/ball_record",
               "/vision/grasp_residual", "/object/position", "/p73/ld06/scan"]
@@ -91,7 +91,7 @@ def setup(context):
     import subprocess
 
     import sitl
-    import x500_arm_sitl as xs
+    import f450_arm_sitl as xs
     if os.environ.get("INDI_ENV") != "harmonic":
         raise RuntimeError("source ~/INDI_drone/indi_sim/env/harmonic.sh first")
     pipeline = a("mode") == "pipeline"
@@ -108,12 +108,12 @@ def setup(context):
         raise RuntimeError("comp:=vision needs perception:=servo")
     xs.generate_if_needed(gear_ext, a("perception"))
     world, world_name, spawn_pose, pad = xs.stand_setup("a1", gear_ext)
-    # drone boxes for the arm clearance checks: the gear variant writes its own (x500 + posts and lower skids)
-    obstacles = str(xs.model_dir(gear_ext) / "x500_obstacles.yaml" if gear_ext > 0 else
-                    _share() / "config" / "x500_obstacles.yaml")
+    # drone boxes for the arm clearance checks: the gear variant writes its own (F450 + posts and lower skids)
+    obstacles = str(xs.model_dir(gear_ext) / "f450_obstacles.yaml" if gear_ext > 0 else
+                    _share() / "config" / "f450_obstacles.yaml")
     table_pose = [0.0, 0.0, 0.0, 0.0]
     if pipeline or a("world") == "pick":
-        subprocess.run([sys.executable, str(SIM / "gz" / "x500_arm" / "make_pick_world.py")]
+        subprocess.run([sys.executable, str(SIM / "gz" / "f450_arm" / "make_pick_world.py")]
                        + (["--floor-markers"] if p73 else ["--table-markers"] if servo else []), check=True,
                        stdout=subprocess.DEVNULL)
         world = SIM / "gz" / "worlds" / ("indi_pick_place_p73.sdf" if p73 else "indi_pick_place_servo.sdf" if servo
@@ -129,7 +129,7 @@ def setup(context):
     spawn_enu = [sx, sy, float(spawn_pose.split(",")[2])]
     # 4022: indoor, optical flow + distance sensor, no GNSS (as the real drone); 4023: GNSS (rounds 1-3)
     autostart = a("airframe") or {"flow": "4022", "gps": "4023", "ev": "4024"}[a("nav")]
-    px4_env = {**e, "PX4_SYS_AUTOSTART": autostart, "PX4_SIM_MODEL": "gz_x500_arm", "PX4_GZ_WORLD": world_name,
+    px4_env = {**e, "PX4_SYS_AUTOSTART": autostart, "PX4_SIM_MODEL": "gz_f450_arm", "PX4_GZ_WORLD": world_name,
                "PX4_GZ_MODELS": str(xs.model_dir(gear_ext, a("perception")).parent), "PX4_GZ_MODEL_POSE": spawn_pose, "HEADLESS": "1",
                "PX4_PARAM_MC_RATE_MODE": a("rate_mode")}
     for kv in filter(None, a("px4_params").split(",")):  # extra PX4 parameters at boot (NAME=VALUE)
@@ -153,11 +153,11 @@ def setup(context):
         ExecuteProcess(cmd=["MicroXRCEAgent", "udp4", "-p", "8888"], output="log"),
         IncludeLaunchDescription(PythonLaunchDescriptionSource(str(xs.ROS_LAUNCH)),
                                  launch_arguments={"arm_actuator": a("arm_actuator")}.items()),
-        # contact sensors of every arm collision (make_x500_arm.py): table, ball, stand, floor and, with self_collide,
+        # contact sensors of every arm collision (make_f450_arm.py): table, ball, stand, floor and, with self_collide,
         # the drone itself; for the bag (Phase 6 B decision 4)
         Node(package="ros_gz_bridge", executable="parameter_bridge", name="contacts_bridge", output="log",
-             arguments=["/x500_arm/arm_contacts@ros_gz_interfaces/msg/Contacts[gz.msgs.Contacts",
-                        "/x500_arm/gear_contacts@ros_gz_interfaces/msg/Contacts[gz.msgs.Contacts"]),
+             arguments=["/f450_arm/arm_contacts@ros_gz_interfaces/msg/Contacts[gz.msgs.Contacts",
+                        "/f450_arm/gear_contacts@ros_gz_interfaces/msg/Contacts[gz.msgs.Contacts"]),
         Node(package="aerial_manip_sim", executable="stand_publisher", parameters=[sim_time, {"gear_ext": gear_ext}],
              output="screen"),
         Node(package="aerial_manip_sim", executable="offboard_bridge", output="screen",
@@ -168,7 +168,7 @@ def setup(context):
                                     "sim_monitor_log_only": a("monitor_log_only") == "true",
                                     "hover_height": float(a("hover_height")),
                                     # range level on a flat surface: the sensor sits gear_ext higher above the skids
-                                    "monitor.ground_range": 0.20 + gear_ext,
+                                    "monitor.ground_range": 0.185 + gear_ext,
                                     # the longer gear leaves the skids ~6 cm above the table at the work height: the
                                     # 8 cm contact margin read that as ground contact (forced disarm, P7-1 2026-10-28)
                                     "monitor.contact_margin": 0.03 if gear_ext > 0 else 0.08}, _landing_params()]),
@@ -238,7 +238,7 @@ def setup(context):
     stamp = time.strftime('%Y%m%d_%H%M%S')
     if servo:  # SIM ONLY: the approved camera + LD06 to ROS, onboard_vision (P7-3 round 3)
         import yaml
-        sc = yaml.safe_load(open(SIM / "config" / "x500_arm.yaml"))["perception_servo"]
+        sc = yaml.safe_load(open(SIM / "config" / "f450_arm.yaml"))["perception_servo"]
         actions += [
             Node(package="ros_gz_bridge", executable="parameter_bridge", name="servo_bridge", output="log",
                  arguments=[f"/p73/{sc['camera']['name']}/image@sensor_msgs/msg/Image[gz.msgs.Image",
@@ -250,7 +250,7 @@ def setup(context):
                                         "snap_dir": str(SIM / "logs" / f"{a('tag')}_{stamp}.servo_snaps")}])]
     if p73:  # SIM ONLY perception study: images / scans to ROS, the probe keeps detections and scans (P7-3)
         import yaml
-        pc = yaml.safe_load(open(SIM / "config" / "x500_arm.yaml"))["perception_p73"]
+        pc = yaml.safe_load(open(SIM / "config" / "f450_arm.yaml"))["perception_p73"]
         topics = [f"/p73/{m['name']}/image@sensor_msgs/msg/Image[gz.msgs.Image" for m in pc["camera"]["mounts"]]
         topics.append(f"/p73/{pc['lidar']['name']}/scan@sensor_msgs/msg/LaserScan[gz.msgs.LaserScan")
         actions += [
@@ -310,10 +310,10 @@ def generate_launch_description():
         DeclareLaunchArgument("mocap_seed", default_value="0",
                               description="nav:=ev: fake_mocap noise seed (the same noise / bias every run for one)"),
         DeclareLaunchArgument("gear_ext", default_value="0",
-                              description="longer landing gear variant [m] (make_x500_arm.py --gear-ext, P7-1 "
-                                          "2026-10-28): skids that much lower; 0 = the x500 gear"),
+                              description="longer landing gear variant [m] (make_f450_arm.py --gear-ext, P7-1 "
+                                          "2026-10-28): skids that much lower; 0 = the F450 gear"),
         DeclareLaunchArgument("perception", default_value="",
-                              description="p73: SIM ONLY P7-3 perception study (make_x500_arm.py --perception "
+                              description="p73: SIM ONLY P7-3 perception study (make_f450_arm.py --perception "
                                           "cameras / LD06-like lidar / gripper marker, floor ArUco world) | servo: "
                                           "SIM ONLY P7-3 visual servoing (approved camera, table markers, "
                                           "onboard_vision); world:=pick"),

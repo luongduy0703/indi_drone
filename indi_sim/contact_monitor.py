@@ -1,8 +1,8 @@
-"""Gazebo contact sensors of the x500_arm arm links (make_x500_arm.py: one sensor per arm collision, one topic).
+"""Gazebo contact sensors of the f450_arm arm links (make_f450_arm.py: one sensor per arm collision, one topic).
 
 Every message on the topic is a contact of an arm link with something else: the stand, the floor, an object or,
-since self_collide is on (Phase 6 B), the drone itself (x500 base_link: body / landing gear, rotors). Arm links never
-touch each other (collide_bitmask, make_x500_arm.py). Contacts are grouped per collision pair
+since self_collide is on (Phase 6 B), the drone itself (F450 base_link: body / landing gear, rotors). Arm links never
+touch each other (collide_bitmask, make_f450_arm.py). Contacts are grouped per collision pair
 with first / last sim time and the number of messages.
 """
 
@@ -14,7 +14,7 @@ os.environ.setdefault("PROTOCOL_BUFFERS_PYTHON_IMPLEMENTATION", "python")  # gz-
 from gz.msgs10.contacts_pb2 import Contacts  # noqa: E402
 from gz.transport13 import Node  # noqa: E402
 
-TOPIC = "/x500_arm/arm_contacts"
+TOPIC = "/f450_arm/arm_contacts"
 
 
 class ContactMonitor:
@@ -30,7 +30,7 @@ class ContactMonitor:
         with self._lock:
             for c in msg.contact:
                 key = (c.collision1.name, c.collision2.name)
-                if "x500_arm" not in key[0]:
+                if "f450_arm" not in key[0]:
                     key = key[::-1]  # arm collision first
                 p = self.pairs.setdefault(key, {"first": t, "last": t, "messages": 0, "max_depth": 0.0})
                 p["last"] = t

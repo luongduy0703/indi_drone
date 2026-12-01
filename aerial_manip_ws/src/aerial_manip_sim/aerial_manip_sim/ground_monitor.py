@@ -26,7 +26,7 @@ class GroundMonitor:
     tilt_deg: float = 20.0         # deg
     tilt_time: float = 2.0         # s
     low_height: float = 0.5        # m above the surface under the drone
-    ground_range: float = 0.20     # m, range with the drone level on a flat surface (sensor height above the skids)
+    ground_range: float = 0.185    # m, range with the drone level on a flat surface (sensor height above the skids, F450)
     contact_margin: float = 0.08   # m
     contact_climb: float = 0.08    # m, climb on the first contact while hovering (0 = off)
     climb_time: float = 1.0        # s for the climb before the contact rule counts again

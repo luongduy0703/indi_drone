@@ -33,7 +33,7 @@ from analyze_phase6b import read_bag
 
 PHASES = ("takeoff", "to_table", "approach", "closing", "carry", "landing")
 DIST_BINS = ((0.0, 0.2), (0.2, 0.4), (0.4, 0.6), (0.6, 0.8), (0.8, 1.0), (1.0, 1.5))  # m, horizontal
-CAM_XYZ = np.array([0.15, 0.10, -0.02])  # perception_servo camera mount, base_link (x500_arm.yaml)
+CAM_XYZ = np.array([0.15, 0.10, -0.027])  # perception_servo camera mount, base_link (f450_arm.yaml)
 
 
 def yaw_of(R):

@@ -21,8 +21,8 @@ from rclpy.parameter import Parameter
 from rclpy.qos import HistoryPolicy, QoSProfile, ReliabilityPolicy
 from sensor_msgs.msg import Image, LaserScan
 
-CFG = Path(__file__).resolve().parent / "config" / "x500_arm.yaml"
-MODEL_SDF = Path(__file__).resolve().parent / "gz" / "models_p73" / "x500_arm" / "model.sdf"
+CFG = Path(__file__).resolve().parent / "config" / "f450_arm.yaml"
+MODEL_SDF = Path(__file__).resolve().parent / "gz" / "models_p73" / "f450_arm" / "model.sdf"
 HSV_LO, HSV_HI = (5, 150, 80), (16, 255, 255)  # orange ball (rendered hue 14 on OpenCV 0-180, S 162; the stand wedges: H 18 S 120)
 
 
@@ -34,7 +34,7 @@ class Probe(Node):
         self.cams = [m["name"] for m in pc["camera"]["mounts"]]
         self.lidar = pc["lidar"]["name"]
         self.markers = [m["id"] for m in pc.get("gripper_markers", [])]
-        # texture URI of the gripper markers in the model of this run (the first p73 runs had model://x500_arm, which
+        # texture URI of the gripper markers in the model of this run (the first p73 runs had model://f450_arm, which
         # resolves to gz/models without the textures: plain white tiles, no detection possible)
         sdf = MODEL_SDF.read_text() if MODEL_SDF.exists() else ""
         i = sdf.find("aruco_4")

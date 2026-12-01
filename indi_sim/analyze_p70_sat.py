@@ -6,15 +6,15 @@
 
 Window: over_table -> pick_done (as analyze_phase6c). Per run:
   saturation  samples with a motor command > 0.99 or < 0.01 (actuator_motors), grouped into episodes (gap < 0.2 s)
-  axis        motor commands split into the x500 mixer patterns (4001_gz_x500 CA_ROTOR*: roll [-+ + -],
+  axis        motor commands split into the quad X mixer patterns (4022_gz_f450_arm CA_ROTOR*, same signs as x500: roll [-+ + -],
               pitch [+ - + -], yaw [+ + - -]): the axis with the largest spread during the saturated samples; also
               control_allocator_status unallocated_torque (what the allocator dropped) and vehicle_torque_setpoint
   joint       /joint_states in the bag: joint speed and acceleration (finite differences on a 10 ms grid, 30 ms
               moving average) in the 0.3 s before each episode; the joint with the largest |acceleration| x inertia
               about its axis (reaction torque estimate) is the cause, the task step from /task/state
 Reaction torque budget (proposal): arm inertia about J1 / J2 / J3 from the URDF (links distal of the joint, at the
-pose of the episode) -> |qdd| limit for <= 50 % of the drone's torque capacity per axis (config/x500_arm.yaml numbers,
-make_x500_arm.py report: roll / pitch 3.00 N m, yaw 0.276 N m at hover thrust).
+pose of the episode) -> |qdd| limit for <= 50 % of the drone's torque capacity per axis (config/f450_arm.yaml numbers,
+make_f450_arm.py report: roll / pitch 3.70 N m, yaw 0.419 N m at hover thrust; x500_arm: 3.00 / 0.276).
 """
 
 import argparse
@@ -28,9 +28,9 @@ from analyze_phase6b import bag_for, ev_time, mission, read_bag
 
 AXES = ("roll", "pitch", "yaw")
 JOINTS = ("Revolute_Joint_1", "Revolute_Joint_2", "Revolute_Joint_3")
-CAPACITY = {"roll": 3.00, "pitch": 3.00, "yaw": 0.276}   # N m at hover thrust (make_x500_arm.py report)
+CAPACITY = {"roll": 3.70, "pitch": 3.70, "yaw": 0.419}   # N m at hover thrust (make_f450_arm.py report)
 MIX = np.array([[-1, 1, 1, -1], [1, -1, 1, -1], [1, 1, -1, -1]], float) / 4  # roll, pitch, yaw patterns
-MOUNT_YAW = np.pi / 2  # arm base yaw in base_link (config/x500_obstacles.yaml arm_mount)
+MOUNT_YAW = np.pi / 2  # arm base yaw in base_link (config/f450_obstacles.yaml arm_mount)
 
 
 def arm_inertia(model, urdf, q):
@@ -186,7 +186,7 @@ def run(ulg):
 def window_metrics(ulg):
     """over the whole window (P7-0b verification): the largest reaction estimate per body axis (joint inertias at
     the pose every 0.1 s, aerial_manip_sim joint_limits) against the budget, and the smallest arm - drone clearance
-    (the planner's obstacle model, config/x500_obstacles.yaml) on /joint_states"""
+    (the planner's obstacle model, config/f450_obstacles.yaml) on /joint_states"""
     import yaml
     from sensor_msgs.msg import JointState
     from aerial_manip_sim.joint_limits import JointLimits
@@ -198,9 +198,9 @@ def window_metrics(ulg):
     bag = bag_for(ulg)
     tr = Truth(bag)
     t1 = t1 if t1 is not None else tr.t_j[-1]
-    urdf = (Path(__file__).parent / "gz/models/x500_arm/arm_x500.urdf").read_text()  # rooted at the arm base
+    urdf = (Path(__file__).parent / "gz/models/f450_arm/arm_f450.urdf").read_text()  # rooted at the arm base
     lim = JointLimits(urdf, yaml.safe_load((cfg_dir / "joint_limits.yaml").read_text()))
-    obs = DroneObstacles(urdf, yaml.safe_load((cfg_dir / "x500_obstacles.yaml").read_text()))
+    obs = DroneObstacles(urdf, yaml.safe_load((cfg_dir / "f450_obstacles.yaml").read_text()))
     msgs = read_bag(bag, "/joint_states", JointState)
     st = lambda m: m.header.stamp.sec + m.header.stamp.nanosec * 1e-9  # noqa: E731
     tj = np.array([st(m) for _, m in msgs])
@@ -327,7 +327,7 @@ def plot(ulg, t_at, png):
     for v, ls in ((CAPACITY["yaw"], "--"), (CAPACITY["yaw"] / 2, ":")):
         ax[1].axhline(v, color="#2a9d5c", ls=ls, lw=1)
         ax[1].axhline(-v, color="#2a9d5c", ls=ls, lw=1)
-    ax[1].text(grid[mg][0] - t_at, CAPACITY["yaw"], " yaw capacity 0.276 N m (dashed), 50 % budget (dotted)",
+    ax[1].text(grid[mg][0] - t_at, CAPACITY["yaw"], f" yaw capacity {CAPACITY['yaw']:.3f} N m (dashed), 50 % budget (dotted)",
                fontsize=8, va="bottom", color="0.3")
     ax[1].set_ylabel("arm reaction, body axes [N m]")
     m = (tm >= a) & (tm <= b)

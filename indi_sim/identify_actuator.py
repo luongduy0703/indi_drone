@@ -15,7 +15,7 @@ Excitation (best first):
   used if they are in the log (log that topic), also the only way to excite yaw.
 - doublets (attitude +-5..10 deg): narrow band, delay and tau_up trade off (+-2 ms).
 
-Same method as measure_delay.py (gz x500 only), but everything comes from the log, so it works for any frame:
+Same method as measure_delay.py (gz F450 model constants only), but everything comes from the log, so it works for any frame:
 - geometry CA_ROTOR*, motor model MC_INDI_KF/KM/WMIN/WMAX/IR/V_NOM, THR_MDL_FAC, inertia MC_INDI_JXX/JYY/JZZ,
   gyro filters IMU_GYRO_CUTOFF / NF0 / NF1 are read from the ULog parameters (override with --param NAME=VALUE).
 - input: actuator_motors (timestamp_sample = gyro sample of the step that allocated it, the time the INDI motor model

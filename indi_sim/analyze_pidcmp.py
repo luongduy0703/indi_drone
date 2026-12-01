@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """P7-1 decision 2026-10-29 item 3: fair PID baseline. PID default gains (airframe 4024) vs PID autotuned (4025,
-PX4 mc_autotune_attitude_control on x500_arm) vs INDI, x500_arm, EV 1 cm, MG996R servo model.
+PX4 mc_autotune_attitude_control on f450_arm) vs INDI, f450_arm, EV 1 cm, MG996R servo model.
 
     python3 analyze_pidcmp.py logs/p71c3_*.ulg [--out results/p71c3_pidcmp] -> <out>.json, <out>.md, <out>.png
 
@@ -293,7 +293,7 @@ def plot(runs, png):
         ax.set_title(title, fontsize=9)
         ax.set_ylim(bottom=0)
         ax.grid(axis="y", alpha=0.3)
-    fig.suptitle("x500_arm, EV 1 cm: " + " vs ".join(LABEL[c] for c in CTRLS) + " (điểm = lượt, vạch = trung bình)",
+    fig.suptitle("f450_arm, EV 1 cm: " + " vs ".join(LABEL[c] for c in CTRLS) + " (điểm = lượt, vạch = trung bình)",
                  fontsize=11)
     fig.tight_layout()
     fig.savefig(png, dpi=120)

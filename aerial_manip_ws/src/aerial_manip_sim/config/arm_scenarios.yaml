@@ -1,5 +1,5 @@
 # Fixed arm scenarios for arm_motion (mode "script"), see aerial_manip_sim/scenarios.py for the segment types.
-# Poses: "home" is added by arm_motion from indi_sim/config/x500_arm.yaml (arm.home, the rest pose on the stand,
+# Poses: "home" is added by arm_motion from indi_sim/config/f450_arm.yaml (arm.home, the rest pose on the stand,
 # one source); extended = J2 +90 deg (arm horizontal, forward). Phase 6 C(a): reach_slow / reach_fast /
 # sine_j2_05 / sine_j2_10.
 poses:

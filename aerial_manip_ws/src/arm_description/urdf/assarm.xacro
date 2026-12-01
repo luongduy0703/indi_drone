@@ -14,7 +14,7 @@
 <xacro:property name="joint_friction" value="0.01"/>
 <!-- arm_description (INDI project): the fixed world joint (world_to_base_joint, base_z / base_roll) and the
      includes of assarm_ros2_control.xacro / assarm.gazebo (standalone CoVip Gazebo) are removed. The root link is
-     base_link; the drone model (indi_sim gz/x500_arm/make_x500_arm.py) mounts it under the x500 and adds its own
+     base_link; the drone model (indi_sim gz/f450_arm/make_f450_arm.py) mounts it under the F450 and adds its own
      ros2_control; aerial_manip_sim adds a world root where it needs one (ArmModel.with_world_root). -->
 
 <xacro:include filename="$(find arm_description)/urdf/materials.xacro"/>

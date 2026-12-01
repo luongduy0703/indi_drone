@@ -1,8 +1,8 @@
 # arm_description
 
 assarm (4-DOF arm + parallel gripper) URDF and meshes for the INDI drone project. This is the **only** arm URDF
-source of the sim: `indi_sim/gz/x500_arm/make_x500_arm.py` reads `urdf/assarm.xacro` and `meshes/` from here
-(`indi_sim/config/x500_arm.yaml` `arm.description_dir`).
+source of the sim: `indi_sim/gz/f450_arm/make_f450_arm.py` reads `urdf/assarm.xacro` and `meshes/` from here
+(`indi_sim/config/f450_arm.yaml` `arm.description_dir`).
 
 ## Source
 
@@ -15,7 +15,7 @@ source of the sim: `indi_sim/gz/x500_arm/make_x500_arm.py` reads `urdf/assarm.xa
 Copied: `urdf/assarm.xacro`, `urdf/materials.xacro`, `meshes/*.stl` (24 files, identical to the old arm project's
 meshes). Not copied: `assarm_ros2_control.xacro`, `assarm.gazebo`, `config/assarm_controllers*.yaml`, `launch/`,
 `scripts/test_scenarios.py`, the ament_python scaffolding (standalone CoVip Gazebo / RL; the drone model brings its own
-ros2_control, `indi_sim/gz/x500_arm/assarm_x500.ros2_control.xacro`).
+ros2_control, `indi_sim/gz/f450_arm/assarm_f450.ros2_control.xacro`).
 
 ## Changes against the source
 
@@ -40,4 +40,4 @@ Checked numerically (link frames, visual mesh poses for random joint angles, 202
   friction 0.01 (old: none).
 - **Collisions**: full STL meshes on every link (old: finger boxes only). The drone model keeps its own collision
   policy (one box per link from the visual mesh bounding box, the finger boxes of the old URDF, no collision on the
-  pivot arms), see make_x500_arm.py.
+  pivot arms), see make_f450_arm.py.

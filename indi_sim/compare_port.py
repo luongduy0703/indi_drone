@@ -1,4 +1,4 @@
-"""Compare the INDI SITL flights of the v1.17 port with the v1.18 branch (same scenarios, gz_x500).
+"""Compare the INDI SITL flights of the v1.17 port with the v1.18 branch (same scenarios; the earlier runs were on gz_x500).
 
     python3 compare_port.py v117 v117geo v118    # log prefixes in logs/
 

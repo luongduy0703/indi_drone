@@ -1,0 +1,60 @@
+# F450 frame of the real drone (DJI FlameWheel F450 class), WITHOUT the arm. Single source of the sim frame:
+#   python3 gz/f450/make_f450.py   -> gz/models/f450_base, f450, f450_base_wind, f450_wind, f450_payload
+# (committed; regenerate after editing this file). gz/f450_arm/make_f450_arm.py builds f450_arm on f450_base.
+# base_link frame: FLU, origin = frame centre at the height of the arm (motor boom) plane. Units m, kg, rad.
+#
+# Sources: user 2026-11-26 (takeoff 2.05 kg with the 0.55 kg arm, quad X, motors 0.20 m +-2 cm from the CoG,
+# SunnySky X2212 KV980, 1045 two-blade props 15 g, 3S, hover throttle ~0.60), results/HW_F450_PARAMS.md (motor model
+# anchored at that hover point, component inertia model). Everything marked ASSUMED is not measured: replace it.
+
+# mass of the drone without the arm: 2.05 - 0.55 = 1.50 kg (rotor links included). The base_link inertia is the sum
+# of these components (box: solid box, point: point mass), CoM and inertia computed by make_f450.py.
+components:
+  centre:   {mass: 0.870, box: [0.15, 0.15, 0.07], xyz: [0.0, 0.0, 0.010]}   # plates, battery 3S, FC, Pi 4, wiring (ASSUMED layout)
+  booms:    {mass: 0.042, box: [0.17, 0.04, 0.02], r: 0.135, z: 0.0}          # x4 along the diagonals, r 0.05 .. 0.22
+  escs:     {mass: 0.025, point: true, r: 0.10, z: -0.015}                    # x4 under the booms
+  motors:   {mass: 0.057, point: true, r: 0.20, z: 0.025}                     # x4, X2212 (datasheet ~57 g)
+  # landing gear mass, spread over the gear boxes by length
+  gear:     {mass: 0.080}
+
+body:
+  # body collision box (plates + battery); its bottom is where the arm bracket mounts (f450_arm.yaml mount)
+  xyz: [0.0, 0.0, 0.010]
+  size: [0.15, 0.15, 0.07]         # bottom z -0.025
+
+rotors:
+  radius: 0.20                     # m from the CoG along the diagonal (user, +-2 cm) -> x = y = +-0.1414
+  z: 0.045                         # prop plane above the boom plane (motor height, ASSUMED)
+  prop_radius: 0.127               # 1045 = 10 in
+  prop_mass: 0.015                 # measured
+  # prop inertia about the spin axis: 0.7 x rod m L^2 / 12 (HW_F450_PARAMS.md). gz spins the rotor joint at
+  # w / rotorVelocitySlowdownSim, so the sim gyroscopic torque is ~1/10 of the real one (as with every PX4 gz model).
+  prop_izz: 5.6e-05
+
+# MulticopterMotorModel. Thrust = motorConstant w^2, w in rad/s. PX4 maps the motor command u linearly to
+# w = SIM_GZ_EC_MIN + u (SIM_GZ_EC_MAX - SIM_GZ_EC_MIN) (= MC_INDI_WMIN / WMAX in the airframes).
+motor:
+  motor_constant: 1.5e-05          # KF: 2.05 kg g / 4 / w_hover^2, w_hover 580 rad/s at u 0.6 (+-12 %)
+  moment_constant: 0.016           # KM, typical 10 in prop (+-25 %)
+  w_min: 130.0                     # rad/s at u = 0 (idle, PWM 1100), estimate
+  w_max: 880.0                     # rad/s at u = 1 (KV980 x 11.1 V loaded), estimate
+  time_constant_up: 0.04           # s, PLACEHOLDER (HW_F450_PARAMS.md MC_INDI_TAU_M), identify from a log
+  time_constant_down: 0.06         # s, PLACEHOLDER (MC_INDI_TAU_MD)
+  rotor_drag_coefficient: 8.06428e-05   # PX4 x500 value (no F450 data)
+  rolling_moment_coefficient: 1.0e-06   # PX4 x500 value
+
+# Landing gear, ASSUMED (common F450 tall skid gear; measure the real one): per side one leg from the bottom plate
+# down and out to a skid along x. Legs and skids are carbon tube boxes.
+landing_gear:
+  leg_top: [0.0, 0.060, -0.025]    # leg top (+y side; -y mirrored), on the bottom plate
+  skid_y: 0.125                    # skid centreline |y|
+  skid_bottom_z: -0.215            # 0.19 m below the bottom plate
+  skid_length: 0.24
+  tube: 0.015                      # square tube side
+
+# Spawn: base_link this high above the model origin (= the floor): skid bottom 0.010 above it, as x500's 0.013.
+base_link_height: 0.225
+
+# Phase 5 disturbance models (gz/models/f450_payload: off-centre payload 0.3 kg, 10 cm forward, 5 cm below
+# base_link; f450_wind: wind on base_link, indi_sim server.config)
+payload: {mass: 0.3, xyz: [0.10, 0.0, -0.05], size: 0.05}

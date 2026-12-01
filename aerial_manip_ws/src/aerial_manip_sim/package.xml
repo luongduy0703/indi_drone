@@ -3,7 +3,7 @@
 <package format="3">
   <name>aerial_manip_sim</name>
   <version>0.1.0</version>
-  <description>x500_arm aerial manipulation in SITL (Phase 6 B): offboard_bridge, arm_motion, stand_publisher, launch.</description>
+  <description>f450_arm aerial manipulation in SITL (Phase 6 B): offboard_bridge, arm_motion, stand_publisher, launch.</description>
   <maintainer email="tranluongduy99@gmail.com">luongduy</maintainer>
   <license>BSD-3-Clause</license>
 

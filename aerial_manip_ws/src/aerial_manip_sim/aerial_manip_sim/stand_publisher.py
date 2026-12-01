@@ -2,7 +2,7 @@
 offboard_bridge): /manip/stand (PoseStamped, latched, world ENU): stand centre x, y, z = pad top above the floor,
 yaw. Source: indi_sim/config/arm_stand.yaml (pose) and gz/models/arm_stand/design.json (pad height).
 gear_ext (longer landing gear variant, sim.launch.py gear_ext): z = pad top + gear_ext, the height of the takeoff
-point's reference (the x500 skid level), which offboard_bridge and mission use to turn heights above the floor into
+point's reference (the F450 skid level), which offboard_bridge and mission use to turn heights above the floor into
 PX4 local NED: the longer gear stands the body gear_ext higher on the pad.
 """
 

@@ -5,7 +5,7 @@
 # a pulse, b manip_low + manip_high, c payload, d wind (PID and INDI)
 # e INDI with MC_INDI_JXX / JYY x0.7 and x1.3 (pulse, manip_low, manip_high)
 # f hover vibration: PID, INDI, INDI J x0.7 / x1.3
-# g INDI takeoff hold release thresholds MC_INDI_TO_VZ / TO_DZ (x500 and payload)
+# g INDI takeoff hold release thresholds MC_INDI_TO_VZ / TO_DZ (f450 and payload)
 # Logs: logs/<prefix>_<program>[_<variant>]_r<i>_<pid|indi>_<date>.ulg, summary: results/<prefix>_summary.md
 cd "$(dirname "$0")"
 REPEATS=3

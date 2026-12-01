@@ -6,7 +6,7 @@ this isolates the lidar processing), then, as onboard_vision does:
   angles     use_deg (-170 .. -10 deg) and valid ranges
   before     no box filter (round 3-4): table hits = inside the table extents, |z| < lidar_gate (6 cm), away from
              the ball; ball fit on the hits near the ball (vision_geom.ball_from_scan)
-  after      hits inside the drone boxes (x500_obstacles.yaml) or the arm URDF collision boxes (FK of the measured
+  after      hits inside the drone boxes (f450_obstacles.yaml) or the arm URDF collision boxes (FK of the measured
              joints) grown by the margin dropped first
 Per phase (as analyze_vision_ev, phase_bounds): hits kept per scan, table hits per scan, table height (median of the table hits) - 0
 (mean, std over the scans), ball centre z fit - true (mean, std), share of the scans with a fit. The sim LD06 has
@@ -43,11 +43,11 @@ def run(js_path, margin):
     ev = {}
     for e in js["events"]:
         ev.setdefault(e["event"], []).append(e["t"])
-    x5 = yaml.safe_load(open(HERE / "config" / "x500_arm.yaml"))["perception_servo"]
+    x5 = yaml.safe_load(open(HERE / "config" / "f450_arm.yaml"))["perception_servo"]
     lid = x5["lidar"]
     pick = yaml.safe_load(open(HERE / "config" / "pick_place.yaml"))
     drone = [(rpy_R(*b["rpy"]), np.array(b["xyz"], float), np.array(b["size"]) / 2) for b in yaml.safe_load(
-        open(Path.home() / "INDI_drone/aerial_manip_ws/src/aerial_manip_sim/config/x500_obstacles.yaml"))["boxes"]
+        open(Path.home() / "INDI_drone/aerial_manip_ws/src/aerial_manip_sim/config/f450_obstacles.yaml"))["boxes"]
         .values()]
     urdf = read_bag(bag, "/task/robot_description", String)[0][1].data
     model, arm = ArmModel(urdf), urdf_boxes(urdf)

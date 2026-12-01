@@ -1,7 +1,7 @@
-"""arm_motion: the arm side of x500_arm (Phase 6 B).
+"""arm_motion: the arm side of f450_arm (Phase 6 B).
 
 Always:
-  - home pose (indi_sim/config/x500_arm.yaml arm.home) on /arm/home_pose (latched), max joint error to it on
+  - home pose (indi_sim/config/f450_arm.yaml arm.home) on /arm/home_pose (latched), max joint error to it on
     /arm/home_error (offboard_bridge / sequencer: landing waits for it)
   - arm lock from offboard_bridge: /manip/arm_home_request true -> running motions stop and the arm goes home,
     the gripper too (home Revolute_Joint_Active, 0 = open; P7-0b: after a pick it stayed at the release opening and
@@ -9,7 +9,7 @@ Always:
     nothing may leave home unless /manip/arm_unlocked is true (A1: on the stand and during takeoff). The lock waits
     for task_manager to finish a move, except after an EV loss (offboard_bridge /manip/state EV_LOSS, P7-1): home at
     once, until the arm is unlocked again
-  - arm CoM by forward kinematics on /arm/com (PointStamped, x500 base_link frame, FLU) + /arm/com_offset
+  - arm CoM by forward kinematics on /arm/com (PointStamped, F450 base_link frame, FLU) + /arm/com_offset
     (lateral distance from the J1 axis, m)
   - /arm/events (String, JSON with sim time): scenario start / end, lock, home, relay state
 
@@ -68,8 +68,8 @@ LATCHED = QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL)
 R_ENU_NED = np.array([[0, 1, 0], [1, 0, 0], [0, 0, -1]], float)
 R_FRD_FLU = np.diag([1.0, -1.0, -1.0])
 MOVING = ("RETURNING", "MOVING_TO_REST")
-ARM_MOUNT = [-0.010795, 0.0, -0.5955, 1.570796]  # arm_base_link in x500 base_link: x y z yaw
-BASE_LINK_Z = 0.24                                # x500 base_link above the model origin (PX4 body point)
+ARM_MOUNT = [-0.010797, 0.0, -0.6025, 1.570796]  # arm_base_link in F450 base_link: x y z yaw (make_f450_arm.py)
+BASE_LINK_Z = 0.225                               # F450 base_link above the model origin (PX4 body point, f450.yaml)
 TASK_BASE_OFFSET = [0.0, 0.0, -0.17]              # arm base in the task world frame (assarm.urdf.xacro)
 
 
@@ -91,7 +91,7 @@ class ArmMotion(Node):
         p("mode", "script")                         # script | pipeline | idle
         p("scenarios_file", "")
         p("scenario", "reach_slow")
-        p("x500_arm_config", os.path.expanduser("~/INDI_drone/indi_sim/config/x500_arm.yaml"))
+        p("f450_arm_config", os.path.expanduser("~/INDI_drone/indi_sim/config/f450_arm.yaml"))
         p("home_tolerance", 0.03)                   # rad
         p("home_time", 2.0)                         # s for the move home
         p("arm_mount", ARM_MOUNT)
@@ -99,7 +99,7 @@ class ArmMotion(Node):
         p("spawn_enu", [0.0, 0.0, 0.0])             # world ENU of the PX4 local origin
         p("pose_source", "estimate")                # estimate | groundtruth
         p("gz_world", "indi_pick_place")
-        p("gz_model", "x500_arm_0")
+        p("gz_model", "f450_arm_0")
         p("table_pose", [0.0, 0.0, 0.0, 0.0])       # world ENU x y z yaw of the perception / task "world" frame
         p("task_base_offset", TASK_BASE_OFFSET)
         p("work_tolerance", 0.03)                   # m, horizontal estimate - setpoint error for the relay gate
@@ -109,7 +109,7 @@ class ArmMotion(Node):
         g = lambda n: self.get_parameter(n).value  # noqa: E731
         self.mode = g("mode")
         self.home_tol, self.home_time = g("home_tolerance"), g("home_time")
-        cfg = yaml.safe_load(open(g("x500_arm_config")))
+        cfg = yaml.safe_load(open(g("f450_arm_config")))
         self.home = {j: float(cfg["arm"]["home"].get(j, 0.0)) for j in ARM_JOINTS}
         self.home_grip = float(cfg["arm"]["home"].get(GRIPPER_JOINT, 0.0))
         sc = yaml.safe_load(open(g("scenarios_file"))) if g("scenarios_file") else {"poses": {}, "scenarios": {}}

@@ -14,7 +14,7 @@
  * Events (gz.msgs.StringMsg on /indi_sim/disturbance/events): "start id=<id> t_us=<sim time us> <command>" and
  * "end id=<id> t_us=<sim time us>".
  *
- * SDF parameters: <model_prefix> (default x500, first model whose name starts with it), <link_name> (base_link).
+ * SDF parameters: <model_prefix> (default f450, first model whose name starts with it), <link_name> (base_link).
  */
 
 #include <gz/msgs/stringmsg.pb.h>
@@ -224,7 +224,7 @@ private:
 		_pending.push_back(d);
 	}
 
-	std::string _model_prefix{"x500"};
+	std::string _model_prefix{"f450"};
 	std::string _link_name{"base_link"};
 	gz::sim::Entity _link{gz::sim::kNullEntity};
 	gz::transport::Node _node;

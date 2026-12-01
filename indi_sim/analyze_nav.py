@@ -18,7 +18,7 @@ Outcome per run (bag + ULog): arm contact with the table / drone / floor before 
 termination (failure detector), max true tilt. Runs with a contact or a termination are left out of the hover
 statistics (the hover window then holds the crash) and counted apart.
 Flow camera scene (--plot-flow): the share of the flow camera's view (42 deg square, ray grid) that falls on the
-table top, from the true pose (bag /truth/drone_pose) and the sensor offset of config/x500_arm.yaml, against the
+table top, from the true pose (bag /truth/drone_pose) and the sensor offset of config/f450_arm.yaml, against the
 error of the flow velocity (estimator_optical_flow_vel) to the true velocity, takeoff .. first contact.
 """
 
@@ -37,7 +37,7 @@ import analyze_contacts as ac  # noqa: E402
 from analyze_phase6b import SETTLE_TOL, bag_for, ev_time, mission, read_bag, wobble  # noqa: E402
 
 HERE = Path(__file__).parent
-FOV = 0.733038  # rad, flow_camera horizontal_fov (PX4 optical_flow model, gz/models/x500_arm/model.sdf)
+FOV = 0.733038  # rad, flow_camera horizontal_fov (PX4 optical_flow model, gz/models/f450_arm/model.sdf)
 
 FLAGS = ("cs_opt_flow", "cs_rng_hgt", "cs_rng_terrain", "cs_baro_hgt", "cs_gnss_pos", "cs_opt_flow_terrain",
          "cs_rng_kin_consistent", "cs_rng_fault")
@@ -63,7 +63,7 @@ def table_box():
 
 def sensor_offset():
     import yaml
-    return np.array(yaml.safe_load(open(HERE / "config" / "x500_arm.yaml"))["flow_rangefinder"]["xyz"])
+    return np.array(yaml.safe_load(open(HERE / "config" / "f450_arm.yaml"))["flow_rangefinder"]["xyz"])
 
 
 def quat_rot(w, x, y, z):

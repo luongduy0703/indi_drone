@@ -255,7 +255,7 @@ def rate_tracking(d):
     return out
 
 
-# motor patterns of the x500 (CA_ROTOR order): roll, pitch, yaw, collective
+# motor patterns of the quad X (CA_ROTOR order, 4026_gz_f450 / 4001_gz_x500): roll, pitch, yaw, collective
 _PATTERNS = np.array([[-1, 1, 1, -1], [1, -1, 1, -1], [1, 1, -1, -1], [1, 1, 1, 1]]) / 4.0
 
 

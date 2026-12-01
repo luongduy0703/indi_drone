@@ -1,4 +1,13 @@
-# indi_sim: INDI vs PID trên PX4 SITL + Gazebo (gz_x500)
+# indi_sim: INDI vs PID trên PX4 SITL + Gazebo (gz_f450)
+
+Khung mặc định là **F450 của drone thật** (từ 2026-12-01; Phase 4–7 chạy trên x500, log / kết quả cũ giữ nguyên).
+- `config/f450.yaml`: một nguồn duy nhất cho khung (khối lượng thành phần, vị trí motor 0.20 m, motor X2212 KV980 +
+  cánh 1045, chân đáp **giả định**). Sửa xong thì chạy `python3 gz/f450/make_f450.py` (sinh `gz/models/f450_base`,
+  `f450`, `f450_wind`, `f450_base_wind`, `f450_payload`, có trong git; in báo cáo khối lượng / quán tính / lực đẩy).
+- Airframe PX4: `4026_gz_f450` (drone trần), `4022`–`4025_gz_f450_arm*` (có tay máy; model `gz/models/f450_arm` sinh
+  bởi `gz/f450_arm/make_f450_arm.py`, không nằm trong git).
+- Model F450 nằm trong indi_sim, không trong PX4: script luôn tự khởi động Gazebo trước rồi mới chạy PX4
+  (`sitl.py`, `launch_gui.sh`), vì PX4 tự khởi động Gazebo thì chỉ spawn từ thư mục model của nó.
 
 Firmware: `~/INDI_drone/PX4-Autopilot` (git worktree, branch `feature/indi-rate-control`).
 Mọi kịch bản giữ độ cao ≤ 2 m (bay trong nhà, trần 3 m); script tự hạ cánh nếu vượt 2.5 m hoặc nghiêng > 45°.
@@ -77,7 +86,7 @@ rsync -a /media/$USER/<ổ>/indi_sim_logs/ ~/INDI_drone/indi_sim/logs/
 
 ```bash
 python3 analyze_flight.py logs/pid_hover_*.ulg logs/indi_hover_*.ulg   # PNG + metrics.json + bảng so sánh
-python3 measure_delay.py logs/indi_doublet_*.ulg                       # trễ actuator -> gia tốc góc (gz x500)
+python3 measure_delay.py logs/indi_doublet_*.ulg                       # trễ actuator -> gia tốc góc (hằng số model F450)
 python3 identify_actuator.py logs/<log>.ulg [--window T0 T1]           # mọi khung, param từ log: ACT_DLY, TAU_M/MD, hiệu suất
 python3 identify_actuator.py logs/<log>.ulg --inject-delay-ms 8        # kiểm tra script: phải ra trễ gốc + 8 ms
 python3 identify_actuator.py logs/<log>.ulg --fix-delay-ms 6           # trễ đo riêng trên bàn: chỉ fit TAU_M/MD
@@ -100,7 +109,7 @@ python3 scenarios.py autotune --mode 0    # kích thích của PX4 mc_autotune (
 ./run_ab.sh k25 --param MC_INDI_KR=25 --param MC_INDI_KP=25
 ./run_rate_ab.sh                                            # 3x doublet rate roll ±45°/s: PID, INDI K20, K25
 python3 compare_ab.py base='logs/p4_r*_indi' ir36='logs/ab_ir36_r*_indi'   # bảng mean ± std
-python3 measure_delay.py logs/p4_r1_indi_yaw_doublet_*.ulg --yaw-delay 1 --tau-up 0.0125 --tau-down 0.025
+python3 measure_delay.py logs/<log>.ulg --yaw-delay 1 --tau-up 0.051 --tau-down 0.074   # log F450 (log x500 p4_*: dùng bản trước 2026-12-01)
 ```
 
 `scenarios.py rate_doublet`: offboard rate setpoint 0 → +45 → −45°/s (mỗi bước 0.3 s), đo overshoot / rise
@@ -113,12 +122,12 @@ PX4 + `IndiDisturbance` + WindEffects k = 0.15), world / model gốc của PX4 k
 
 | chương trình | world / model | nội dung |
 |---|---|---|
-| `pulse` | default / x500 | xung 0.2 s: roll 1 / 1.75 / 2.5 N·m, yaw 0.2 / 0.4 / 0.6 N·m, lực Bắc 10 / 20 / 30 N |
-| `manip_low`, `manip_high` | default / x500 | torque roll rồi pitch 0.29 / 0.74 N·m (0.3 kg × 10 cm / 0.5 kg × 15 cm): step 5 s, ramp 2 s + giữ 3 s, sine 0.5 Hz (8 s), 1 Hz (6 s) |
-| `payload` | default / `gz/models/x500_payload` | 0.3 kg gắn cứng tại (+10, 0, −5) cm, hover 20 s |
-| `wind` | `gz/worlds/indi_windy.sdf` / `gz/models/x500_wind` | gió Bắc 3 m/s, giật 7 m/s (2 lần), giật ngang (3, 5) m/s, về 0 |
-| `probe_roll`, `probe_yaw`, `probe_force` | default / x500 | tăng dần biên độ xung, chọn mức lớn nhất PID còn giữ được |
-| `takeoff`, `takeoff_payload` | default / x500, x500_payload | chỉ cất cánh, hover 8 s, hạ cánh (sweep ngưỡng nhả takeoff hold) |
+| `pulse` | default / f450 | xung 0.2 s: roll 1 / 1.75 / 2.5 N·m, yaw 0.2 / 0.4 / 0.6 N·m, lực Bắc 10 / 20 / 30 N |
+| `manip_low`, `manip_high` | default / f450 | torque roll rồi pitch 0.29 / 0.74 N·m (0.3 kg × 10 cm / 0.5 kg × 15 cm): step 5 s, ramp 2 s + giữ 3 s, sine 0.5 Hz (8 s), 1 Hz (6 s) |
+| `payload` | default / `gz/models/f450_payload` | 0.3 kg gắn cứng tại (+10, 0, −5) cm, hover 20 s |
+| `wind` | `gz/worlds/indi_windy.sdf` / `gz/models/f450_wind` | gió Bắc 3 m/s, giật 7 m/s (2 lần), giật ngang (3, 5) m/s, về 0 |
+| `probe_roll`, `probe_yaw`, `probe_force` | default / f450 | tăng dần biên độ xung, chọn mức lớn nhất PID còn giữ được |
+| `takeoff`, `takeoff_payload` | default / f450, f450_payload | chỉ cất cánh, hover 8 s, hạ cánh (sweep ngưỡng nhả takeoff hold) |
 
 ```bash
 python3 phase5.py pulse --mode 1                       # 1 chuyến (0 = PID, 1 = INDI), thêm --gui để xem

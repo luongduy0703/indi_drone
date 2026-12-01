@@ -1,4 +1,4 @@
-"""pytest test/test_arm_model.py (needs the generated indi_sim/gz/models/x500_arm/arm_x500.urdf)"""
+"""pytest test/test_arm_model.py (needs the generated indi_sim/gz/models/f450_arm/arm_f450.urdf)"""
 
 from pathlib import Path
 
@@ -7,8 +7,8 @@ import pytest
 
 from aerial_manip_sim.arm_model import ArmModel
 
-URDF = Path.home() / "INDI_drone" / "indi_sim" / "gz" / "models" / "x500_arm" / "arm_x500.urdf"
-pytestmark = pytest.mark.skipif(not URDF.exists(), reason="x500_arm model not generated")
+URDF = Path.home() / "INDI_drone" / "indi_sim" / "gz" / "models" / "f450_arm" / "arm_f450.urdf"
+pytestmark = pytest.mark.skipif(not URDF.exists(), reason="f450_arm model not generated")
 
 
 def test_root_mass_and_com_match_the_generator():

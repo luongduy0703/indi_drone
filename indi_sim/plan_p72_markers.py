@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """P7-2 planning (2026-11-09, P7-3 round 6 item 4): marker map for the camera pose as EV, offline Monte Carlo only.
 
-The approved servo camera (x500_arm.yaml perception_servo: 1280 x 720, 102 x 67 deg, pinhole, looking down) over a
+The approved servo camera (f450_arm.yaml perception_servo: 1280 x 720, 102 x 67 deg, pinhole, looking down) over a
 flat marker layout at a height h: random camera xy over the layout's central area, yaw uniform, tilt up to TILT_DEG
 (hover attitude); a marker counts as detected when its 4 corners are inside the image with EDGE_PX margin and its
 mean side >= MIN_PX pixels (DICT_4X4: 6 x 6 cells incl. the border, ~4 px per cell). The detected corners get
@@ -31,7 +31,7 @@ HEIGHTS = (0.25, 0.4, 0.6, 0.8, 1.0, 1.3, 1.5)
 
 
 def camera():
-    c = yaml.safe_load(open(HERE / "config" / "x500_arm.yaml"))["perception_servo"]["camera"]
+    c = yaml.safe_load(open(HERE / "config" / "f450_arm.yaml"))["perception_servo"]["camera"]
     fx = c["width"] / 2 / math.tan(math.radians(c["hfov_deg"]) / 2)
     fy = c["height"] / 2 / math.tan(math.radians(c["vfov_deg"]) / 2)
     return np.array([[fx, 0, c["width"] / 2], [0, fy, c["height"] / 2], [0, 0, 1.0]]), c["width"], c["height"]

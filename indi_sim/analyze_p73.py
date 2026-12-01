@@ -37,14 +37,14 @@ import numpy as np
 import yaml
 
 HERE = Path(__file__).resolve().parent
-sys.path.insert(0, str(HERE / "gz" / "x500_arm"))
-import make_x500_arm as gen  # noqa: E402
+sys.path.insert(0, str(HERE / "gz" / "f450_arm"))
+import make_f450_arm as gen  # noqa: E402
 from analyze_phase6b import read_bag  # noqa: E402
 from aerial_manip_sim.vision_geom import ball_from_scan  # noqa: E402
 
-MODEL = HERE / "gz" / "models_p73" / "x500_arm"
+MODEL = HERE / "gz" / "models_p73" / "f450_arm"
 WORLD_JSON = HERE / "gz" / "worlds" / "indi_pick_place_p73.json"
-BASE_LINK_Z = 0.24        # x500 base_link above the model origin (truth pose = model origin)
+BASE_LINK_Z = gen.BASE_LINK_HEIGHT  # F450 base_link above the model origin (truth pose = model origin; x500 bags: 0.24)
 BALL_R = 0.025
 F_FULL_MODE = 982.0       # px, 2304x1296 (and 1536x864 crop) mode: 1964 px at 4608 / 2
 TABLE_IDS = {0, 1, 2, 3}
@@ -186,12 +186,12 @@ def run(npz, noise_std, rng):
     z = np.load(npz, allow_pickle=False)
     images = json.loads(str(z["images"]))
     meta = json.loads(str(z["meta"]))
-    pc = yaml.safe_load(open(HERE / "config" / "x500_arm.yaml"))["perception_p73"]
+    pc = yaml.safe_load(open(HERE / "config" / "f450_arm.yaml"))["perception_p73"]
     cc = pc["camera"]
     w, h = cc["width"], cc["height"]
     fx = (w / 2) / (cc["full_width"] / 2 / cc["focal_px_full"])
     poses, (R_m, t_m) = sensor_poses()
-    root = ET.parse(MODEL / "arm_x500.urdf").getroot()
+    root = ET.parse(MODEL / "arm_f450.urdf").getroot()
     fk = gen.ArmFK(root, MODEL / "meshes", "arm_base_link")
     ids = meta.get("gripper_markers")
     gms = [m for m in pc["gripper_markers"] if m["id"] in ids] if ids else OLD_MARKERS
@@ -285,7 +285,7 @@ def run(npz, noise_std, rng):
         d_l = np.stack([np.cos(a), np.sin(a), np.zeros_like(a)], -1)
         box = table_box(info)
         top = info["table_top"]
-        use = pc["lidar"].get("use_deg") or yaml.safe_load(open(HERE / "config" / "x500_arm.yaml"))[
+        use = pc["lidar"].get("use_deg") or yaml.safe_load(open(HERE / "config" / "f450_arm.yaml"))[
             "perception_servo"]["lidar"]["use_deg"]
         ad = np.degrees(np.arctan2(np.sin(a), np.cos(a)))
         keep = (ad >= use[0]) & (ad <= use[1])  # the lower half: the upper beams hit the body plate
@@ -379,7 +379,7 @@ def main():
     ap.add_argument("npz", nargs="+")
     ap.add_argument("--out", default="results/p73_perception")
     a = ap.parse_args()
-    pc = yaml.safe_load(open(HERE / "config" / "x500_arm.yaml"))["perception_p73"]
+    pc = yaml.safe_load(open(HERE / "config" / "f450_arm.yaml"))["perception_p73"]
     rng = np.random.default_rng(0)
     runs = [run(f, pc["lidar"]["noise_std"], rng) for f in a.npz]
     Path(a.out + ".json").write_text(json.dumps(summarize(runs), indent=1, default=float))

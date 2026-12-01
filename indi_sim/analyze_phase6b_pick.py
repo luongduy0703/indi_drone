@@ -18,7 +18,7 @@ Per attempt (task_manager "RETURNING: object at (x, y), attempt k" .. next state
   track_err   tool point - planner target in the task frame (IK + joint tracking), horizontal
   hit         the true ball rises >= 2 cm after t_close (carried); success = ball within 2 cm of home at the end
   drift       true drone xy during the attempt: max distance from the start, RMS about the mean
-  clearance   min arm - landing gear distance over the attempt (gz/x500_arm/gear_clearance.py, 5 Hz)
+  clearance   min arm - landing gear distance over the attempt (gz/f450_arm/gear_clearance.py, 5 Hz)
 """
 
 import argparse
@@ -34,7 +34,7 @@ from analyze_phase6b import bag_for, ev_time, mission, read_bag
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 
-sys.path.insert(0, str(Path(__file__).parent / "gz" / "x500_arm"))
+sys.path.insert(0, str(Path(__file__).parent / "gz" / "f450_arm"))
 HOME_TABLE = np.array([0.0, -0.12])  # assarm_task task.yaml home_xy (table frame)
 OBJECT_HEIGHT = 0.025
 GRIP_OPEN_MAX = 0.05

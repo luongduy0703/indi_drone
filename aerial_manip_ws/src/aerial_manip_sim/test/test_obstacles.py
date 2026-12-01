@@ -1,4 +1,4 @@
-"""pytest test/test_obstacles.py (needs the generated indi_sim model: python3 gz/x500_arm/make_x500_arm.py)"""
+"""pytest test/test_obstacles.py (needs the generated indi_sim model: python3 gz/f450_arm/make_f450_arm.py)"""
 
 from pathlib import Path
 
@@ -8,10 +8,10 @@ import yaml
 from aerial_manip_sim.arm_model import ArmModel
 from aerial_manip_sim.obstacles import DroneObstacles
 
-URDF = Path.home() / "INDI_drone/indi_sim/gz/models/x500_arm/arm_x500.urdf"
-CFG = yaml.safe_load(open(Path(__file__).parents[1] / "config" / "x500_obstacles.yaml"))
+URDF = Path.home() / "INDI_drone/indi_sim/gz/models/f450_arm/arm_f450.urdf"
+CFG = yaml.safe_load(open(Path(__file__).parents[1] / "config" / "f450_obstacles.yaml"))
 HOME = {"Revolute_Joint_1": 0.0, "Revolute_Joint_2": 0.523599, "Revolute_Joint_3": -1.570796}
-pytestmark = pytest.mark.skipif(not URDF.exists(), reason="x500_arm model not generated")
+pytestmark = pytest.mark.skipif(not URDF.exists(), reason="f450_arm model not generated")
 
 
 def test_home_is_clear_and_j1_runs_into_the_leg():

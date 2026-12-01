@@ -31,7 +31,7 @@ from scipy.signal import welch
 
 from analyze_phase6b import bag_for, ev_time, mission, read_bag
 
-MIX = np.array([[-1, 1, 1, -1], [1, -1, 1, -1], [1, 1, -1, -1]], float) / 4  # roll, pitch, yaw (4001_gz_x500)
+MIX = np.array([[-1, 1, 1, -1], [1, -1, 1, -1], [1, 1, -1, -1]], float) / 4  # roll, pitch, yaw (quad X CA_ROTOR signs, 4022_gz_f450_arm)
 I2 = 0.0179  # kg m^2, J2 inertia, workspace maximum (aerial_manip_sim joint_limits)
 BAND = (8.0, 16.0)
 SIGNALS = ("motor roll", "motor pitch", "motor yaw", "J2 react", "J2 mdl react", "J2 cmd", "J2 gz-mdl")

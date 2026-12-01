@@ -1,0 +1,14 @@
+# Parts of the drone the arm must keep clear of, boxes in the F450 base_link frame (FLU, m, rad), for the planner
+# gear check (aerial_manip_sim/obstacles.py). Sim: the collisions of indi_sim gz/models/f450_base (base_link_collision_0..4,
+# generated from indi_sim/config/f450.yaml by gz/f450/make_f450.py). The landing gear there is an ASSUMPTION:
+# measure the real F450 gear and update f450.yaml, then these boxes.
+boxes:
+  body:     {xyz: [0.0, 0.0, 0.01],       rpy: [0.0, 0.0, 0.0],        size: [0.15, 0.15, 0.07]}
+  leg -y:   {xyz: [0.0, -0.0925, -0.11625], rpy: [-0.342156, 0.0, 0.0], size: [0.015, 0.015, 0.19373]}
+  leg +y:   {xyz: [0.0, 0.0925, -0.11625],  rpy: [0.342156, 0.0, 0.0],  size: [0.015, 0.015, 0.19373]}
+  skid -y:  {xyz: [0.0, -0.125, -0.2075], rpy: [0.0, 0.0, 0.0],        size: [0.24, 0.015, 0.015]}
+  skid +y:  {xyz: [0.0, 0.125, -0.2075],  rpy: [0.0, 0.0, 0.0],        size: [0.24, 0.015, 0.015]}
+# arm_base_link in base_link: x y z yaw (= arm_motion ARM_MOUNT, make_f450_arm.py)
+arm_mount: [-0.010797, 0.0, -0.6025, 1.570796]
+# required distance between any moving arm box and a drone box [m]
+min_clearance: 0.01

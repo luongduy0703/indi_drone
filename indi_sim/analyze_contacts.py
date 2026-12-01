@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Arm contacts in a Part B / C rosbag (/x500_arm/arm_contacts: Gazebo contact sensors on every arm collision,
-make_x500_arm.py), Phase 6 B decision 4.
+"""Arm contacts in a Part B / C rosbag (/f450_arm/arm_contacts: Gazebo contact sensors on every arm collision,
+make_f450_arm.py), Phase 6 B decision 4.
 
-Each contact is classified by the other collision: table, ball, stand, ground, drone (x500 base_link: body / gear,
+Each contact is classified by the other collision: table, ball, stand, ground, drone (F450 base_link: body / gear,
 rotors, mount bracket: needs self_collide) or arm (self contact). Contact episodes = runs of messages for one
 (arm link, other) pair with gaps < 0.1 s.
 
@@ -15,14 +15,14 @@ import json
 import sys
 from pathlib import Path
 
-TOPIC = "/x500_arm/arm_contacts"
+TOPIC = "/f450_arm/arm_contacts"
 DRONE_PARTS = ("base_link", "rotor_", "arm_mount_bracket")
 
 
 def classify(name):
     """gz scoped collision name (model::link::collision) -> kind"""
     n = name.lower()
-    if "x500_arm" in n:
+    if "f450_arm" in n:
         link = name.split("::")[1] if "::" in name else name
         return "drone" if link.startswith(DRONE_PARTS) else "arm"
     for k in ("table", "ball", "stand", "ground"):

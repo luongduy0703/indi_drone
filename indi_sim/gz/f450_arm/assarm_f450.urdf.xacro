@@ -1,0 +1,21 @@
+<?xml version="1.0"?>
+<!-- assarm on the F450 (indi_sim): the geometry comes unchanged from arm_description's assarm.xacro (CoVip copy,
+     description_dir in config/f450_arm.yaml); no world link (the arm is mounted on the
+     drone in the f450_arm SDF), ros2_control for gz_ros2_control with the drone home pose as initial
+     positions. make_f450_arm.py renames base_link to arm_base_link afterwards. -->
+<robot name="assarm" xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <xacro:arg name="description_dir" default=""/>
+  <xacro:arg name="q1" default="0.0"/>
+  <xacro:arg name="q2" default="0.0"/>
+  <xacro:arg name="q3" default="0.0"/>
+  <xacro:arg name="q4" default="0.0"/>
+  <xacro:arg name="q_gripper" default="0.0"/>
+
+  <xacro:include filename="$(arg description_dir)/urdf/assarm.xacro"/>
+  <xacro:include filename="assarm_f450.ros2_control.xacro"/>
+
+  <xacro:assarm_f450_ros2_control
+      initial_positions="${dict(Revolute_Joint_1=float('$(arg q1)'), Revolute_Joint_2=float('$(arg q2)'),
+                                Revolute_Joint_3=float('$(arg q3)'), Revolute_Joint_4=float('$(arg q4)'),
+                                Revolute_Joint_Active=float('$(arg q_gripper)'))}"/>
+</robot>

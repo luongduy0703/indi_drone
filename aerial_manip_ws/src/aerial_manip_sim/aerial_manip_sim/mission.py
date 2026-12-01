@@ -35,7 +35,7 @@
     ros2 run aerial_manip_sim mission gear_touch [--arm home|extended]  (SIM ONLY test, P7-1 2026-10-29: gear_ext > 0,
                                                    world:=pick, monitor_log_only:=true) at the work position over the
                                                    table, the height setpoint goes down at --touch-speed until the
-                                                   landing gear touches (gz contact sensors /x500_arm/gear_contacts,
+                                                   landing gear touches (gz contact sensors /f450_arm/gear_contacts,
                                                    or an arm contact), is held there --touch-hold s, back up, land
     ros2 run aerial_manip_sim mission autotune --pid  (px4_params:=MC_AT_EN=1) hover, PX4 attitude autotune
                                                    (VEHICLE_CMD_DO_AUTOTUNE_ENABLE), land; MC_AT_APPLY 1 applies the
@@ -130,8 +130,8 @@ class Mission(Node):
             def on_contacts(kind):
                 return lambda m: self.contacts[kind].append((self.now(), sorted(
                     {f"{c.collision1.name.split('::')[-1]}|{c.collision2.name.split('::')[0]}" for c in m.contacts})))
-            self.create_subscription(Contacts, "/x500_arm/gear_contacts", on_contacts("gear"), 50)
-            self.create_subscription(Contacts, "/x500_arm/arm_contacts", on_contacts("arm"), 50)
+            self.create_subscription(Contacts, "/f450_arm/gear_contacts", on_contacts("gear"), 50)
+            self.create_subscription(Contacts, "/f450_arm/arm_contacts", on_contacts("arm"), 50)
         except ImportError:
             pass
         self.px4_sp = None  # what the bridge sends to PX4
@@ -450,7 +450,7 @@ def main():
     ap.add_argument("--ball", type=float, nargs=2, default=[0.10, -0.05], help="table frame x y")
     ap.add_argument("--pick-timeout", type=float, default=240.0, help="s for all attempts (wall clock)")
     ap.add_argument("--motor", type=int, default=1, help="flip: motor failed in Gazebo (1-4)")
-    ap.add_argument("--gz-model", default="x500_arm_0", help="flip: Gazebo model name")
+    ap.add_argument("--gz-model", default="f450_arm_0", help="flip: Gazebo model name")
     ap.add_argument("--out", help="write the JSON summary here")
     ap.add_argument("--ev-drop", type=float, default=0.0, help="s of EV dropout (nav:=ev, fake_mocap)")
     ap.add_argument("--arm", choices=["home", "extended"], default="home", help="gear_touch: arm pose")

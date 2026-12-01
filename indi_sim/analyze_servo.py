@@ -39,8 +39,8 @@ from pathlib import Path
 import numpy as np
 
 HERE = Path(__file__).resolve().parent
-sys.path.insert(0, str(HERE / "gz" / "x500_arm"))
-import make_x500_arm as gen  # noqa: E402
+sys.path.insert(0, str(HERE / "gz" / "f450_arm"))
+import make_f450_arm as gen  # noqa: E402
 from analyze_phase6b import read_bag  # noqa: E402
 from aerial_manip_sim.arm_motion import ARM_MOUNT, BASE_LINK_Z, TASK_BASE_OFFSET  # noqa: E402
 from aerial_manip_sim.assarm_task.kinematics import ARM_JOINTS, ArmModel  # noqa: E402
