@@ -96,10 +96,14 @@ class RateMonitor:
         self._task.cancel()
 
 
-async def calib(flight, arm, move_time, hold_time, stop_rms, out):
-    """reach levels with the automatic stop; fills out {levels: [...], stopped: level or None} (kept on an Abort)"""
+async def calib(flight, arm, move_time, hold_time, stop_rms, out, jq_dropout=(), dropout_time=1.0):
+    """reach levels with the automatic stop; fills out {levels: [...], stopped: level or None} (kept on an Abort).
+    With the uXRCE agent (arm.enable_indi): PX4's INDI oscillation fault (indi_status.osc_fault) stops it too (PX4 is
+    already on PID: arm held 2 s, home in 4 s), and at the levels in jq_dropout the J(q) messages stop for
+    dropout_time s in the middle of the hold."""
     rates = RateMonitor(flight.drone)
     out.update({"levels": [], "stopped": None, "stop_rms": stop_rms})
+    indi = hasattr(arm, "osc_fault")
 
     async def watch(seconds, level):
         t_end = time.time() + seconds
@@ -109,6 +113,8 @@ async def calib(flight, arm, move_time, hold_time, stop_rms, out):
             r = rates.rms()
             worst = max(worst, r)
             tilt = max(abs(flight.attitude[0]), abs(flight.attitude[1]))
+            if indi and arm.osc_fault:
+                return worst, f"PX4 INDI oscillation fault (osc_rms {arm.osc_rms:.2f}), tilt {tilt:.1f} deg"
             if r > stop_rms or tilt > 25:
                 return worst, f"rate RMS {r:.2f} rad/s, tilt {tilt:.1f} deg"
             await asyncio.sleep(0.05)
@@ -125,7 +131,19 @@ async def calib(flight, arm, move_time, hold_time, stop_rms, out):
             worst, why = await watch(move_time + 0.5, name)
             if why is None:
                 arm.event("hold", pose=name)
-                worst2, why = await watch(hold_time, name)
+                if indi and name.split()[0] in jq_dropout:
+                    t1 = max(0.0, (hold_time - dropout_time) / 2)
+                    worst2, why = await watch(t1, name)
+                    if why is None:
+                        arm.suspend_jq(True)
+                        worst3, why = await watch(dropout_time, name)
+                        arm.suspend_jq(False)
+                        worst2 = max(worst2, worst3)
+                    if why is None:
+                        worst3, why = await watch(hold_time - t1 - dropout_time, name)
+                        worst2 = max(worst2, worst3)
+                else:
+                    worst2, why = await watch(hold_time, name)
                 worst = max(worst, worst2)
             out["levels"].append({"name": name, "q_deg": q, "rate_rms_max": round(worst, 3)})
             log(f"{name}: rate RMS max {worst:.3f} rad/s")
@@ -284,6 +302,8 @@ async def cycle(flight, arm, args):
 
 async def run(args):
     arm = ArmClient()
+    if args.indi_status:
+        arm.enable_indi()
     arm.wait_ready()
     log(f"arm ready, home error {arm.joint_error('home'):.3f} rad")
     contacts = None
@@ -308,7 +328,8 @@ async def run(args):
             elif args.scenario == "sweep":
                 await sweep(flight, arm, args.move_time, args.hold_time)
             elif args.scenario == "calib":
-                await calib(flight, arm, args.move_time, args.hold_time, args.stop_rms, result)
+                await calib(flight, arm, args.move_time, args.hold_time, args.stop_rms, result,
+                            tuple(args.jq_dropout), args.dropout_time)
             arm.event("land")
             await land(flight)
     except Abort as e:
@@ -342,6 +363,11 @@ def main():
     ap.add_argument("--land-offset", type=float, nargs=2, default=[0.0, 0.0], metavar=("X", "Y"))
     ap.add_argument("--stop-rms", type=float, default=0.1,
                     help="calib: auto stop, roll / pitch rate RMS [rad/s] (0.5 was too late: 47-61 deg, 2026-12-02)")
+    ap.add_argument("--indi-status", action="store_true",
+                    help="read /fmu/out/indi_status (uXRCE agent): calib stops on PX4's INDI oscillation fault")
+    ap.add_argument("--jq-dropout", nargs="*", default=[], metavar="LEVEL",
+                    help="calib: J(q) messages stopped for --dropout-time s in the hold of these levels (e.g. L4 L6)")
+    ap.add_argument("--dropout-time", type=float, default=1.0)
     ap.add_argument("--tag", required=True)
     args = ap.parse_args()
     code = 0

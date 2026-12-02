@@ -9,11 +9,13 @@ Start it before or together with 'make px4_sitl gz_f450_arm'.
 arm_actuator:=gz (default): the arm project's JTC arm_controller on gz_ros2_control; servo (Phase 7 P7-0):
 arm_position_controller, driven by aerial_manip_sim servo_model (MG996R model, it serves the arm_controller
 action and topic itself).
+jq:=true (2026-12-02): also the uXRCE-DDS agent (udp 8888) and aerial_manip_sim indi_arm_model (J(q) of PX4 INDI from
+/joint_states).
 """
 from pathlib import Path
 
 from launch import LaunchDescription
-from launch.actions import DeclareLaunchArgument, OpaqueFunction, RegisterEventHandler
+from launch.actions import DeclareLaunchArgument, ExecuteProcess, OpaqueFunction, RegisterEventHandler
 from launch.event_handlers import OnProcessExit
 from launch_ros.actions import Node
 
@@ -37,10 +39,16 @@ def generate_launch_description():
         jsb = spawner("joint_state_broadcaster")
         actuator = context.launch_configurations["arm_actuator"]
         arm = {"gz": "arm_controller", "servo": "arm_position_controller"}[actuator]
-        return [jsb, RegisterEventHandler(OnProcessExit(target_action=jsb,
-                                                        on_exit=[spawner(arm), spawner("gripper_controller")]))]
+        out = [jsb, RegisterEventHandler(OnProcessExit(target_action=jsb,
+                                                       on_exit=[spawner(arm), spawner("gripper_controller")]))]
+        if context.launch_configurations["jq"] == "true":
+            out += [ExecuteProcess(cmd=["MicroXRCEAgent", "udp4", "-p", "8888"], output="log"),
+                    Node(package="aerial_manip_sim", executable="indi_arm_model", output="screen",
+                         parameters=[{"measured_topic": "/joint_states"}])]
+        return out
 
     return LaunchDescription([
         DeclareLaunchArgument("arm_actuator", default_value="gz", description="gz | servo"),
+        DeclareLaunchArgument("jq", default_value="false", description="uXRCE-DDS agent + indi_arm_model"),
         rsp, bridge, OpaqueFunction(function=controllers),
     ])

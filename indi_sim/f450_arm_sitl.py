@@ -110,7 +110,7 @@ def stand_setup(stand, gear_ext=0.0):
     return sitl.WORLDS["default"], "default", "0,0,0,0,0,0", 0.0
 
 
-def start(gui=False, params=None, stand="a1", airframe="4022"):
+def start(gui=False, params=None, stand="a1", airframe="4022", jq=False):
     stop()
     generate_if_needed()
     world, world_name, spawn_pose, _ = stand_setup(stand)
@@ -134,7 +134,7 @@ def start(gui=False, params=None, stand="a1", airframe="4022"):
         subprocess.Popen(["gz", "sim", "-g"], env=e, stdout=subprocess.DEVNULL, stderr=subprocess.STDOUT,
                          start_new_session=True)
     # ROS side first: the gz_ros2_control plugin waits for robot_state_publisher when PX4 spawns the model
-    ros = subprocess.Popen(["ros2", "launch", str(ROS_LAUNCH)], env=e,
+    ros = subprocess.Popen(["ros2", "launch", str(ROS_LAUNCH)] + (["jq:=true"] if jq else []), env=e,
                            stdout=open(sitl.LOG_DIR / "ros_console.log", "w"), stderr=subprocess.STDOUT,
                            start_new_session=True)
     ROS_PGID.write_text(str(ros.pid))
@@ -160,6 +160,10 @@ def main():
                          "for; use sim.launch.py), 4023 GNSS (the hover / sweep / cycle flights of this script)")
     ap.add_argument("--hold-time", type=float, default=5.0, help="sweep / calib: seconds in each pose")
     ap.add_argument("--stop-rms", type=float, default=0.1, help="calib: auto stop rate RMS [rad/s]")
+    ap.add_argument("--jq", action="store_true",
+                    help="uXRCE agent + indi_arm_model (J(q) of INDI); set MC_INDI_JQ_EN / AD_EN with --param")
+    ap.add_argument("--jq-dropout", nargs="*", default=[], metavar="LEVEL", help="calib: J(q) dropout levels (needs --jq)")
+    ap.add_argument("--dropout-time", type=float, default=1.0)
     ap.add_argument("--tag")
     ap.add_argument("--param", action="append", default=[], metavar="NAME=VALUE")
     args = ap.parse_args()
@@ -167,7 +171,7 @@ def main():
         return stop()
     params = dict(p.split("=", 1) for p in args.param)
     params.setdefault("MC_RATE_MODE", args.mode)
-    start(args.gui, params, args.stand, args.airframe)
+    start(args.gui, params, args.stand, args.airframe, args.jq)
     if args.action == "start":
         return
     takeoff_height = stand_setup(args.stand)[3]  # PX4 relative altitude 0 = takeoff point
@@ -176,6 +180,8 @@ def main():
                                "--altitude", f"{args.altitude - takeoff_height:.3f}", "--hover-time", str(args.hover_time),
                                "--land-offset", *map(str, args.land_offset), "--hold-time", str(args.hold_time),
                                "--stop-rms", str(args.stop_rms),
+                               *(["--indi-status", "--jq-dropout", *args.jq_dropout, "--dropout-time",
+                                   str(args.dropout_time)] if args.jq else []),
                                "--tag", args.tag or f"f450_arm_{args.action}_{'indi' if args.mode else 'pid'}"],
                               cwd=sitl.SIM_DIR).returncode
     finally:

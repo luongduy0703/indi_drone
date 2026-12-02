@@ -42,6 +42,24 @@ class ArmClient:
         self._thread = threading.Thread(target=self._executor.spin, daemon=True)
         self._thread.start()
 
+    def enable_indi(self):
+        """/fmu/out/indi_status (osc_fault) and the indi_arm_model suspend hook (needs the uXRCE-DDS agent)"""
+        from px4_msgs.msg import IndiStatus
+        from rclpy.qos import QoSProfile, ReliabilityPolicy, HistoryPolicy
+        from std_msgs.msg import Bool
+        self.osc_fault, self.osc_rms, self.indi_fault = False, 0.0, False
+        qos = QoSProfile(depth=5, reliability=ReliabilityPolicy.BEST_EFFORT, history=HistoryPolicy.KEEP_LAST)
+
+        def on_status(m):
+            self.osc_fault, self.osc_rms, self.indi_fault = bool(m.osc_fault), float(m.osc_rms), bool(m.fault)
+        self.node.create_subscription(IndiStatus, "/fmu/out/indi_status", on_status, qos)
+        self._suspend = self.node.create_publisher(Bool, "/indi_arm_model/suspend", 10)
+        self._Bool = Bool
+
+    def suspend_jq(self, on):
+        self._suspend.publish(self._Bool(data=bool(on)))
+        self.event("jq_suspend", on=bool(on))
+
     def _joint_states(self, msg):
         with self._lock:
             self.positions.update(zip(msg.name, msg.position))
