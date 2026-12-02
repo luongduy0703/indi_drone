@@ -1,0 +1,163 @@
+{
+ "arm": [
+  {
+   "t_sim": 25.38,
+   "event": "hover",
+   "altitude": 1.056
+  },
+  {
+   "t_sim": 25.38,
+   "event": "phase",
+   "phase": "home_before"
+  },
+  {
+   "t_sim": 30.412,
+   "event": "phase",
+   "phase": "L1 J2 30 J3 -60"
+  },
+  {
+   "t_sim": 30.412,
+   "event": "move",
+   "pose": "L1 J2 30 J3 -60",
+   "duration": 3.0
+  },
+  {
+   "t_sim": 33.928,
+   "event": "hold",
+   "pose": "L1 J2 30 J3 -60"
+  },
+  {
+   "t_sim": 38.96,
+   "event": "phase",
+   "phase": "L2 J2 45 J3 -45"
+  },
+  {
+   "t_sim": 38.96,
+   "event": "move",
+   "pose": "L2 J2 45 J3 -45",
+   "duration": 3.0
+  },
+  {
+   "t_sim": 42.468,
+   "event": "hold",
+   "pose": "L2 J2 45 J3 -45"
+  },
+  {
+   "t_sim": 47.496,
+   "event": "phase",
+   "phase": "L3 J2 60 J3 -30"
+  },
+  {
+   "t_sim": 47.496,
+   "event": "move",
+   "pose": "L3 J2 60 J3 -30",
+   "duration": 3.0
+  },
+  {
+   "t_sim": 51.004,
+   "event": "hold",
+   "pose": "L3 J2 60 J3 -30"
+  },
+  {
+   "t_sim": 56.04,
+   "event": "phase",
+   "phase": "L4 forward horizontal"
+  },
+  {
+   "t_sim": 56.04,
+   "event": "move",
+   "pose": "L4 forward horizontal",
+   "duration": 3.0
+  },
+  {
+   "t_sim": 59.548,
+   "event": "hold",
+   "pose": "L4 forward horizontal"
+  },
+  {
+   "t_sim": 64.584,
+   "event": "phase",
+   "phase": "L5 diagonal horizontal"
+  },
+  {
+   "t_sim": 64.584,
+   "event": "move",
+   "pose": "L5 diagonal horizontal",
+   "duration": 3.0
+  },
+  {
+   "t_sim": 68.096,
+   "event": "hold",
+   "pose": "L5 diagonal horizontal"
+  },
+  {
+   "t_sim": 69.624,
+   "event": "stop",
+   "pose": "L5 diagonal horizontal",
+   "reason": "rate RMS 1.48 rad/s, tilt 18.8 deg"
+  },
+  {
+   "t_sim": 69.624,
+   "event": "rate_mode",
+   "mode": 0
+  }
+ ],
+ "levels": [
+  {
+   "name": "L1 J2 30 J3 -60",
+   "q_deg": [
+    0,
+    30,
+    -60,
+    0
+   ],
+   "rate_rms_max": 0.009
+  },
+  {
+   "name": "L2 J2 45 J3 -45",
+   "q_deg": [
+    0,
+    45,
+    -45,
+    0
+   ],
+   "rate_rms_max": 0.009
+  },
+  {
+   "name": "L3 J2 60 J3 -30",
+   "q_deg": [
+    0,
+    60,
+    -30,
+    0
+   ],
+   "rate_rms_max": 0.01
+  },
+  {
+   "name": "L4 forward horizontal",
+   "q_deg": [
+    0,
+    90,
+    0,
+    0
+   ],
+   "rate_rms_max": 0.009
+  },
+  {
+   "name": "L5 diagonal horizontal",
+   "q_deg": [
+    45,
+    90,
+    0,
+    0
+   ],
+   "rate_rms_max": 1.479
+  }
+ ],
+ "stopped": {
+  "level": "L5 diagonal horizontal",
+  "reason": "rate RMS 1.48 rad/s, tilt 18.8 deg"
+ },
+ "stop_rms": 0.5,
+ "abort": "attitude out of bounds roll 61.3 pitch 1.3"
+}
