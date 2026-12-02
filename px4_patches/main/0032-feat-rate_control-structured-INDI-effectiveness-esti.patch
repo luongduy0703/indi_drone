@@ -1,0 +1,1372 @@
+From fdabc711e33b854a9347b08a29a37e9c9e165f82 Mon Sep 17 00:00:00 2001
+From: luongduy <tranluongduy99@gmail.com>
+Date: Wed, 2 Dec 2026 15:04:46 +0700
+Subject: [PATCH] feat(rate_control): structured INDI effectiveness estimator
+ (adaptive INDI)
+
+IndiEffectivenessEstimator estimates G = diag(s / J) B(delta) diag(eta) online
+with normalized LMS on increments over a time window of signals filtered like
+the INDI rate_dot_f / tau_f: per axis factor s (J_hat = J / s), relative rotor
+thrust efficiency eta with sum eta = n (removes the common scale direction),
+optional rotor inertia (yaw row) and CoM offset delta. Projection keeps J_hat in
+a one-sided box (default: never above J_nom) and eta in [eta_min, eta_max] with
+sum n; a row whose s is held at a bound does not update eta / delta. Freezes on
+caller reasons (saturation, landed hold, fault, arm motion) and for one window
+after them; reset returns to the nominal effectiveness.
+
+Library only: not used by mc_rate_control yet, INDI behaviour unchanged.
+---
+ src/lib/rate_control/CMakeLists.txt           |   3 +
+ .../indi_effectiveness_estimator.cpp          | 404 +++++++++++
+ .../indi_effectiveness_estimator.hpp          | 225 ++++++
+ .../indi_effectiveness_estimator_test.cpp     | 681 ++++++++++++++++++
+ 4 files changed, 1313 insertions(+)
+ create mode 100644 src/lib/rate_control/indi_effectiveness_estimator.cpp
+ create mode 100644 src/lib/rate_control/indi_effectiveness_estimator.hpp
+ create mode 100644 src/lib/rate_control/indi_effectiveness_estimator_test.cpp
+
+diff --git a/src/lib/rate_control/CMakeLists.txt b/src/lib/rate_control/CMakeLists.txt
+index 3badd22853..69c7696d69 100644
+--- a/src/lib/rate_control/CMakeLists.txt
++++ b/src/lib/rate_control/CMakeLists.txt
+@@ -47,9 +47,12 @@ px4_add_unit_gtest(SRC rate_control_test.cpp LINKLIBS RateControl)
+ px4_add_library(IndiRateControl
+ 	indi_rate_control.cpp
+ 	indi_rate_control.hpp
++	indi_effectiveness_estimator.cpp
++	indi_effectiveness_estimator.hpp
+ )
+ target_compile_options(IndiRateControl PRIVATE ${MAX_CUSTOM_OPT_LEVEL})
+ target_include_directories(IndiRateControl PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+ target_link_libraries(IndiRateControl PRIVATE mathlib)
+ 
+ px4_add_unit_gtest(SRC indi_rate_control_test.cpp LINKLIBS IndiRateControl RateControl ControlAllocation)
++px4_add_unit_gtest(SRC indi_effectiveness_estimator_test.cpp LINKLIBS IndiRateControl)
+diff --git a/src/lib/rate_control/indi_effectiveness_estimator.cpp b/src/lib/rate_control/indi_effectiveness_estimator.cpp
+new file mode 100644
+index 0000000000..31733ee16a
+--- /dev/null
++++ b/src/lib/rate_control/indi_effectiveness_estimator.cpp
+@@ -0,0 +1,404 @@
++/****************************************************************************
++ *
++ *   Copyright (c) 2026 PX4 Development Team. All rights reserved.
++ *
++ * Redistribution and use in source and binary forms, with or without
++ * modification, are permitted provided that the following conditions
++ * are met:
++ *
++ * 1. Redistributions of source code must retain the above copyright
++ *    notice, this list of conditions and the following disclaimer.
++ * 2. Redistributions in binary form must reproduce the above copyright
++ *    notice, this list of conditions and the following disclaimer in
++ *    the documentation and/or other materials provided with the
++ *    distribution.
++ * 3. Neither the name PX4 nor the names of its contributors may be
++ *    used to endorse or promote products derived from this software
++ *    without specific prior written permission.
++ *
++ * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
++ * "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
++ * LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS
++ * FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE
++ * COPYRIGHT OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT,
++ * INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING,
++ * BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS
++ * OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED
++ * AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT
++ * LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN
++ * ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
++ * POSSIBILITY OF SUCH DAMAGE.
++ *
++ ****************************************************************************/
++
++/**
++ * @file indi_effectiveness_estimator.cpp
++ */
++
++#include "indi_effectiveness_estimator.hpp"
++#include <px4_platform_common/defines.h>
++
++using namespace matrix;
++
++void IndiEffectivenessEstimator::NlmsLaw::update(float theta[], const float mu[], const float g[], float e,
++		int n) const
++{
++	// theta <- theta - mu .* g e / (epsilon + g' g), the norm only over the adapted parameters
++	float norm = epsilon;
++
++	for (int k = 0; k < n; k++) {
++		if (mu[k] > 0.f) {
++			norm += g[k] * g[k];
++		}
++	}
++
++	for (int k = 0; k < n; k++) {
++		if (mu[k] > 0.f) {
++			theta[k] -= mu[k] * g[k] * e / norm;
++		}
++	}
++}
++
++bool IndiEffectivenessEstimator::configure(int num_rotors, const Vector3f moment[], const Vector3f axis[],
++		const Vector3f &inertia_nom, float rotor_inertia_nom, float arm_length,
++		float loop_rate_hz, const Params &params)
++{
++	_configured = false;
++	_status.freeze = FREEZE_DISABLED;
++
++	if (num_rotors <= 0 || num_rotors > MAX_ROTORS || !(loop_rate_hz > 0.f) || !(arm_length > FLT_EPSILON)
++	    || !(params.eta_min <= 1.f) || !(params.eta_max >= 1.f) || !(params.cg_max >= 0.f)
++	    || !(params.ir_ratio_min <= 1.f) || !(params.ir_ratio_max >= 1.f) || !(params.epsilon > 0.f)) {
++		return false;
++	}
++
++	for (int j = 0; j < 3; j++) {
++		if (!(inertia_nom(j) > FLT_EPSILON)) {
++			return false;
++		}
++
++		// one sided inertia box: J_hat_max defaults to the nominal inertia, J_hat_min to half of it
++		const float j_max = (params.j_hat_max(j) > 0.f) ? params.j_hat_max(j) : inertia_nom(j);
++		const float j_min = (params.j_hat_min(j) > 0.f) ? params.j_hat_min(j) : 0.5f * inertia_nom(j);
++
++		if (!(j_min <= j_max)) {
++			return false;
++		}
++
++		// J_hat = J_nom / s
++		_s_min[j] = inertia_nom(j) / j_max;
++		_s_max[j] = inertia_nom(j) / j_min;
++	}
++
++	_num_rotors = num_rotors;
++
++	for (int i = 0; i < num_rotors; i++) {
++		_moment[i] = moment[i];
++		_axis[i] = axis[i];
++	}
++
++	_inertia_nom = inertia_nom;
++	_ir_nom = math::max(rotor_inertia_nom, 0.f);
++	_arm_length = arm_length;
++	_params = params;
++	_law.epsilon = params.epsilon;
++	_window = math::constrain(static_cast<int>(lroundf(params.window_s * loop_rate_hz)), 1, MAX_WINDOW);
++
++	for (int k = 0; k < MAX_THETA; k++) {
++		_mu[k] = 0.f;
++	}
++
++	_mu[IDX_S + 0] = params.mu_s;
++	_mu[IDX_S + 1] = params.mu_s;
++	_mu[IDX_S + 2] = params.adapt_yaw ? params.mu_s : 0.f;
++
++	for (int i = 0; i < num_rotors; i++) {
++		_mu[IDX_ETA + i] = params.mu_eta;
++	}
++
++	_mu[IDX_IR] = (params.adapt_yaw && _ir_nom > 0.f) ? params.mu_ir : 0.f;
++	_mu[IDX_CG + 0] = params.estimate_cg ? params.mu_cg : 0.f;
++	_mu[IDX_CG + 1] = params.estimate_cg ? params.mu_cg : 0.f;
++
++	_configured = true;
++	reset();
++	return true;
++}
++
++void IndiEffectivenessEstimator::reset()
++{
++	for (int k = 0; k < MAX_THETA; k++) {
++		_theta[k] = 0.f;
++	}
++
++	for (int j = 0; j < 3; j++) {
++		_theta[IDX_S + j] = 1.f;
++	}
++
++	for (int i = 0; i < MAX_ROTORS; i++) {
++		_theta[IDX_ETA + i] = 1.f;
++	}
++
++	_theta[IDX_IR] = 1.f;
++
++	// the nominal effectiveness projected into the box (the box may exclude J_nom, see aindi_projection.py)
++	project();
++
++	_head = 0;
++	_count = 0;
++	_status = Status{};
++	_status.freeze = _configured ? FREEZE_WARMUP : FREEZE_DISABLED;
++
++	for (int j = 0; j < 3; j++) {
++		_status.s(j) = _theta[IDX_S + j];
++	}
++
++	for (int i = 0; i < MAX_ROTORS; i++) {
++		_status.eta[i] = (i < _num_rotors) ? _theta[IDX_ETA + i] : 1.f;
++	}
++
++	_status.rotor_inertia = _theta[IDX_IR] * _ir_nom;
++}
++
++bool IndiEffectivenessEstimator::project()
++{
++	bool hit = false;
++
++	for (int j = 0; j < 3; j++) {
++		hit = hit || (_theta[IDX_S + j] < _s_min[j]) || (_theta[IDX_S + j] > _s_max[j]);
++		_theta[IDX_S + j] = math::constrain(_theta[IDX_S + j], _s_min[j], _s_max[j]);
++	}
++
++	// eta onto {sum eta = n} intersected with [eta_min, eta_max]^n: eta_i <- clamp(eta_i + c), c from
++	// sum clamp(eta_i + c) = n (monotonic in c). Without an active bound c is the mean correction.
++	const int n = _num_rotors;
++
++	if (n > 0) {
++		const float lo = _params.eta_min;
++		const float hi = _params.eta_max;
++		float sum = 0.f;
++		float e_min = INFINITY;
++		float e_max = -INFINITY;
++
++		for (int i = 0; i < n; i++) {
++			sum += _theta[IDX_ETA + i];
++			e_min = fminf(e_min, _theta[IDX_ETA + i]);
++			e_max = fmaxf(e_max, _theta[IDX_ETA + i]);
++		}
++
++		float c = (n - sum) / n;
++
++		if (e_min + c < lo || e_max + c > hi) {
++			// bisection on c in [lo - e_max, hi - e_min]
++			float c_lo = lo - e_max;
++			float c_hi = hi - e_min;
++
++			for (int it = 0; it < 40; it++) {
++				c = 0.5f * (c_lo + c_hi);
++				float s_c = 0.f;
++
++				for (int i = 0; i < n; i++) {
++					s_c += math::constrain(_theta[IDX_ETA + i] + c, lo, hi);
++				}
++
++				if (s_c < n) {
++					c_lo = c;
++
++				} else {
++					c_hi = c;
++				}
++			}
++
++			hit = true;
++		}
++
++		for (int i = 0; i < n; i++) {
++			_theta[IDX_ETA + i] = math::constrain(_theta[IDX_ETA + i] + c, lo, hi);
++		}
++	}
++
++	hit = hit || (_theta[IDX_IR] < _params.ir_ratio_min) || (_theta[IDX_IR] > _params.ir_ratio_max);
++	_theta[IDX_IR] = math::constrain(_theta[IDX_IR], _params.ir_ratio_min, _params.ir_ratio_max);
++
++	const float cg_lim = _params.cg_max / _arm_length;
++
++	for (int k = 0; k < 2; k++) {
++		hit = hit || (fabsf(_theta[IDX_CG + k]) > cg_lim);
++		_theta[IDX_CG + k] = math::constrain(_theta[IDX_CG + k], -cg_lim, cg_lim);
++	}
++
++	return hit;
++}
++
++float IndiEffectivenessEstimator::rowPrediction(int row, const float phi[], float phi_g2, float grad[]) const
++{
++	// y_hat_j = s_j / J_j * ( sum_i eta_i m_ij(delta) phi_ij + [j = z] I_r phi_g2 )
++	// m_i(delta) = m_i - delta x a_i, delta = l_arm (theta_cg_x, theta_cg_y, 0)
++	const float inv_j = 1.f / _inertia_nom(row);
++	const float s = _theta[IDX_S + row];
++	const Vector3f delta{_theta[IDX_CG + 0] *_arm_length, _theta[IDX_CG + 1] *_arm_length, 0.f};
++	float sum = 0.f;
++	float d_cg[2] {};
++
++	for (int k = 0; k < MAX_THETA; k++) {
++		grad[k] = 0.f;
++	}
++
++	for (int i = 0; i < _num_rotors; i++) {
++		const Vector3f &a = _axis[i];
++		const float m = _moment[i](row) - delta.cross(a)(row);
++		const float eta = _theta[IDX_ETA + i];
++		sum += eta * m * phi[i];
++		grad[IDX_ETA + i] = s * inv_j * m * phi[i];
++
++		// d m_ij / d delta_x = -(e_x x a)_j, d m_ij / d delta_y = -(e_y x a)_j
++		const Vector3f ex_a{0.f, -a(2), a(1)};
++		const Vector3f ey_a{a(2), 0.f, -a(0)};
++		d_cg[0] -= eta * ex_a(row) * phi[i];
++		d_cg[1] -= eta * ey_a(row) * phi[i];
++	}
++
++	if (row == 2) {
++		sum += _theta[IDX_IR] * _ir_nom * phi_g2;
++		grad[IDX_IR] = s * inv_j * _ir_nom * phi_g2;
++	}
++
++	grad[IDX_S + row] = inv_j * sum;
++	grad[IDX_CG + 0] = s * inv_j * _arm_length * d_cg[0];
++	grad[IDX_CG + 1] = s * inv_j * _arm_length * d_cg[1];
++
++	return s * inv_j * sum;
++}
++
++Vector3f IndiEffectivenessEstimator::predict(const float phi_rp[], const float phi_yaw[], float phi_g2) const
++{
++	float grad[MAX_THETA];
++	return Vector3f{rowPrediction(0, phi_rp, 0.f, grad), rowPrediction(1, phi_rp, 0.f, grad),
++			rowPrediction(2, phi_yaw, phi_g2, grad)};
++}
++
++Vector3f IndiEffectivenessEstimator::inertiaEstimate() const
++{
++	return Vector3f{_inertia_nom(0) / _theta[IDX_S + 0], _inertia_nom(1) / _theta[IDX_S + 1],
++			_inertia_nom(2) / _theta[IDX_S + 2]};
++}
++
++void IndiEffectivenessEstimator::update(const Sample &sample, uint16_t freeze_external)
++{
++	if (!_configured) {
++		_status.freeze = FREEZE_DISABLED;
++		return;
++	}
++
++	bool finite = PX4_ISFINITE(sample.rate_dot_f(0)) && PX4_ISFINITE(sample.rate_dot_f(1))
++		      && PX4_ISFINITE(sample.rate_dot_f(2)) && PX4_ISFINITE(sample.g2_yaw_f);
++
++	for (int i = 0; i < _num_rotors; i++) {
++		finite = finite && PX4_ISFINITE(sample.thrust_rp_f[i]) && PX4_ISFINITE(sample.thrust_yaw_f[i]);
++	}
++
++	if (!finite) {
++		reset();
++		_status.freeze = FREEZE_NOT_FINITE;
++		return;
++	}
++
++	// ring buffer of MAX_WINDOW + 1 samples, _count consecutive samples without an external freeze
++	_head = (_head + 1) % (MAX_WINDOW + 1);
++	_buffer[_head] = sample;
++	_count = (freeze_external != 0) ? 0 : math::min(_count + 1, MAX_WINDOW + 1);
++
++	uint16_t freeze = freeze_external;
++
++	if (_count <= _window) {
++		// both ends of the window must be after the last freeze (and after the reset)
++		freeze |= FREEZE_WARMUP;
++	}
++
++	const Sample &old = _buffer[(_head - _window + MAX_WINDOW + 1) % (MAX_WINDOW + 1)];
++	float phi_rp[MAX_ROTORS] {};
++	float phi_yaw[MAX_ROTORS] {};
++	float phi_norm_sq = 0.f;
++
++	for (int i = 0; i < _num_rotors; i++) {
++		phi_rp[i] = sample.thrust_rp_f[i] - old.thrust_rp_f[i];
++		phi_yaw[i] = sample.thrust_yaw_f[i] - old.thrust_yaw_f[i];
++		phi_norm_sq += phi_rp[i] * phi_rp[i];
++	}
++
++	const float phi_g2 = sample.g2_yaw_f - old.g2_yaw_f;
++	const Vector3f y = sample.rate_dot_f - old.rate_dot_f;
++
++	if (phi_norm_sq < _params.deadzone * _params.deadzone) {
++		freeze |= FREEZE_DEADZONE;
++	}
++
++	float grad[MAX_THETA];
++	const int rows = _params.adapt_yaw ? 3 : 2;
++
++	if ((freeze & FREEZE_WARMUP) == 0) {
++		// diagnostics: prediction error of every row before the update
++		_status.error = predict(phi_rp, phi_yaw, phi_g2) - y;
++	}
++
++	if (freeze == 0) {
++		// one NLMS step per row, the next row sees the updated estimate
++		for (int j = 0; j < rows; j++) {
++			const float e = rowPrediction(j, (j < 2) ? phi_rp : phi_yaw, phi_g2, grad) - y(j);
++			float mu[MAX_THETA];
++
++			for (int k = 0; k < MAX_THETA; k++) {
++				mu[k] = _mu[k];
++			}
++
++			// s_j held at a bound by the projection: the residual of row j is the part of the axis effectiveness
++			// the box does not allow, not information on eta / delta. Without this eta takes that residual.
++			const bool s_at_bound = (_theta[IDX_S + j] <= _s_min[j] * (1.f + 1e-4f))
++						|| (_theta[IDX_S + j] >= _s_max[j] * (1.f - 1e-4f));
++			const bool pushes_out = (_theta[IDX_S + j] <= _s_min[j] * (1.f + 1e-4f)) ? (grad[IDX_S + j] * e > 0.f)
++						: (grad[IDX_S + j] * e < 0.f);
++
++			if (s_at_bound && pushes_out) {
++				for (int i = 0; i < _num_rotors; i++) {
++					mu[IDX_ETA + i] = 0.f;
++				}
++
++				mu[IDX_CG + 0] = 0.f;
++				mu[IDX_CG + 1] = 0.f;
++			}
++
++			_law.update(_theta, mu, grad, e, MAX_THETA);
++		}
++
++		if (project()) {
++			_status.projection_hits++;
++		}
++
++		_status.updates++;
++	}
++
++	bool estimate_finite = true;
++
++	for (int k = 0; k < MAX_THETA; k++) {
++		estimate_finite = estimate_finite && PX4_ISFINITE(_theta[k]);
++	}
++
++	if (!estimate_finite) {
++		reset();
++		_status.freeze = FREEZE_NOT_FINITE;
++		return;
++	}
++
++	_status.freeze = freeze;
++
++	for (int j = 0; j < 3; j++) {
++		_status.s(j) = _theta[IDX_S + j];
++	}
++
++	for (int i = 0; i < _num_rotors; i++) {
++		_status.eta[i] = _theta[IDX_ETA + i];
++	}
++
++	_status.rotor_inertia = _theta[IDX_IR] * _ir_nom;
++	_status.cg = Vector2f{_theta[IDX_CG + 0] *_arm_length, _theta[IDX_CG + 1] *_arm_length};
++}
+diff --git a/src/lib/rate_control/indi_effectiveness_estimator.hpp b/src/lib/rate_control/indi_effectiveness_estimator.hpp
+new file mode 100644
+index 0000000000..9aae073109
+--- /dev/null
++++ b/src/lib/rate_control/indi_effectiveness_estimator.hpp
+@@ -0,0 +1,225 @@
++/****************************************************************************
++ *
++ *   Copyright (c) 2026 PX4 Development Team. All rights reserved.
++ *
++ * Redistribution and use in source and binary forms, with or without
++ * modification, are permitted provided that the following conditions
++ * are met:
++ *
++ * 1. Redistributions of source code must retain the above copyright
++ *    notice, this list of conditions and the following disclaimer.
++ * 2. Redistributions in binary form must reproduce the above copyright
++ *    notice, this list of conditions and the following disclaimer in
++ *    the documentation and/or other materials provided with the
++ *    distribution.
++ * 3. Neither the name PX4 nor the names of its contributors may be
++ *    used to endorse or promote products derived from this software
++ *    without specific prior written permission.
++ *
++ * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
++ * "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
++ * LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS
++ * FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE
++ * COPYRIGHT OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT,
++ * INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING,
++ * BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS
++ * OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED
++ * AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT
++ * LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN
++ * ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
++ * POSSIBILITY OF SUCH DAMAGE.
++ *
++ ****************************************************************************/
++
++/**
++ * @file indi_effectiveness_estimator.hpp
++ *
++ * Online estimate of the INDI control effectiveness with a fixed structure (adaptive INDI, Smeur 2016).
++ *
++ * Model (body frame FRD, rotor i, axis j):
++ *
++ *   omega_dot_j = s_j / J_j * sum_i eta_i * m_ij(delta) * T_i  +  [j = z] s_z / J_z * I_r * a_g2  +  d_j
++ *
++ *   T_i       thrust of rotor i from the INDI motor model, T_i = kf w_i^2 (after MC_INDI_ACT_DLY, with the battery
++ *             voltage scale): the motor state INDI uses for its achieved torque, not the raw command
++ *   m_i       rotor moment arm about the frame centre, rotorMoment(i) = p_i x a_i - km dir_i a_i (as in INDI)
++ *   delta     optional CoM offset from the frame centre (x, y): m_i(delta) = m_i - delta x a_i
++ *   a_g2      rotor inertia reaction regressor sum_i -dir_i dw_i/dt (yaw axis of a quadrotor)
++ *   s_j       per axis factor (inertia and common efficiency): estimated inertia J_hat_j = J_j / s_j
++ *   eta_i     relative thrust efficiency of rotor i, sum eta_i = n (see identifiability)
++ *   I_r       rotor inertia (G2), a separate parameter: never absorbed into eta or s_z
++ *   d_j       external torque / J (static part removed by the increments below)
++ *
++ * The estimate uses increments over a window of N samples (MC_INDI_AD_DT), of signals that went through the SAME
++ * filter chain as the INDI rate_dot_f / tau_f (half-sample average, gyro filter mirror, Butterworth with the roll /
++ * pitch or the yaw cutoff):
++ *
++ *   y_j(k)  = omega_dot_f,j(k) - omega_dot_f,j(k - N)
++ *   phi_ij  = T_i,f(k) - T_i,f(k - N)     (roll / pitch rows: roll / pitch filter chain, yaw row: yaw chain)
++ *   y_hat_j = s_j / J_j * ( sum_i eta_i m_ij(delta) phi_ij + [j = z] I_r (a_g2,f(k) - a_g2,f(k - N)) )
++ *   e_j     = y_hat_j - y_j
++ *
++ * Identifiability (structure G = diag(s / J) B diag(eta)): log(s_j eta_i) = log s_j + log eta_i, an additive model
++ * of rank 3 + n - 1; the lost direction is the common scale (all eta x c, all s / c). sum eta_i = n removes it: eta
++ * only describes the differences between the motors, the common efficiency (battery sag without MC_INDI_BAT_EN,
++ * propeller wear of all rotors) goes into s. Two more directions are weak: on an X quadrotor a left / right
++ * (front / back) eta pattern gives the same roll (pitch) row as a lateral (longitudinal) CoM offset, they only differ
++ * in the pitch row under yaw excitation and in the yaw row under pitch excitation. Without collective thrust (or yaw)
++ * excitation eta cannot separate a weak / strong motor from a CoM offset.
++ *
++ * Update: normalized LMS, one row at a time, theta = (s, eta, I_r / I_r_nom, delta / l_arm) (dimensionless):
++ *
++ *   theta <- theta - mu .* g_j e_j / (epsilon + g_j' g_j),   g_j = d y_hat_j / d theta
++ *
++ * then projection: s_j into [J_j / J_hat_max_j, J_j / J_hat_min_j], eta onto {sum eta = n} intersected with
++ * [eta_min, eta_max]^n, I_r and delta into their boxes.
++ *
++ * Stability: INDI with the estimate G_hat is stable for G G_hat^-1 in (0, 2) per axis (eigenvalues inside the disc
++ * |1 - lambda| < 1), i.e. G_hat / G > 0.5: UNDERestimating G (J_hat too high) is the dangerous direction. The
++ * projection is one sided: J_hat_max_j <= 1.5 x the smallest true inertia of axis j (margin for delays and motor
++ * model errors), the lower bound only makes the response slower (indi_sim aindi_projection.py).
++ *
++ * Freezing: no update while any freeze reason is set (dead zone, saturation, landed hold, INDI fault, arm motion,
++ * ...), and for N samples after the last one cleared (the window would still span it).
++ *
++ * The update law is a separate class (NlmsLaw) with update(theta, g, e): an RLS law with forgetting factor can take
++ * its place without changing the regression.
++ */
++
++#pragma once
++
++#include <matrix/matrix/math.hpp>
++#include <mathlib/mathlib.h>
++
++class IndiEffectivenessEstimator
++{
++public:
++	static constexpr int MAX_ROTORS = 8;
++	static constexpr int MAX_WINDOW = 48;   ///< samples, window of the increments (60 ms at 800 Hz)
++	static constexpr int MAX_THETA = 3 + MAX_ROTORS + 1 + 2;
++
++	/// parameter vector layout
++	static constexpr int IDX_S = 0;                     ///< s_x, s_y, s_z
++	static constexpr int IDX_ETA = 3;                   ///< eta_0 .. eta_n-1
++	static constexpr int IDX_IR = IDX_ETA + MAX_ROTORS; ///< I_r / I_r_nom
++	static constexpr int IDX_CG = IDX_IR + 1;           ///< delta_x / l_arm, delta_y / l_arm
++
++	enum FreezeReason : uint16_t {
++		FREEZE_DISABLED       = 1u << 0,  ///< not configured / adaptation off
++		FREEZE_WARMUP         = 1u << 1,  ///< window not filled since reset or since the last freeze
++		FREEZE_DEADZONE       = 1u << 2,  ///< thrust increment below MC_INDI_AD_DZ
++		FREEZE_SATURATION     = 1u << 3,  ///< a motor at its limit / torque not achieved (caller)
++		FREEZE_LANDED_HOLD    = 1u << 4,  ///< INDI landed / takeoff hold (caller)
++		FREEZE_FAULT          = 1u << 5,  ///< INDI fault (caller)
++		FREEZE_DELTA_LIMITED  = 1u << 6,  ///< INDI increment limit active (caller)
++		FREEZE_ARM_MOVING     = 1u << 7,  ///< companion reports arm motion (caller)
++		FREEZE_ARM_TIMEOUT    = 1u << 8,  ///< no arm flag for 0.5 s (caller)
++		FREEZE_NOT_FINITE     = 1u << 9,  ///< non-finite input or estimate, estimate reset
++		FREEZE_NO_EXCITATION  = 1u << 10, ///< excitation only phase requested and not active (caller)
++	};
++
++	/** NLMS update law, theta <- theta - mu .* g e / (epsilon + g' g) */
++	struct NlmsLaw {
++		float epsilon{1.f};  ///< regularization [(rad/s^2)^2]
++
++		void update(float theta[], const float mu[], const float g[], float e, int n) const;
++	};
++
++	struct Params {
++		float window_s{0.02f};          ///< increment window [s] (MC_INDI_AD_DT)
++		float deadzone{0.2f};           ///< min norm of the thrust increments [N] (MC_INDI_AD_DZ)
++		float mu_s{0.002f};             ///< step of s (MC_INDI_AD_MU_S)
++		float mu_eta{0.002f};           ///< step of eta (MC_INDI_AD_MU_E)
++		float mu_ir{0.f};               ///< step of I_r / I_r_nom (MC_INDI_AD_MU_G2), used with adapt_yaw
++		float mu_cg{0.f};               ///< step of delta / l_arm (MC_INDI_AD_MU_CG), used with estimate_cg
++		float epsilon{1.f};             ///< NLMS regularization [(rad/s^2)^2]
++		float eta_min{0.9f};            ///< eta box (MC_INDI_AD_EMIN / EMAX)
++		float eta_max{1.1f};
++		matrix::Vector3f j_hat_min{};   ///< estimated inertia box [kg m^2] (MC_INDI_AD_J*MIN), <= 0: 0.5 J_nom
++		matrix::Vector3f j_hat_max{};   ///< (MC_INDI_AD_J*MAX), <= 0: J_nom (never above the nominal inertia)
++		float ir_ratio_min{0.5f};       ///< I_r / I_r_nom box
++		float ir_ratio_max{2.f};
++		float cg_max{0.05f};            ///< |delta_x|, |delta_y| bound [m]
++		bool adapt_yaw{false};          ///< use the yaw row: s_z and I_r (MC_INDI_AD_YAW)
++		bool estimate_cg{false};        ///< estimate delta_x, delta_y (MC_INDI_AD_CG)
++	};
++
++	/// one step of filtered signals, all on the INDI filter chains
++	struct Sample {
++		matrix::Vector3f rate_dot_f;            ///< filtered angular acceleration [rad/s^2] (INDI rate_dot_f)
++		float thrust_rp_f[MAX_ROTORS] {};       ///< rotor thrusts, roll / pitch chain [N]
++		float thrust_yaw_f[MAX_ROTORS] {};      ///< rotor thrusts, yaw chain [N]
++		float g2_yaw_f{0.f};                    ///< sum -dir_i dw_i/dt, yaw chain [rad/s^2]
++	};
++
++	struct Status {
++		matrix::Vector3f s{1.f, 1.f, 1.f};
++		float eta[MAX_ROTORS] {1.f, 1.f, 1.f, 1.f, 1.f, 1.f, 1.f, 1.f};
++		float rotor_inertia{0.f};       ///< I_r estimate [kg m^2]
++		matrix::Vector2f cg{};          ///< delta_x, delta_y [m]
++		matrix::Vector3f error{};       ///< e = y_hat - y before the update [rad/s^2]
++		uint16_t freeze{FREEZE_DISABLED};
++		uint32_t updates{0};            ///< samples that updated the estimate
++		uint32_t projection_hits{0};    ///< updates that ended on a bound
++	};
++
++	IndiEffectivenessEstimator() = default;
++
++	/**
++	 * Rotor geometry (INDI convention), nominal inertia and rotor inertia.
++	 * @param moment rotorMoment(i) = p_i x a_i - km dir_i a_i [m]
++	 * @param axis unit thrust axis a_i
++	 * @param dir spin direction sign(CA_ROTORn_KM)
++	 * @param arm_length rotor distance from the frame centre [m], scale of delta
++	 * @return false if the configuration is invalid (the estimator stays disabled)
++	 */
++	bool configure(int num_rotors, const matrix::Vector3f moment[], const matrix::Vector3f axis[],
++		       const matrix::Vector3f &inertia_nom, float rotor_inertia_nom, float arm_length,
++		       float loop_rate_hz, const Params &params);
++
++	/** back to the nominal effectiveness (projected into the box), clears the window */
++	void reset();
++
++	/**
++	 * One step. Pushes the sample, updates the estimate unless frozen.
++	 * @param freeze_external caller freeze reasons (FreezeReason bits), 0 if none
++	 */
++	void update(const Sample &sample, uint16_t freeze_external);
++
++	const Status &status() const { return _status; }
++	bool configured() const { return _configured; }
++	int windowSamples() const { return _window; }
++
++	/** estimated inertia J_nom / s */
++	matrix::Vector3f inertiaEstimate() const;
++
++	/** predicted increment of the angular acceleration for the current window (diagnostics, tests) */
++	matrix::Vector3f predict(const float phi_rp[], const float phi_yaw[], float phi_g2) const;
++
++private:
++	bool project();   ///< @return true if a bound was active
++	float rowPrediction(int row, const float phi[], float phi_g2, float grad[]) const;
++
++	bool _configured{false};
++	int _num_rotors{0};
++	matrix::Vector3f _moment[MAX_ROTORS] {};
++	matrix::Vector3f _axis[MAX_ROTORS] {};
++	matrix::Vector3f _inertia_nom{1.f, 1.f, 1.f};
++	float _ir_nom{0.f};
++	float _arm_length{1.f};
++	Params _params{};
++	NlmsLaw _law{};
++	int _window{1};
++
++	float _theta[MAX_THETA] {};
++	float _mu[MAX_THETA] {};
++	float _s_min[3] {};
++	float _s_max[3] {};
++
++	// ring buffer of the filtered signals
++	Sample _buffer[MAX_WINDOW + 1] {};
++	int _head{0};
++	int _count{0};          ///< valid samples since the last reset / freeze (for the window)
++
++	Status _status{};
++};
+diff --git a/src/lib/rate_control/indi_effectiveness_estimator_test.cpp b/src/lib/rate_control/indi_effectiveness_estimator_test.cpp
+new file mode 100644
+index 0000000000..e9b27d3750
+--- /dev/null
++++ b/src/lib/rate_control/indi_effectiveness_estimator_test.cpp
+@@ -0,0 +1,681 @@
++/****************************************************************************
++ *
++ *   Copyright (c) 2026 PX4 Development Team. All rights reserved.
++ *
++ * Redistribution and use in source and binary forms, with or without
++ * modification, are permitted provided that the following conditions
++ * are met:
++ *
++ * 1. Redistributions of source code must retain the above copyright
++ *    notice, this list of conditions and the following disclaimer.
++ * 2. Redistributions in binary form must reproduce the above copyright
++ *    notice, this list of conditions and the following disclaimer in
++ *    the documentation and/or other materials provided with the
++ *    distribution.
++ * 3. Neither the name PX4 nor the names of its contributors may be
++ *    used to endorse or promote products derived from this software
++ *    without specific prior written permission.
++ *
++ * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
++ * "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
++ * LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS
++ * FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE
++ * COPYRIGHT OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT,
++ * INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING,
++ * BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS
++ * OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED
++ * AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT
++ * LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN
++ * ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
++ * POSSIBILITY OF SUCH DAMAGE.
++ *
++ ****************************************************************************/
++
++/**
++ * Open loop tests of the adaptive INDI effectiveness estimator on a synthetic quadrotor (F450 with the arm,
++ * airframe 4022_gz_f450_arm): rotor speeds excited along roll, pitch, yaw and collective, the true angular
++ * acceleration from the true inertia, rotor efficiencies, CoM offset and rotor inertia, both filtered by the same
++ * Butterworth chains (the estimator sees the motor model thrust kf w^2, the plant produces eta kf w^2).
++ */
++
++#include <gtest/gtest.h>
++#include <lib/rate_control/indi_effectiveness_estimator.hpp>
++#include <lib/mathlib/math/filter/LowPassFilter2p.hpp>
++
++#include <cstdio>
++#include <random>
++
++using namespace matrix;
++
++namespace
++{
++
++constexpr int N = 4;
++constexpr float KF = 1.5e-5f;          // MC_INDI_KF (4022_gz_f450_arm)
++constexpr float KM = 0.016f;           // MC_INDI_KM
++constexpr float IR = 7.6e-6f;          // MC_INDI_IR
++constexpr float ARM = 0.2f;            // rotor distance from the frame centre [m]
++constexpr float W_HOVER = 581.f;       // rad/s at 2.07 kg
++constexpr float FCUT = 25.f;           // MC_INDI_FCUT
++constexpr float FCUT_Y = 12.f;         // MC_INDI_FCUT_Y
++const Vector3f J_NOM{0.0277f, 0.0369f, 0.0287f};   // MC_INDI_JXX/JYY/JZZ
++const Vector3f POS[N] {{0.1414f, 0.1414f, 0.f}, {-0.1414f, -0.1414f, 0.f}, {0.1414f, -0.1414f, 0.f}, {-0.1414f, 0.1414f, 0.f}};
++const float DIR[N] {1.f, 1.f, -1.f, -1.f};          // sign(CA_ROTORn_KM)
++const Vector3f AXIS{0.f, 0.f, -1.f};
++
++Vector3f rotorMoment(int i, const Vector3f &cg = Vector3f{})
++{
++	// INDI rotorMoment(i) about the point cg: (p_i - cg) x a_i - km dir_i a_i
++	return (POS[i] - cg).cross(AXIS) - KM * DIR[i] * AXIS;
++}
++
++struct Truth {
++	Vector3f inertia{J_NOM};
++	float eta[N] {1.f, 1.f, 1.f, 1.f};      ///< absolute thrust efficiency
++	float rotor_inertia{IR};
++	Vector3f cg{};                           ///< CoM offset from the frame centre (FRD)
++	int delay_steps{0};                      ///< unmodelled delay of the plant response [samples]
++	float noise{0.f};                        ///< white noise on the raw angular acceleration [rad/s^2]
++	Vector3f torque_ext{0.05f, -0.03f, 0.01f}; ///< static external torque [Nm] (removed by the increments)
++};
++
++struct Excitation {
++	float roll{25.f};       ///< rotor speed amplitude per pattern [rad/s]
++	float pitch{25.f};
++	float yaw{40.f};
++	float collective{15.f};
++};
++
++struct Sim {
++	float loop_rate{250.f};
++	Truth truth{};
++	Excitation exc{};
++	IndiEffectivenessEstimator est{};
++	IndiEffectivenessEstimator::Params params{};
++
++	math::LowPassFilter2p<float> lpf_rate_dot[3];
++	math::LowPassFilter2p<float> lpf_t_rp[N];
++	math::LowPassFilter2p<float> lpf_t_y[N];
++	math::LowPassFilter2p<float> lpf_g2;
++	std::mt19937 rng{1};
++	std::normal_distribution<float> gauss{0.f, 1.f};
++
++	static constexpr int HISTORY = 16;
++	float w_hist[HISTORY][N] {};
++	float w_prev[N] {};
++	int k{0};
++
++	void setup(bool configure = true)
++	{
++		const float dt = 1.f / loop_rate;
++		(void)dt;
++
++		for (int j = 0; j < 3; j++) {
++			lpf_rate_dot[j].set_cutoff_frequency(loop_rate, j == 2 ? FCUT_Y : FCUT);
++		}
++
++		for (int i = 0; i < N; i++) {
++			lpf_t_rp[i].set_cutoff_frequency(loop_rate, FCUT);
++			lpf_t_y[i].set_cutoff_frequency(loop_rate, FCUT_Y);
++			lpf_t_rp[i].reset(KF * W_HOVER * W_HOVER);
++			lpf_t_y[i].reset(KF * W_HOVER * W_HOVER);
++			w_prev[i] = W_HOVER;
++
++			for (int h = 0; h < HISTORY; h++) {
++				w_hist[h][i] = W_HOVER;
++			}
++		}
++
++		lpf_g2.set_cutoff_frequency(loop_rate, FCUT_Y);
++
++		if (configure) {
++			Vector3f moment[N];
++			Vector3f axis[N];
++
++			for (int i = 0; i < N; i++) {
++				moment[i] = rotorMoment(i);
++				axis[i] = AXIS;
++			}
++
++			ASSERT_TRUE(est.configure(N, moment, axis, J_NOM, IR, ARM, loop_rate, params));
++		}
++	}
++
++	/// rotor speeds: hover + multisine along the roll, pitch, yaw and collective patterns
++	void rotorSpeeds(float t, float w[N]) const
++	{
++		const float sr = exc.roll * (sinf(2.f * M_PI_F * 1.3f * t) + 0.6f * sinf(2.f * M_PI_F * 4.1f * t + 1.f));
++		const float sp = exc.pitch * (sinf(2.f * M_PI_F * 1.7f * t + 0.5f) + 0.6f * sinf(2.f * M_PI_F * 3.3f * t));
++		const float sy = exc.yaw * (sinf(2.f * M_PI_F * 0.9f * t + 2.f) + 0.6f * sinf(2.f * M_PI_F * 2.7f * t + 0.3f));
++		const float sc = exc.collective * (sinf(2.f * M_PI_F * 0.6f * t + 1.2f) + 0.5f * sinf(2.f * M_PI_F * 2.3f * t));
++
++		for (int i = 0; i < N; i++) {
++			const float roll = (POS[i](1) > 0.f) ? -1.f : 1.f;  // FRD: rotors on the right lower the right side
++			const float pitch = (POS[i](0) > 0.f) ? 1.f : -1.f;
++			w[i] = W_HOVER + roll * sr + pitch * sp + DIR[i] * sy + sc;
++		}
++	}
++
++	void step()
++	{
++		const float dt = 1.f / loop_rate;
++		const float t = k * dt;
++		float w[N];
++		rotorSpeeds(t, w);
++
++		// plant: true thrust eta kf w^2 about the true CoM, rotor inertia reaction, external torque, delayed
++		for (int h = HISTORY - 1; h > 0; h--) {
++			for (int i = 0; i < N; i++) {
++				w_hist[h][i] = w_hist[h - 1][i];
++			}
++		}
++
++		for (int i = 0; i < N; i++) {
++			w_hist[0][i] = w[i];
++		}
++
++		const int d = truth.delay_steps;
++		Vector3f torque = truth.torque_ext;
++		float g2_true = 0.f;
++
++		for (int i = 0; i < N; i++) {
++			const float wd = w_hist[d][i];
++			torque += truth.eta[i] * KF * wd * wd * rotorMoment(i, truth.cg);
++			g2_true += -DIR[i] * (w_hist[d][i] - w_hist[d + 1][i]) / dt;
++		}
++
++		torque(2) += truth.rotor_inertia * g2_true;
++
++		IndiEffectivenessEstimator::Sample s{};
++
++		for (int j = 0; j < 3; j++) {
++			const float raw = torque(j) / truth.inertia(j) + truth.noise * gauss(rng);
++			s.rate_dot_f(j) = lpf_rate_dot[j].apply(raw);
++		}
++
++		// model side: kf w^2 of the motor model (no delay), same filters
++		float g2_model = 0.f;
++
++		for (int i = 0; i < N; i++) {
++			const float thrust = KF * w[i] * w[i];
++			s.thrust_rp_f[i] = lpf_t_rp[i].apply(thrust);
++			s.thrust_yaw_f[i] = lpf_t_y[i].apply(thrust);
++			g2_model += -DIR[i] * (w[i] - w_prev[i]) / dt;
++			w_prev[i] = w[i];
++		}
++
++		s.g2_yaw_f = lpf_g2.apply(g2_model);
++		est.update(s, freeze);
++		k++;
++	}
++
++	void run(float seconds)
++	{
++		const int n = static_cast<int>(seconds * loop_rate);
++
++		for (int i = 0; i < n; i++) {
++			step();
++		}
++	}
++
++	uint16_t freeze{0};
++
++	/// expected estimate: eta normalized to sum n, the common factor in s
++	float etaTarget(int i) const
++	{
++		float sum = 0.f;
++
++		for (int r = 0; r < N; r++) {
++			sum += truth.eta[r];
++		}
++
++		return N * truth.eta[i] / sum;
++	}
++
++	float sTarget(int j) const
++	{
++		float sum = 0.f;
++
++		for (int r = 0; r < N; r++) {
++			sum += truth.eta[r];
++		}
++
++		return J_NOM(j) / truth.inertia(j) * sum / N;
++	}
++
++	void print(const char *label) const
++	{
++		const auto &st = est.status();
++		printf("%-34s s %.3f %.3f %.3f (target %.3f %.3f %.3f) eta %.3f %.3f %.3f %.3f (target %.3f %.3f %.3f %.3f) "
++		       "Ir %.2e cg %.4f %.4f updates %u hits %u\n", label, (double)st.s(0), (double)st.s(1), (double)st.s(2),
++		       (double)sTarget(0), (double)sTarget(1), (double)sTarget(2), (double)st.eta[0], (double)st.eta[1],
++		       (double)st.eta[2], (double)st.eta[3], (double)etaTarget(0), (double)etaTarget(1), (double)etaTarget(2),
++		       (double)etaTarget(3), (double)st.rotor_inertia, (double)st.cg(0), (double)st.cg(1), st.updates,
++		       st.projection_hits);
++	}
++};
++
++IndiEffectivenessEstimator::Params testParams()
++{
++	IndiEffectivenessEstimator::Params p{};
++	p.mu_s = 0.01f;
++	p.mu_eta = 0.01f;
++	p.mu_ir = 0.01f;
++	p.mu_cg = 0.01f;
++	p.eta_min = 0.7f;
++	p.eta_max = 1.3f;
++	p.j_hat_min = 0.4f * J_NOM;
++	p.j_hat_max = 1.5f * J_NOM;
++	return p;
++}
++
++float etaSum(const IndiEffectivenessEstimator &est)
++{
++	float sum = 0.f;
++
++	for (int i = 0; i < N; i++) {
++		sum += est.status().eta[i];
++	}
++
++	return sum;
++}
++
++} // namespace
++
++TEST(IndiEffectivenessEstimatorTest, WindowFromLoopRate)
++{
++	for (float rate : {240.f, 250.f, 800.f}) {
++		Sim sim;
++		sim.loop_rate = rate;
++		sim.params.window_s = 0.02f;
++		sim.setup();
++		EXPECT_EQ(sim.est.windowSamples(), static_cast<int>(lroundf(0.02f * rate)));
++	}
++}
++
++TEST(IndiEffectivenessEstimatorTest, InvalidConfiguration)
++{
++	IndiEffectivenessEstimator est;
++	Vector3f moment[N];
++	Vector3f axis[N];
++
++	for (int i = 0; i < N; i++) {
++		moment[i] = rotorMoment(i);
++		axis[i] = AXIS;
++	}
++
++	IndiEffectivenessEstimator::Params p{};
++	p.eta_min = 1.05f; // box must contain 1
++	EXPECT_FALSE(est.configure(N, moment, axis, J_NOM, IR, ARM, 250.f, p));
++	EXPECT_TRUE(est.status().freeze & IndiEffectivenessEstimator::FREEZE_DISABLED);
++
++	p = IndiEffectivenessEstimator::Params{};
++	p.j_hat_min = J_NOM;
++	p.j_hat_max = 0.5f * J_NOM;
++	EXPECT_FALSE(est.configure(N, moment, axis, J_NOM, IR, ARM, 250.f, p));
++	EXPECT_FALSE(est.configure(0, moment, axis, J_NOM, IR, ARM, 250.f, IndiEffectivenessEstimator::Params{}));
++}
++
++TEST(IndiEffectivenessEstimatorTest, NominalStaysNominal)
++{
++	// plant = model: the estimate stays at the nominal effectiveness (external torque removed by the increments)
++	Sim sim;
++	sim.params = testParams();
++	sim.setup();
++	sim.run(60.f);
++	sim.print("nominal");
++	const auto &st = sim.est.status();
++	EXPECT_GT(st.updates, 10000u);
++
++	for (int j = 0; j < 2; j++) {
++		EXPECT_NEAR(st.s(j), 1.f, 0.01f);
++	}
++
++	EXPECT_FLOAT_EQ(st.s(2), 1.f); // yaw not adapted by default
++
++	for (int i = 0; i < N; i++) {
++		EXPECT_NEAR(st.eta[i], 1.f, 0.01f);
++	}
++
++	EXPECT_EQ(st.projection_hits, 0u);
++}
++
++TEST(IndiEffectivenessEstimatorTest, ConvergesInertiaAndEta)
++{
++	// inertia off on roll / pitch (arm pose), M1 weaker or stronger
++	for (float eta1 : {0.8f, 1.2f}) {
++		Sim sim;
++		sim.params = testParams();
++		sim.truth.inertia = Vector3f{J_NOM(0) / 1.3f, J_NOM(1) * 1.2f, J_NOM(2)};
++		sim.truth.eta[0] = eta1;
++		sim.setup();
++		sim.run(90.f);
++		sim.print(eta1 < 1.f ? "M1 0.8, J x0.77 / x1.2" : "M1 1.2, J x0.77 / x1.2");
++		const auto &st = sim.est.status();
++
++		for (int j = 0; j < 2; j++) {
++			EXPECT_NEAR(st.s(j), sim.sTarget(j), 0.03f * sim.sTarget(j));
++		}
++
++		for (int i = 0; i < N; i++) {
++			EXPECT_NEAR(st.eta[i], sim.etaTarget(i), 0.02f);
++		}
++
++		EXPECT_NEAR(etaSum(sim.est), (float)N, 1e-4f);
++	}
++}
++
++TEST(IndiEffectivenessEstimatorTest, CommonScaleDoesNotMoveEta)
++{
++	// all motors 15 % weaker (battery sag without MC_INDI_BAT_EN): the unidentifiable common direction goes into s,
++	// eta stays at 1
++	Sim sim;
++	sim.params = testParams();
++
++	for (int i = 0; i < N; i++) {
++		sim.truth.eta[i] = 0.85f;
++	}
++
++	sim.setup();
++	sim.run(90.f);
++	sim.print("common scale 0.85");
++	const auto &st = sim.est.status();
++
++	for (int i = 0; i < N; i++) {
++		EXPECT_NEAR(st.eta[i], 1.f, 0.005f);
++	}
++
++	for (int j = 0; j < 2; j++) {
++		EXPECT_NEAR(st.s(j), 0.85f, 0.02f);
++	}
++}
++
++TEST(IndiEffectivenessEstimatorTest, OneSidedDefaultBox)
++{
++	// default box: J_hat never above J_nom (s >= 1). A weaker plant (G lower) is held at the nominal G: G_hat / G > 1,
++	// the safe side (slower), never below
++	Sim sim;
++	sim.params = testParams();
++	sim.params.j_hat_min = Vector3f{};
++	sim.params.j_hat_max = Vector3f{};
++
++	for (int i = 0; i < N; i++) {
++		sim.truth.eta[i] = 0.85f;
++	}
++
++	sim.setup();
++	sim.run(30.f);
++	const auto &st = sim.est.status();
++
++	for (int j = 0; j < 3; j++) {
++		EXPECT_FLOAT_EQ(st.s(j), 1.f);
++		EXPECT_LE(sim.est.inertiaEstimate()(j), J_NOM(j));
++	}
++
++	EXPECT_GT(st.projection_hits, 0u);
++}
++
++TEST(IndiEffectivenessEstimatorTest, NoiseAndExternalTorque)
++{
++	// gyro noise: 0.005 rad/s white at 250 Hz -> ~1.8 rad/s^2 on the raw finite difference
++	Sim sim;
++	sim.params = testParams();
++	sim.params.mu_s = 0.003f;
++	sim.params.mu_eta = 0.003f;
++	sim.truth.noise = 1.8f;
++	sim.truth.inertia = Vector3f{J_NOM(0) / 1.2f, J_NOM(1) / 1.1f, J_NOM(2)};
++	sim.truth.eta[0] = 1.15f;
++	sim.setup();
++	sim.run(200.f);
++	sim.print("noise 1.8 rad/s^2");
++	const auto &st = sim.est.status();
++
++	for (int j = 0; j < 2; j++) {
++		EXPECT_NEAR(st.s(j), sim.sTarget(j), 0.05f * sim.sTarget(j));
++	}
++
++	for (int i = 0; i < N; i++) {
++		EXPECT_NEAR(st.eta[i], sim.etaTarget(i), 0.04f);
++	}
++}
++
++TEST(IndiEffectivenessEstimatorTest, UnmodelledDelayBias)
++{
++	// plant response delayed by 1..4 loop cycles that the model does not have (MC_INDI_ACT_DLY wrong):
++	// the increments of the thrust and of the acceleration are no longer aligned. s is biased LOW (G_hat < G,
++	// the dangerous direction) and eta is distorted (the excitation patterns have different frequencies, the
++	// delay is a different phase per pattern). Reported, not tuned away: ACT_DLY must be identified first.
++	float s_prev = 2.f;
++
++	for (int d = 0; d <= 4; d++) {
++		Sim sim;
++		sim.params = testParams();
++		sim.truth.delay_steps = d;
++		sim.truth.eta[0] = 1.1f;
++		sim.setup();
++		sim.run(90.f);
++		char label[48];
++		snprintf(label, sizeof(label), "delay %d cycles (%.0f ms)", d, (double)(d * 4.f));
++		sim.print(label);
++		const auto &st = sim.est.status();
++		EXPECT_LE(st.s(0), s_prev + 0.005f);  // bias grows with the delay
++		s_prev = st.s(0);
++
++		for (int i = 0; i < N; i++) {
++			EXPECT_NEAR(st.eta[i], sim.etaTarget(i), d <= 2 ? 0.04f : 0.09f);
++		}
++
++		if (d <= 1) {
++			EXPECT_NEAR(st.s(0), sim.sTarget(0), 0.01f);
++		}
++	}
++}
++
++TEST(IndiEffectivenessEstimatorTest, DeadZone)
++{
++	// excitation far below the dead zone: no update, estimate stays nominal
++	Sim sim;
++	sim.params = testParams();
++	sim.params.deadzone = 0.5f;
++	sim.exc = Excitation{0.2f, 0.2f, 0.2f, 0.2f};
++	sim.truth.inertia = J_NOM * 0.7f;
++	sim.setup();
++	sim.run(20.f);
++	const auto &st = sim.est.status();
++	EXPECT_EQ(st.updates, 0u);
++	EXPECT_TRUE(st.freeze & IndiEffectivenessEstimator::FREEZE_DEADZONE);
++	EXPECT_FLOAT_EQ(st.s(0), 1.f);
++	EXPECT_FLOAT_EQ(st.eta[0], 1.f);
++}
++
++TEST(IndiEffectivenessEstimatorTest, ProjectionBounds)
++{
++	// roll inertia outside the box (s_x held at s_max), pitch inside, M1 outside the eta box: eta clamped with
++	// sum n, learnt from the pitch row only (the roll row residual is not passed to eta while s_x is held)
++	Sim sim;
++	sim.params = testParams();
++	sim.params.eta_min = 0.9f;
++	sim.params.eta_max = 1.1f;
++	sim.params.j_hat_min = 0.6f * J_NOM;                    // s_max = 1.667
++	sim.truth.inertia = Vector3f{J_NOM(0) / 2.5f, J_NOM(1) / 1.2f, J_NOM(2)};
++	sim.truth.eta[0] = 1.6f;
++	sim.setup();
++	sim.run(90.f);
++	sim.print("outside the box");
++	const auto &st = sim.est.status();
++	EXPECT_NEAR(st.s(0), 1.f / 0.6f, 1e-4f);
++	EXPECT_NEAR(st.eta[0], 1.1f, 1e-3f);
++
++	for (int i = 0; i < N; i++) {
++		EXPECT_GE(st.eta[i], 0.9f - 1e-6f);
++		EXPECT_LE(st.eta[i], 1.1f + 1e-6f);
++	}
++
++	EXPECT_NEAR(etaSum(sim.est), (float)N, 1e-4f);
++	EXPECT_GT(st.projection_hits, st.updates / 2);
++}
++
++TEST(IndiEffectivenessEstimatorTest, ExternalFreezeAndHoldoff)
++{
++	Sim sim;
++	sim.params = testParams();
++	sim.truth.inertia = J_NOM / 1.3f;
++	sim.setup();
++	sim.run(5.f);
++	const float s_before = sim.est.status().s(0);
++	const uint32_t updates_before = sim.est.status().updates;
++
++	// arm moving: a large external torque correlated with nothing in the model, frozen
++	sim.freeze = IndiEffectivenessEstimator::FREEZE_ARM_MOVING;
++	sim.truth.torque_ext = Vector3f{0.8f, 0.8f, 0.2f};
++	sim.run(3.f);
++	EXPECT_FLOAT_EQ(sim.est.status().s(0), s_before);
++	EXPECT_EQ(sim.est.status().updates, updates_before);
++	EXPECT_TRUE(sim.est.status().freeze & IndiEffectivenessEstimator::FREEZE_ARM_MOVING);
++
++	// released: frozen for the window (its old end is still inside the freeze)
++	sim.freeze = 0;
++
++	for (int i = 0; i < sim.est.windowSamples(); i++) {
++		sim.step();
++		EXPECT_TRUE(sim.est.status().freeze & IndiEffectivenessEstimator::FREEZE_WARMUP);
++		EXPECT_EQ(sim.est.status().updates, updates_before);
++	}
++
++	sim.step();
++	EXPECT_EQ(sim.est.status().freeze, 0u);
++	EXPECT_EQ(sim.est.status().updates, updates_before + 1);
++}
++
++TEST(IndiEffectivenessEstimatorTest, ResetToNominal)
++{
++	Sim sim;
++	sim.params = testParams();
++	sim.truth.inertia = J_NOM / 1.3f;
++	sim.truth.eta[2] = 0.85f;
++	sim.setup();
++	sim.run(30.f);
++	EXPECT_GT(sim.est.status().s(0), 1.1f);
++
++	sim.est.reset();
++	const auto &st = sim.est.status();
++
++	for (int j = 0; j < 3; j++) {
++		EXPECT_FLOAT_EQ(st.s(j), 1.f);
++	}
++
++	for (int i = 0; i < N; i++) {
++		EXPECT_FLOAT_EQ(st.eta[i], 1.f);
++	}
++
++	EXPECT_FLOAT_EQ(st.rotor_inertia, IR);
++	EXPECT_TRUE(st.freeze & IndiEffectivenessEstimator::FREEZE_WARMUP);
++	EXPECT_EQ(st.updates, 0u);
++}
++
++TEST(IndiEffectivenessEstimatorTest, ResetProjectsNominalIntoBox)
++{
++	// a box that excludes J_nom (J_hat_max = 1.5 x J_true_min below J_nom, aindi_projection.py): the nominal
++	// effectiveness used after a reset is its projection, J_hat = J_hat_max
++	Sim sim;
++	sim.params = testParams();
++	sim.params.j_hat_max = Vector3f{0.0261f, 0.0238f, J_NOM(2)};
++	sim.setup();
++	EXPECT_NEAR(sim.est.inertiaEstimate()(0), 0.0261f, 1e-6f);
++	EXPECT_NEAR(sim.est.inertiaEstimate()(1), 0.0238f, 1e-6f);
++	EXPECT_NEAR(sim.est.inertiaEstimate()(2), J_NOM(2), 1e-6f);
++}
++
++TEST(IndiEffectivenessEstimatorTest, YawRowAndRotorInertia)
++{
++	// adapt_yaw: s_z and I_r from the yaw row, I_r not absorbed into s_z or eta
++	Sim sim;
++	sim.params = testParams();
++	sim.params.adapt_yaw = true;
++	sim.truth.inertia = Vector3f{J_NOM(0), J_NOM(1), J_NOM(2) / 1.25f};
++	sim.truth.rotor_inertia = 1.5f * IR;
++	sim.truth.eta[1] = 0.9f;
++	sim.setup();
++	sim.run(150.f);
++	sim.print("yaw: Jz x0.8, Ir x1.5, M2 0.9");
++	const auto &st = sim.est.status();
++	EXPECT_NEAR(st.s(2), sim.sTarget(2), 0.05f * sim.sTarget(2));
++	EXPECT_NEAR(st.rotor_inertia, 1.5f * IR * 4.f / (3.9f), 0.12f * IR);
++
++	for (int i = 0; i < N; i++) {
++		EXPECT_NEAR(st.eta[i], sim.etaTarget(i), 0.02f);
++	}
++}
++
++TEST(IndiEffectivenessEstimatorTest, YawNotAdaptedByDefault)
++{
++	Sim sim;
++	sim.params = testParams();
++	sim.truth.inertia = Vector3f{J_NOM(0), J_NOM(1), J_NOM(2) / 1.25f};
++	sim.truth.rotor_inertia = 1.5f * IR;
++	sim.setup();
++	sim.run(30.f);
++	EXPECT_FLOAT_EQ(sim.est.status().s(2), 1.f);
++	EXPECT_FLOAT_EQ(sim.est.status().rotor_inertia, IR);
++	EXPECT_GT(fabsf(sim.est.status().error(2)), 0.f); // the yaw row error is still reported
++}
++
++TEST(IndiEffectivenessEstimatorTest, CgOffsetWithEqualMotors)
++{
++	// CoM 2 cm to the right (+y), motors equal. A left / right eta pattern gives the same roll row as the offset;
++	// they differ only in the pitch row under yaw excitation. Reported for the scenario 6 discussion:
++	// - yaw excited: eta reacts a little without delta, delta takes the offset when estimated
++	// - no yaw excitation (roll, pitch, collective): eta takes the offset without delta; with delta the split
++	//   between eta and delta is not determined (only their roll row sum is)
++	for (bool yaw_excited : {true, false}) {
++		float eta_lr_off = 0.f;
++
++		for (bool estimate_cg : {false, true}) {
++			Sim sim;
++			sim.params = testParams();
++			sim.params.estimate_cg = estimate_cg;
++			sim.truth.cg = Vector3f{0.f, 0.02f, 0.f};
++
++			if (!yaw_excited) {
++				sim.exc.yaw = 0.f;
++			}
++
++			sim.setup();
++			sim.run(240.f);
++			char label[64];
++			snprintf(label, sizeof(label), "CoM +2 cm y, %s, delta %s", yaw_excited ? "yaw exc" : "no yaw exc",
++				 estimate_cg ? "on" : "off");
++			sim.print(label);
++			const auto &st = sim.est.status();
++			// left / right pattern: rotors 0 and 3 on the right (+y)
++			const float eta_lr = 0.5f * (st.eta[0] + st.eta[3] - st.eta[1] - st.eta[2]);
++			printf("  eta left/right pattern %.4f, delta_y %.4f\n", (double)eta_lr, (double)st.cg(1));
++
++			if (!estimate_cg) {
++				eta_lr_off = eta_lr;
++				// the right rotors look weaker (their arm about the CoM is shorter)
++				EXPECT_LT(eta_lr, yaw_excited ? -0.005f : -0.05f);
++
++			} else if (yaw_excited) {
++				EXPECT_LT(fabsf(eta_lr), 0.25f * fabsf(eta_lr_off));
++				EXPECT_NEAR(st.cg(1), 0.02f, 0.003f);
++			}
++		}
++	}
++}
++
++TEST(IndiEffectivenessEstimatorTest, NonFiniteInputResets)
++{
++	Sim sim;
++	sim.params = testParams();
++	sim.truth.inertia = J_NOM / 1.3f;
++	sim.setup();
++	sim.run(10.f);
++	EXPECT_GT(sim.est.status().s(0), 1.02f);
++
++	IndiEffectivenessEstimator::Sample s{};
++	s.rate_dot_f = Vector3f{NAN, 0.f, 0.f};
++	sim.est.update(s, 0);
++	EXPECT_TRUE(sim.est.status().freeze & IndiEffectivenessEstimator::FREEZE_NOT_FINITE);
++	EXPECT_FLOAT_EQ(sim.est.status().s(0), 1.f);
++}
