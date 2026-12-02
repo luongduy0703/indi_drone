@@ -19,6 +19,8 @@ float32[3] tau_n_cmd            # [-] [@range -1, 1] INDI torque setpoint in all
 uint8 delta_limited             # [-] Torque increment limit active, bitmask (1 roll, 2 pitch, 4 yaw)
 uint8 hold_limited              # [-] Landed hold output limit (MC_*_INT_LIM) active, bitmask (1 roll, 2 pitch, 4 yaw)
 bool fault                      # INDI fault latched (fallback to PID until disarm)
+bool osc_fault                  # Fault caused by the oscillation detector (MC_INDI_OSC_*): hold the arm still, then home
+float32 osc_rms                 # [rad/s] Oscillation detector: RMS of the band-passed roll / pitch rate error (also under PID)
 bool landed_hold                # Landed / maybe landed / disarmed / takeoff hold: no incremental accumulation
 bool takeoff_hold               # Part of landed_hold after the land detector cleared, until airborne (MC_INDI_TO_*)
 uint8 TAKEOFF_RELEASE_ALTITUDE = 1
