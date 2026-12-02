@@ -151,6 +151,12 @@ def main():
     ap.add_argument("--slow", type=float, default=0.5, help="J_hat_min = slow x J_true_min (lower bound, only slower)")
     ap.add_argument("--eta-widths", type=float, nargs="+", default=[0.1, 0.2, 0.3, 0.5],
                     help="eta_hat projection boxes [1 - w, 1 + w] to check")
+    ap.add_argument("--jq-error", type=float, default=0.2,
+                    help="J(q) feed-forward (companion): relative error of the URDF inertia per axis (true = J(q) x "
+                         "(1 +- e), corners)")
+    ap.add_argument("--jq-s-box", type=float, nargs=2, default=[0.8, 1.5],
+                    help="residual s box with J(q): J_hat = J(q) / s, s_min > 0.67 x J(q) / J_true keeps the 1.5 rule")
+    ap.add_argument("--jq-eta-widths", type=float, nargs="+", default=[0.1, 0.2])
     ap.add_argument("--out", default=str(SIM / "results" / "aindi_projection.json"))
     args = ap.parse_args()
 
@@ -188,16 +194,19 @@ def main():
     true_etas = [np.ones(4), np.array([eta_lo, 1, 1, 1]), np.array([eta_hi, 1, 1, 1])]
     s_corners = [np.array(c) for c in itertools.product(*zip(s_min, s_max))]
 
-    def loop_eigs(pose, eta_true, s_hat, eta_hat, full_model=False):
-        """full_model: G_hat with the full inertia tensor and the CoM of the pose (arm pose known), s_hat unused"""
+    def loop_eigs(pose, eta_true, s_hat, eta_hat, full_model=False, j_err=None):
+        """full_model: G_hat with the full inertia tensor and the CoM of the pose (arm pose known); s_hat scales it
+        (residual adaptation on top of J(q), G_hat = diag(s) J(q)^-1 B). j_err: the true inertia is
+        S^1/2 J(q) S^1/2, S = diag(1 + j_err) (URDF model error)"""
         _, _, m, cog, I = pose
         T = hover_thrusts(pos, direction, km, m, cog)
         w = np.sqrt(T / (eta_true * kf))                       # rotor speeds (motor model, exact here)
         dT_du_true = 2 * eta_true * kf * w * (w_max - w_min)
         dT_du_hat = 2 * eta_hat * kf * w * (w_max - w_min)
-        G = np.linalg.solve(I, torque_jacobian(pos, direction, km, dT_du_true, cog) @ mix)
+        I_true = I if j_err is None else np.diag(np.sqrt(1 + j_err)) @ I @ np.diag(np.sqrt(1 + j_err))
+        G = np.linalg.solve(I_true, torque_jacobian(pos, direction, km, dT_du_true, cog) @ mix)
         if full_model:
-            Gh = np.linalg.solve(I, torque_jacobian(pos, direction, km, dT_du_hat, cog) @ mix)
+            Gh = np.diag(s_hat) @ np.linalg.solve(I, torque_jacobian(pos, direction, km, dT_du_hat, cog) @ mix)
         else:
             Gh = np.diag(s_hat / J_nom) @ torque_jacobian(pos, direction, km, dT_du_hat) @ mix
         return np.linalg.eigvals(G @ np.linalg.inv(Gh))
@@ -249,6 +258,24 @@ def main():
             [(p, et, s_exact(p), eh) for p in key for et in true_etas for eh in verts])
         results[f"G full J(q), CoM(q) x eta_hat box [{1 - w:g}, {1 + w:g}]"] = summary(
             [(p, et, np.ones(3), eh, True) for p in key for et in true_etas for eh in verts])
+
+    # J(q) design (2026-12-02): companion sends the full J(q) and CoM(q), the estimator adapts the residual s and eta
+    e = args.jq_error
+    j_errs = [np.array(c) for c in itertools.product((-e, e), repeat=3)]
+    s_lo, s_hi = args.jq_s_box
+    jq_s_corners = [np.array(c) for c in itertools.product((s_lo, s_hi), repeat=3)]
+    results[f"R0 J(q) +-{e:g} error, s = 1, eta_hat = eta_true"] = summary(
+        [(p, et, np.ones(3), et, True, je) for p in key for et in true_etas for je in j_errs])
+    for w in args.jq_eta_widths:
+        verts = eta_vertices(1 - w, 1 + w)
+        results[f"R J(q) +-{e:g} error x residual s box [{s_lo:g}, {s_hi:g}] x eta_hat box [{1 - w:g}, {1 + w:g}]"] = \
+            summary([(p, et, s, eh, True, je) for p in key for et in true_etas for s in jq_s_corners
+                     for eh in verts for je in j_errs])
+    # stale J(q) (> MC_INDI_JQ_TOUT): the safe diagonal J (<= margin x J_true_min per axis), adaptation frozen
+    for w in [0.0] + list(args.jq_eta_widths):
+        verts = eta_vertices(1 - w, 1 + w) if w > 0 else [np.ones(4)]
+        results[f"S stale J(q): safe J_hat = margin x J_true_min, eta_hat frozen in [{1 - w:g}, {1 + w:g}]"] = summary(
+            [(p, et, s_rule_fixed, eh) for p in key for et in true_etas for eh in verts])
 
     out = {"airframe": Path(args.airframe).name, "joint_ranges_deg": {j: np.degrees(limits[j]).round(1).tolist()
                                                                        for j in JOINTS}, "J_nom": J_nom.tolist(), "poses": len(poses),
