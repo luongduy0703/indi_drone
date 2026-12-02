@@ -37,3 +37,4 @@ logs/**/*.servo_snaps/
 # reports and notes stay local, only README.md is published
 *.md
 !README.md
+.venv-lmi/
