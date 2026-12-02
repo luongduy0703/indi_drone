@@ -1,0 +1,32 @@
+From 79b23052d2b89988c22b0f3a0640abb085be0697 Mon Sep 17 00:00:00 2001
+From: luongduy <tranluongduy99@gmail.com>
+Date: Wed, 2 Dec 2026 19:04:08 +0700
+Subject: [PATCH] docs(mc_rate_control): MC_INDI_AD_EN hardware gate, ACT_DLY
+ identified within 4 ms
+
+---
+ src/modules/mc_rate_control/mc_indi_params.yaml | 8 +++++---
+ 1 file changed, 5 insertions(+), 3 deletions(-)
+
+diff --git a/src/modules/mc_rate_control/mc_indi_params.yaml b/src/modules/mc_rate_control/mc_indi_params.yaml
+index 9536ac3c8a..ed9533853b 100644
+--- a/src/modules/mc_rate_control/mc_indi_params.yaml
++++ b/src/modules/mc_rate_control/mc_indi_params.yaml
+@@ -399,9 +399,11 @@ parameters:
+           INDI. Frozen on ground, during saturation, INDI increment limit or fault, while the companion reports arm
+           motion (indi_arm_model.arm_moving) and while that message is older than MC_INDI_JQ_TOUT.
+           HARDWARE GATE: enable only once MC_INDI_ACT_DLY has been identified on the vehicle with an error of at
+-          most 8 ms. A wrong delay biases s low in both directions (-1.5 % at 8 ms, -6 % at 16 ms, the unstable
+-          side), and the eta box (MC_INDI_AD_EMIN/EMAX) is sized for that bias. Also identify MC_INDI_TAU_M /
+-          MC_INDI_TAU_MD first. 0: unchanged INDI behaviour.
++          most 4 ms. A delay that is too short shrinks the stability margin of the effectiveness box (common
++          Lyapunov function of the extended INDI loop, indi_sim lmi_indi_hw.py: the default box keeps 0.85 of the
++          margin with ACT_DLY <= 8 ms and stays inside it with the delay 4 ms too short) and biases s low (-1.5 % at
++          8 ms, -6 % at 16 ms, the unstable side). Also identify MC_INDI_TAU_M / MC_INDI_TAU_MD first. 0: unchanged INDI
++          behaviour.
+       type: boolean
+       default: 0
+     MC_INDI_AD_DT:
+-- 
+2.34.1
+
