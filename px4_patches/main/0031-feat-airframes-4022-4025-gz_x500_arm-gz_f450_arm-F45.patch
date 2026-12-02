@@ -1,4 +1,4 @@
-From 76f783be5976d0fa11b760ebed412b002799fe70 Mon Sep 17 00:00:00 2001
+From ea6d794d6148c83cce36837ff69b7c5e7baf2492 Mon Sep 17 00:00:00 2001
 From: luongduy <tranluongduy99@gmail.com>
 Date: Wed, 2 Dec 2026 00:52:36 +0700
 Subject: [PATCH] feat(airframes): 4022-4025 gz_x500_arm -> gz_f450_arm, F450
@@ -7,8 +7,6 @@ Subject: [PATCH] feat(airframes): 4022-4025 gz_x500_arm -> gz_f450_arm, F450
 The arm airframes now fly the real drone's frame (indi_sim f450_arm, 2.07 kg): rotors 0.1414 m,
 SIM_GZ_EC 130..880 rad/s, MPC_THR_HOVER 0.6, MC_INDI_TAU_M/MD 0.051/0.074 and IR 7.6e-6.
 4025 still carries the PID gains of the x500 autotune: rerun the autotune on f450_arm.
-
-Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 ---
  .../{4022_gz_x500_arm => 4022_gz_f450_arm}    | 75 +++++++++++--------
  ...3_gz_x500_arm_gps => 4023_gz_f450_arm_gps} |  4 +-

@@ -1,12 +1,10 @@
-From e525a78f7c70ffbeb903d9d0399bf58182b26c6c Mon Sep 17 00:00:00 2001
+From 1944ad90b29391cb16296d4de8a22b52ae2c9704 Mon Sep 17 00:00:00 2001
 From: luongduy <tranluongduy99@gmail.com>
 Date: Wed, 2 Dec 2026 00:52:45 +0700
 Subject: [PATCH] feat(airframes): add 4026_gz_f450, F450 of the real drone
  (indi_sim model)
 
 Same airframe as on the main branch, to fly the F450 in SITL with the v1.17 port.
-
-Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 ---
  .../init.d-posix/airframes/4026_gz_f450       | 75 +++++++++++++++++++
  .../init.d-posix/airframes/CMakeLists.txt     |  1 +
