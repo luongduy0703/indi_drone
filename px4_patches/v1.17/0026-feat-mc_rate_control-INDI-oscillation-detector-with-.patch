@@ -1,0 +1,275 @@
+From c9f6e6fea6ff7523b749b41bfc0ed272b31d7559 Mon Sep 17 00:00:00 2001
+From: luongduy <tranluongduy99@gmail.com>
+Date: Wed, 2 Dec 2026 17:29:30 +0700
+Subject: [PATCH] feat(mc_rate_control): INDI oscillation detector with PID
+ fallback
+
+While INDI flies (MC_RATE_MODE 1), the roll / pitch rate error is band
+passed (high-pass MC_INDI_OSC_FC 10 Hz, low-pass MC_INDI_OSC_LP 30 Hz
+against motor vibration), its RMS over MC_INDI_OSC_WIN 0.3 s above
+MC_INDI_OSC_THR 0.2 rad/s for MC_INDI_OSC_T 0.2 s latches the INDI
+fault (PID until disarm) and sets indi_status.osc_fault so that the
+companion holds the arm still before moving it home. Only airborne:
+not in the landed / takeoff hold, no ground contact, at least
+MC_INDI_OSC_HMIN 0.4 m above the arming altitude.
+
+Defaults checked offline on the F450 PID flight logs (no trip on the
+12 logs with the gyro at >= 200 Hz, largest RMS 0.071 rad/s) and on the
+SITL INDI divergences (12.7 Hz, tripped 0.43 s before the tilt grew,
+0.5 deg at the trip). Enabled by default.
+---
+ msg/IndiStatus.msg                            |  2 +
+ .../MulticopterRateControl.cpp                | 55 ++++++++++++
+ .../MulticopterRateControl.hpp                | 26 +++++-
+ .../mc_rate_control/mc_indi_params.yaml       | 84 +++++++++++++++++++
+ 4 files changed, 166 insertions(+), 1 deletion(-)
+
+diff --git a/msg/IndiStatus.msg b/msg/IndiStatus.msg
+index 3ea06b189a..178b3e8d03 100644
+--- a/msg/IndiStatus.msg
++++ b/msg/IndiStatus.msg
+@@ -19,6 +19,8 @@ float32[3] tau_n_cmd            # [-] [@range -1, 1] INDI torque setpoint in all
+ uint8 delta_limited             # [-] Torque increment limit active, bitmask (1 roll, 2 pitch, 4 yaw)
+ uint8 hold_limited              # [-] Landed hold output limit (MC_*_INT_LIM) active, bitmask (1 roll, 2 pitch, 4 yaw)
+ bool fault                      # INDI fault latched (fallback to PID until disarm)
++bool osc_fault                  # Fault caused by the oscillation detector (MC_INDI_OSC_*): hold the arm still, then home
++float32 osc_rms                 # [rad/s] Oscillation detector: RMS of the band-passed roll / pitch rate error (also under PID)
+ bool landed_hold                # Landed / maybe landed / disarmed / takeoff hold: no incremental accumulation
+ bool takeoff_hold               # Part of landed_hold after the land detector cleared, until airborne (MC_INDI_TO_*)
+ uint8 TAKEOFF_RELEASE_ALTITUDE = 1
+diff --git a/src/modules/mc_rate_control/MulticopterRateControl.cpp b/src/modules/mc_rate_control/MulticopterRateControl.cpp
+index a39030a94f..3f50c45033 100644
+--- a/src/modules/mc_rate_control/MulticopterRateControl.cpp
++++ b/src/modules/mc_rate_control/MulticopterRateControl.cpp
+@@ -725,6 +725,50 @@ MulticopterRateControl::updateIndiAdaptation(const hrt_abstime &now, float dt, b
+ 	_indi_adapt_status_pub.publish(msg);
+ }
+ 
++bool
++MulticopterRateControl::updateIndiOscillationDetector(const Vector3f &rates, float dt, bool landed_hold)
++{
++	// band-pass of the roll / pitch rate error: first order high-pass, second order low-pass (motor vibration),
++	// exponential mean of the squared norm
++	const Vector2f err{_rates_setpoint(0) - rates(0), _rates_setpoint(1) - rates(1)};
++	const float fc = math::max(_param_mc_indi_osc_fc.get(), 0.01f);
++	const float rc = 1.f / (2.f * M_PI_F * fc);
++	const float a = rc / (rc + dt);
++	const float loop_rate = _indi_control.getFilterParams().loop_rate_hz;
++
++	if (fabsf(loop_rate - _osc_lpf_rate) > 1.f || fabsf(_param_mc_indi_osc_lp.get() - _osc_lpf_cutoff) > 0.01f) {
++		_osc_lpf_rate = loop_rate;
++		_osc_lpf_cutoff = _param_mc_indi_osc_lp.get();
++
++		for (int i = 0; i < 2; i++) {
++			// cutoff 0 or above Nyquist: disabled (pass-through)
++			_osc_lpf[i].set_cutoff_frequency(loop_rate, _osc_lpf_cutoff < 0.45f * loop_rate ? _osc_lpf_cutoff : 0.f);
++			_osc_lpf[i].reset(0.f);
++		}
++	}
++
++	if (err.isAllFinite()) {
++		_osc_hp = (_osc_hp + err - _osc_err_prev) * a;
++		_osc_err_prev = err;
++		const Vector2f band{_osc_lpf[0].apply(_osc_hp(0)), _osc_lpf[1].apply(_osc_hp(1))};
++		const float alpha = 1.f - expf(-dt / math::max(_param_mc_indi_osc_win.get(), 0.001f));
++		_osc_mean_sq += alpha * (band.norm_squared() - _osc_mean_sq);
++	}
++
++	// height above the arming altitude (takeoff hold state), gate only if z is valid
++	const bool low = PX4_ISFINITE(_z_at_arming) && _vehicle_local_position.z_valid
++			 && (_z_at_arming - _vehicle_local_position.z) < _param_mc_indi_osc_hmin.get();
++	const bool armed_airborne = _vehicle_control_mode.flag_armed && !landed_hold && !_ground_contact && !low;
++
++	if (!_param_mc_indi_osc_en.get() || !_indi_active || !armed_airborne || _indi_fault_latched) {
++		_osc_above_time = 0.f;
++		return false;
++	}
++
++	_osc_above_time = (sqrtf(_osc_mean_sq) > _param_mc_indi_osc_thr.get()) ? _osc_above_time + dt : 0.f;
++	return _osc_above_time > _param_mc_indi_osc_t.get();
++}
++
+ void
+ MulticopterRateControl::publishIndiStatus(const hrt_abstime &timestamp_sample, bool rpm_feedback)
+ {
+@@ -749,6 +793,8 @@ MulticopterRateControl::publishIndiStatus(const hrt_abstime &timestamp_sample, b
+ 	}
+ 
+ 	indi_status.fault = _indi_fault_latched;
++	indi_status.osc_fault = _indi_osc_fault;
++	indi_status.osc_rms = sqrtf(_osc_mean_sq);
+ 	indi_status.takeoff_hold = _indi_takeoff_hold && !_landed && !_maybe_landed && _vehicle_control_mode.flag_armed;
+ 	indi_status.takeoff_release_reason = _indi_takeoff_release_reason;
+ 	indi_status.rpm_feedback = rpm_feedback;
+@@ -895,6 +941,7 @@ MulticopterRateControl::Run()
+ 
+ 			if (!_vehicle_control_mode.flag_armed && _indi_fault_latched) {
+ 				_indi_fault_latched = false;
++				_indi_osc_fault = false;
+ 				_indi_control.clearFault();
+ 				_indi_reset_needed = true;
+ 				PX4_INFO("INDI fault cleared (disarmed)");
+@@ -929,6 +976,14 @@ MulticopterRateControl::Run()
+ 				updateIndiAdaptation(now, dt, landed_hold);
+ 			}
+ 
++			if (updateIndiOscillationDetector(rates, dt, landed_hold)) {
++				_indi_fault_latched = true;
++				_indi_osc_fault = true;
++				PX4_ERR("INDI oscillation (rate error RMS %.2f rad/s for %.2f s), fallback to PID until disarm",
++					(double)sqrtf(_osc_mean_sq), (double)_osc_above_time);
++				mavlink_log_critical(&_mavlink_log_pub, "INDI oscillation, rate control fallback to PID\t");
++			}
++
+ 			const bool use_indi = (_param_mc_rate_mode.get() == 1) && _indi_geometry_valid && !_indi_fault_latched;
+ 			const bool battery_scale_active = _param_mc_bat_scale_en.get() && (_battery_status_scale > 0.f);
+ 
+diff --git a/src/modules/mc_rate_control/MulticopterRateControl.hpp b/src/modules/mc_rate_control/MulticopterRateControl.hpp
+index 0a60fdf463..ce0c9dfd6c 100644
+--- a/src/modules/mc_rate_control/MulticopterRateControl.hpp
++++ b/src/modules/mc_rate_control/MulticopterRateControl.hpp
+@@ -37,6 +37,7 @@
+ #include <lib/rate_control/indi_rate_control.hpp>
+ #include <lib/rate_control/indi_effectiveness_estimator.hpp>
+ #include <lib/mathlib/math/filter/AlphaFilter.hpp>
++#include <lib/mathlib/math/filter/LowPassFilter2p.hpp>
+ #include <lib/matrix/matrix/math.hpp>
+ #include <lib/perf/perf_counter.h>
+ #include <px4_platform_common/defines.h>
+@@ -144,6 +145,13 @@ private:
+ 	/** adaptive INDI estimator step after the INDI update, eta diagnostic, indi_adapt_status */
+ 	void updateIndiAdaptation(const hrt_abstime &now, float dt, bool landed_hold);
+ 
++	/**
++	 * Oscillation detector (MC_INDI_OSC_*): RMS of the band-passed roll / pitch rate error, computed always,
++	 * trips (INDI fault, PID fallback) only while INDI flies and is airborne.
++	 * @return true if it tripped in this step
++	 */
++	bool updateIndiOscillationDetector(const matrix::Vector3f &rates, float dt, bool landed_hold);
++
+ 	RateControl _rate_control; ///< class for rate control calculations
+ 	IndiRateControl _indi_control; ///< INDI rate control, runs continuously to stay initialized
+ 	IndiEffectivenessEstimator _indi_estimator; ///< adaptive INDI (MC_INDI_AD_EN)
+@@ -242,6 +250,15 @@ private:
+ 	bool _indi_was_armed_adapt{false};
+ 	hrt_abstime _indi_adapt_status_last{0};
+ 
++	// oscillation detector
++	matrix::Vector2f _osc_err_prev{};            ///< roll / pitch rate error of the previous step
++	matrix::Vector2f _osc_hp{};                  ///< high-passed rate error
++	math::LowPassFilter2p<float> _osc_lpf[2];
++	float _osc_lpf_rate{0.f};                    ///< sample rate the low-pass is configured for
++	float _osc_lpf_cutoff{-1.f};
++	float _osc_mean_sq{0.f};
++	float _osc_above_time{0.f};
++	bool _indi_osc_fault{false};
+ 
+ 	// last applied rotor geometry, to detect changes
+ 	int _ca_rotor_count{0};
+@@ -324,6 +341,13 @@ private:
+ 		(ParamFloat<px4::params::MC_INDI_AD_JZMAX>) _param_mc_indi_ad_jzmax,
+ 		(ParamBool<px4::params::MC_INDI_AD_YAW>) _param_mc_indi_ad_yaw,
+ 		(ParamBool<px4::params::MC_INDI_AD_CG>) _param_mc_indi_ad_cg,
+-		(ParamFloat<px4::params::MC_INDI_AD_EBT>) _param_mc_indi_ad_ebt
++		(ParamFloat<px4::params::MC_INDI_AD_EBT>) _param_mc_indi_ad_ebt,
++		(ParamBool<px4::params::MC_INDI_OSC_EN>) _param_mc_indi_osc_en,
++		(ParamFloat<px4::params::MC_INDI_OSC_FC>) _param_mc_indi_osc_fc,
++		(ParamFloat<px4::params::MC_INDI_OSC_WIN>) _param_mc_indi_osc_win,
++		(ParamFloat<px4::params::MC_INDI_OSC_THR>) _param_mc_indi_osc_thr,
++		(ParamFloat<px4::params::MC_INDI_OSC_LP>) _param_mc_indi_osc_lp,
++		(ParamFloat<px4::params::MC_INDI_OSC_HMIN>) _param_mc_indi_osc_hmin,
++		(ParamFloat<px4::params::MC_INDI_OSC_T>) _param_mc_indi_osc_t
+ 	)
+ };
+diff --git a/src/modules/mc_rate_control/mc_indi_params.yaml b/src/modules/mc_rate_control/mc_indi_params.yaml
+index cfaff77117..03d3e11ff6 100644
+--- a/src/modules/mc_rate_control/mc_indi_params.yaml
++++ b/src/modules/mc_rate_control/mc_indi_params.yaml
+@@ -530,3 +530,87 @@ parameters:
+       unit: s
+       decimal: 1
+       increment: 0.5
++    MC_INDI_OSC_EN:
++      description:
++        short: INDI oscillation detector
++        long: |-
++          While INDI flies (MC_RATE_MODE 1): roll / pitch rate error, band-pass filtered (first order high-pass
++          MC_INDI_OSC_FC, second order low-pass MC_INDI_OSC_LP), RMS over MC_INDI_OSC_WIN. Above MC_INDI_OSC_THR
++          for MC_INDI_OSC_T: fallback to PID until disarm (as an INDI fault), indi_status.osc_fault set so that
++          the companion holds the arm still before moving it home. Only airborne: not in the landed / takeoff
++          hold, not on ground contact, and at least MC_INDI_OSC_HMIN above the arming altitude (if the local
++          position z is valid). Defaults from indi_sim osc_detector_check.py: no trip on the real F450 PID logs
++          (all 12 logged at >= 200 Hz: largest RMS 0.071 rad/s), trips on both SITL divergences of fixed INDI
++          (J x 2, arm diagonal, 12.7 Hz) 0.43 s before the vehicle tilted (0.5 deg at the trip).
++      type: boolean
++      default: 1
++    MC_INDI_OSC_FC:
++      description:
++        short: INDI oscillation detector high-pass cutoff
++        long: |-
++          Removes the rate error of manoeuvres and gusts (1-5 Hz on the real F450 logs). The INDI divergences of
++          SITL oscillate at 12.7 Hz.
++      type: float
++      default: 10.0
++      min: 0.1
++      max: 20.0
++      unit: Hz
++      decimal: 1
++      increment: 0.1
++    MC_INDI_OSC_WIN:
++      description:
++        short: INDI oscillation detector RMS window
++        long: Time constant of the exponential mean of the squared high-passed rate error.
++      type: float
++      default: 0.3
++      min: 0.02
++      max: 2.0
++      unit: s
++      decimal: 2
++      increment: 0.01
++    MC_INDI_OSC_THR:
++      description:
++        short: INDI oscillation detector threshold
++      type: float
++      default: 0.2
++      min: 0.01
++      max: 5.0
++      unit: rad/s
++      decimal: 2
++      increment: 0.01
++    MC_INDI_OSC_LP:
++      description:
++        short: INDI oscillation detector low-pass cutoff
++        long: |-
++          Removes motor vibration from the rate error (55-60 % of its energy above 40 Hz on the real F450 logs,
++          peak near 95 Hz). 0 disables the low-pass.
++      type: float
++      default: 30.0
++      min: 0.0
++      max: 200.0
++      unit: Hz
++      decimal: 1
++      increment: 1.0
++    MC_INDI_OSC_HMIN:
++      description:
++        short: INDI oscillation detector minimum height
++        long: |-
++          Height above the arming altitude (local position z) below which the detector does not trip: takeoff and
++          the last part of the landing (ground effect, landing gear contact) gave false alarms on the PID logs.
++      type: float
++      default: 0.4
++      min: 0.0
++      max: 5.0
++      unit: m
++      decimal: 2
++      increment: 0.05
++    MC_INDI_OSC_T:
++      description:
++        short: INDI oscillation detector duration
++      type: float
++      default: 0.2
++      min: 0.0
++      max: 2.0
++      unit: s
++      decimal: 2
++      increment: 0.01

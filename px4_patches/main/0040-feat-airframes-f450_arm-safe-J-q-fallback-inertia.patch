@@ -1,0 +1,27 @@
+From 26744671babb8e08e957358ba74619b98ed86d8f Mon Sep 17 00:00:00 2001
+From: luongduy <tranluongduy99@gmail.com>
+Date: Wed, 2 Dec 2026 17:29:48 +0700
+Subject: [PATCH] feat(airframes): f450_arm safe J(q) fallback inertia
+
+1.2 x the smallest true inertia of drone + arm over the joint range
+(indi_sim aindi_projection.py), used by the INDI J(q) feed-forward while
+the companion's arm model is stale.
+---
+ ROMFS/px4fmu_common/init.d-posix/airframes/4022_gz_f450_arm | 6 ++++++
+ 1 file changed, 6 insertions(+)
+
+diff --git a/ROMFS/px4fmu_common/init.d-posix/airframes/4022_gz_f450_arm b/ROMFS/px4fmu_common/init.d-posix/airframes/4022_gz_f450_arm
+index 9b1deb6b2c..ff6c168123 100644
+--- a/ROMFS/px4fmu_common/init.d-posix/airframes/4022_gz_f450_arm
++++ b/ROMFS/px4fmu_common/init.d-posix/airframes/4022_gz_f450_arm
+@@ -110,4 +110,10 @@ param set-default MC_INDI_IR 7.6e-6
+ param set-default MC_INDI_JXX 0.0295
+ param set-default MC_INDI_JYY 0.0389
+ param set-default MC_INDI_JZZ 0.0305
++# J(q) feed-forward (MC_INDI_JQ_EN, companion aerial_manip_sim indi_arm_model): safe inertia while the arm model is
++# stale = 1.2 x the smallest true inertia over the arm range (indi_sim aindi_projection.py: 0.01867 0.01717 0.02342,
++# INDI stable for J_ctrl / J < 2; too low only slows the response)
++param set-default MC_INDI_JQ_SJX 0.0224
++param set-default MC_INDI_JQ_SJY 0.0206
++param set-default MC_INDI_JQ_SJZ 0.0281
+ # UXRCE_DDS_DOM_ID is set by rcS from ROS_DOMAIN_ID (57 in indi_sim/env/harmonic.sh)

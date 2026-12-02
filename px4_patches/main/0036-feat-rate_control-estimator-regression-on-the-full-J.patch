@@ -1,0 +1,375 @@
+From 8cbd5f1d86c183bc555a356d985261d4f09e12c5 Mon Sep 17 00:00:00 2001
+From: luongduy <tranluongduy99@gmail.com>
+Date: Wed, 2 Dec 2026 17:09:27 +0700
+Subject: [PATCH] feat(rate_control): estimator regression on the full J(q)
+ inertia model
+
+setInertiaModel: with the companion's J(q) and CoM c(q) the prediction is
+diag(s) J(q)^-1 tau_hat with rotor moments about c(q), s box [1, 1.5]
+(J_hat never above J(q)); without it the diagonal nominal model as before.
+A heavier object than reported (J(q) too low) is not compensated, s stays at 1
+(slower, safe side). Tests: residual of a 15 % J(q) error with a strong motor,
+and J(q) 15 % too low.
+---
+ .../indi_effectiveness_estimator.cpp          | 125 +++++++++++++-----
+ .../indi_effectiveness_estimator.hpp          |  26 +++-
+ .../indi_effectiveness_estimator_test.cpp     |  85 +++++++++++-
+ 3 files changed, 204 insertions(+), 32 deletions(-)
+
+diff --git a/src/lib/rate_control/indi_effectiveness_estimator.cpp b/src/lib/rate_control/indi_effectiveness_estimator.cpp
+index 31733ee16a..e694f5a494 100644
+--- a/src/lib/rate_control/indi_effectiveness_estimator.cpp
++++ b/src/lib/rate_control/indi_effectiveness_estimator.cpp
+@@ -86,8 +86,12 @@ bool IndiEffectivenessEstimator::configure(int num_rotors, const Vector3f moment
+ 		}
+ 
+ 		// J_hat = J_nom / s
+-		_s_min[j] = inertia_nom(j) / j_max;
+-		_s_max[j] = inertia_nom(j) / j_min;
++		_s_box_nom[0][j] = inertia_nom(j) / j_max;
++		_s_box_nom[1][j] = inertia_nom(j) / j_min;
++	}
++
++	if (!(params.s_jq_min > 0.f) || !(params.s_jq_min <= params.s_jq_max)) {
++		return false;
+ 	}
+ 
+ 	_num_rotors = num_rotors;
+@@ -98,9 +102,13 @@ bool IndiEffectivenessEstimator::configure(int num_rotors, const Vector3f moment
+ 	}
+ 
+ 	_inertia_nom = inertia_nom;
++	_inertia_inv = diag(Vector3f(1.f / inertia_nom(0), 1.f / inertia_nom(1), 1.f / inertia_nom(2)));
++	_cog_model.zero();
++	_jq_valid = false;
+ 	_ir_nom = math::max(rotor_inertia_nom, 0.f);
+ 	_arm_length = arm_length;
+ 	_params = params;
++	selectSBox();
+ 	_law.epsilon = params.epsilon;
+ 	_window = math::constrain(static_cast<int>(lroundf(params.window_s * loop_rate_hz)), 1, MAX_WINDOW);
+ 
+@@ -125,6 +133,51 @@ bool IndiEffectivenessEstimator::configure(int num_rotors, const Vector3f moment
+ 	return true;
+ }
+ 
++void IndiEffectivenessEstimator::selectSBox()
++{
++	for (int j = 0; j < 3; j++) {
++		_s_min[j] = _jq_valid ? _params.s_jq_min : _s_box_nom[0][j];
++		_s_max[j] = _jq_valid ? _params.s_jq_max : _s_box_nom[1][j];
++	}
++}
++
++bool IndiEffectivenessEstimator::setInertiaModel(bool valid, const SquareMatrix3f &inertia, const Vector3f &cog)
++{
++	if (!_configured) {
++		return false;
++	}
++
++	if (!valid) {
++		if (_jq_valid) {
++			_jq_valid = false;
++			_inertia_inv = diag(Vector3f(1.f / _inertia_nom(0), 1.f / _inertia_nom(1), 1.f / _inertia_nom(2)));
++			_cog_model.zero();
++			selectSBox();
++			reset();
++		}
++
++		return true;
++	}
++
++	SquareMatrix3f inertia_inv;
++
++	if (!inv(inertia, inertia_inv) || !inertia_inv.isAllFinite() || !(PX4_ISFINITE(cog(0)) && PX4_ISFINITE(cog(1))
++			&& PX4_ISFINITE(cog(2)))) {
++		return false;
++	}
++
++	_inertia_inv = inertia_inv;
++	_cog_model = cog;
++
++	if (!_jq_valid) {
++		_jq_valid = true;
++		selectSBox();
++		reset();
++	}
++
++	return true;
++}
++
+ void IndiEffectivenessEstimator::reset()
+ {
+ 	for (int k = 0; k < MAX_THETA; k++) {
+@@ -230,51 +283,63 @@ bool IndiEffectivenessEstimator::project()
+ 	return hit;
+ }
+ 
+-float IndiEffectivenessEstimator::rowPrediction(int row, const float phi[], float phi_g2, float grad[]) const
++float IndiEffectivenessEstimator::rowPrediction(int row, const float phi_rp[], const float phi_yaw[], float phi_g2,
++		float grad[]) const
+ {
+-	// y_hat_j = s_j / J_j * ( sum_i eta_i m_ij(delta) phi_ij + [j = z] I_r phi_g2 )
+-	// m_i(delta) = m_i - delta x a_i, delta = l_arm (theta_cg_x, theta_cg_y, 0)
+-	const float inv_j = 1.f / _inertia_nom(row);
++	// y_hat_j = s_j sum_k Jinv_jk tau_hat_k, tau_hat_k = sum_i eta_i m_ik(c + delta) phi_ik + [k = z] I_r phi_g2
++	// m_i(c + delta) = m_i - (c + delta) x a_i, delta = l_arm (theta_cg_x, theta_cg_y, 0), phi on the chain of axis k.
++	// Diagonal model: Jinv = diag(1 / J_nom), c = 0, i.e. y_hat_j = s_j / J_j tau_hat_j.
+ 	const float s = _theta[IDX_S + row];
+-	const Vector3f delta{_theta[IDX_CG + 0] *_arm_length, _theta[IDX_CG + 1] *_arm_length, 0.f};
+-	float sum = 0.f;
++	const Vector3f offset = _cog_model + Vector3f{_theta[IDX_CG + 0] *_arm_length, _theta[IDX_CG + 1] *_arm_length, 0.f};
++	float tau = 0.f;   // sum_k Jinv_jk tau_hat_k
+ 	float d_cg[2] {};
+ 
+ 	for (int k = 0; k < MAX_THETA; k++) {
+ 		grad[k] = 0.f;
+ 	}
+ 
+-	for (int i = 0; i < _num_rotors; i++) {
+-		const Vector3f &a = _axis[i];
+-		const float m = _moment[i](row) - delta.cross(a)(row);
+-		const float eta = _theta[IDX_ETA + i];
+-		sum += eta * m * phi[i];
+-		grad[IDX_ETA + i] = s * inv_j * m * phi[i];
++	for (int k = 0; k < 3; k++) {
++		const float w = _inertia_inv(row, k);
+ 
+-		// d m_ij / d delta_x = -(e_x x a)_j, d m_ij / d delta_y = -(e_y x a)_j
+-		const Vector3f ex_a{0.f, -a(2), a(1)};
+-		const Vector3f ey_a{a(2), 0.f, -a(0)};
+-		d_cg[0] -= eta * ex_a(row) * phi[i];
+-		d_cg[1] -= eta * ey_a(row) * phi[i];
+-	}
++		// diagonal model: only k = row
++		if (!_jq_valid && k != row) {
++			continue;
++		}
++
++		const float *phi = (k < 2) ? phi_rp : phi_yaw;
+ 
+-	if (row == 2) {
+-		sum += _theta[IDX_IR] * _ir_nom * phi_g2;
+-		grad[IDX_IR] = s * inv_j * _ir_nom * phi_g2;
++		for (int i = 0; i < _num_rotors; i++) {
++			const Vector3f &a = _axis[i];
++			const float m = _moment[i](k) - offset.cross(a)(k);
++			const float eta = _theta[IDX_ETA + i];
++			tau += w * eta * m * phi[i];
++			grad[IDX_ETA + i] += s * w * m * phi[i];
++
++			// d m_ik / d delta_x = -(e_x x a)_k, d m_ik / d delta_y = -(e_y x a)_k
++			const Vector3f ex_a{0.f, -a(2), a(1)};
++			const Vector3f ey_a{a(2), 0.f, -a(0)};
++			d_cg[0] -= w * eta * ex_a(k) * phi[i];
++			d_cg[1] -= w * eta * ey_a(k) * phi[i];
++		}
++
++		if (k == 2) {
++			tau += w * _theta[IDX_IR] * _ir_nom * phi_g2;
++			grad[IDX_IR] = s * w * _ir_nom * phi_g2;
++		}
+ 	}
+ 
+-	grad[IDX_S + row] = inv_j * sum;
+-	grad[IDX_CG + 0] = s * inv_j * _arm_length * d_cg[0];
+-	grad[IDX_CG + 1] = s * inv_j * _arm_length * d_cg[1];
++	grad[IDX_S + row] = tau;
++	grad[IDX_CG + 0] = s * _arm_length * d_cg[0];
++	grad[IDX_CG + 1] = s * _arm_length * d_cg[1];
+ 
+-	return s * inv_j * sum;
++	return s * tau;
+ }
+ 
+ Vector3f IndiEffectivenessEstimator::predict(const float phi_rp[], const float phi_yaw[], float phi_g2) const
+ {
+ 	float grad[MAX_THETA];
+-	return Vector3f{rowPrediction(0, phi_rp, 0.f, grad), rowPrediction(1, phi_rp, 0.f, grad),
+-			rowPrediction(2, phi_yaw, phi_g2, grad)};
++	return Vector3f{rowPrediction(0, phi_rp, phi_yaw, phi_g2, grad), rowPrediction(1, phi_rp, phi_yaw, phi_g2, grad),
++			rowPrediction(2, phi_rp, phi_yaw, phi_g2, grad)};
+ }
+ 
+ Vector3f IndiEffectivenessEstimator::inertiaEstimate() const
+@@ -344,7 +409,7 @@ void IndiEffectivenessEstimator::update(const Sample &sample, uint16_t freeze_ex
+ 	if (freeze == 0) {
+ 		// one NLMS step per row, the next row sees the updated estimate
+ 		for (int j = 0; j < rows; j++) {
+-			const float e = rowPrediction(j, (j < 2) ? phi_rp : phi_yaw, phi_g2, grad) - y(j);
++			const float e = rowPrediction(j, phi_rp, phi_yaw, phi_g2, grad) - y(j);
+ 			float mu[MAX_THETA];
+ 
+ 			for (int k = 0; k < MAX_THETA; k++) {
+diff --git a/src/lib/rate_control/indi_effectiveness_estimator.hpp b/src/lib/rate_control/indi_effectiveness_estimator.hpp
+index 9aae073109..b122042b1d 100644
+--- a/src/lib/rate_control/indi_effectiveness_estimator.hpp
++++ b/src/lib/rate_control/indi_effectiveness_estimator.hpp
+@@ -82,6 +82,12 @@
+  * Freezing: no update while any freeze reason is set (dead zone, saturation, landed hold, INDI fault, arm motion,
+  * ...), and for N samples after the last one cleared (the window would still span it).
+  *
++ * Inertia model J(q) (setInertiaModel, MC_INDI_JQ_EN): the companion's full inertia J(q) and CoM c(q) replace the
++ * diagonal nominal inertia, the estimate keeps only the residual:
++ *   y_hat = diag(s) J(q)^-1 tau_hat,  tau_hat_k = sum_i eta_i m_ik(c(q) + delta) phi_ik  (+ [k = z] I_r phi_g2)
++ * with tau_hat_k on the filter chain of axis k. s box [s_jq_min, s_jq_max] (default [1, 1.5]: J_hat = J(q) / s never
++ * above J(q)). A heavier grasped object than the companion reports (J(q) too low) is NOT compensated: s >= 1 cannot
++ * raise J_hat, the response is only slower (safe direction). Switching between the two models resets the estimate.
+  * The update law is a separate class (NlmsLaw) with update(theta, g, e): an RLS law with forgetting factor can take
+  * its place without changing the regression.
+  */
+@@ -142,6 +148,8 @@ public:
+ 		float cg_max{0.05f};            ///< |delta_x|, |delta_y| bound [m]
+ 		bool adapt_yaw{false};          ///< use the yaw row: s_z and I_r (MC_INDI_AD_YAW)
+ 		bool estimate_cg{false};        ///< estimate delta_x, delta_y (MC_INDI_AD_CG)
++		float s_jq_min{1.f};            ///< s box with the J(q) model (J_hat = J(q) / s)
++		float s_jq_max{1.5f};           ///< (MC_INDI_JQ_SMAX)
+ 	};
+ 
+ 	/// one step of filtered signals, all on the INDI filter chains
+@@ -180,6 +188,17 @@ public:
+ 	/** back to the nominal effectiveness (projected into the box), clears the window */
+ 	void reset();
+ 
++	/**
++	 * Inertia model of the regression.
++	 * @param valid true: full inertia J(q) and CoM offset c(q) (body FRD, from the frame centre), s box with the
++	 *        J(q) limits; false: diagonal nominal inertia, frame centre, s box from j_hat_min / j_hat_max.
++	 *        A change of valid resets the estimate. While valid, J(q) and c(q) may change every step (freeze the
++	 *        estimate during arm motion: the window would mix two models).
++	 * @return false if the matrix is not invertible (model unchanged)
++	 */
++	bool setInertiaModel(bool valid, const matrix::SquareMatrix3f &inertia, const matrix::Vector3f &cog);
++	bool inertiaModelValid() const { return _jq_valid; }
++
+ 	/**
+ 	 * One step. Pushes the sample, updates the estimate unless frozen.
+ 	 * @param freeze_external caller freeze reasons (FreezeReason bits), 0 if none
+@@ -198,13 +217,18 @@ public:
+ 
+ private:
+ 	bool project();   ///< @return true if a bound was active
+-	float rowPrediction(int row, const float phi[], float phi_g2, float grad[]) const;
++	float rowPrediction(int row, const float phi_rp[], const float phi_yaw[], float phi_g2, float grad[]) const;
++	void selectSBox();
+ 
+ 	bool _configured{false};
+ 	int _num_rotors{0};
+ 	matrix::Vector3f _moment[MAX_ROTORS] {};
+ 	matrix::Vector3f _axis[MAX_ROTORS] {};
+ 	matrix::Vector3f _inertia_nom{1.f, 1.f, 1.f};
++	matrix::SquareMatrix3f _inertia_inv{};  ///< J_nom^-1 (diagonal) or J(q)^-1
++	matrix::Vector3f _cog_model{};          ///< known CoM offset c(q), 0 without J(q)
++	bool _jq_valid{false};
++	float _s_box_nom[2][3] {};              ///< s box of the diagonal model (min, max)
+ 	float _ir_nom{0.f};
+ 	float _arm_length{1.f};
+ 	Params _params{};
+diff --git a/src/lib/rate_control/indi_effectiveness_estimator_test.cpp b/src/lib/rate_control/indi_effectiveness_estimator_test.cpp
+index dd6a802d41..32756c0ec9 100644
+--- a/src/lib/rate_control/indi_effectiveness_estimator_test.cpp
++++ b/src/lib/rate_control/indi_effectiveness_estimator_test.cpp
+@@ -77,6 +77,8 @@ struct Truth {
+ 	int delay_steps{0};                      ///< unmodelled delay of the plant response [samples]
+ 	float noise{0.f};                        ///< white noise on the raw angular acceleration [rad/s^2]
+ 	Vector3f torque_ext{0.05f, -0.03f, 0.01f}; ///< static external torque [Nm] (removed by the increments)
++	bool full_inertia{false};                ///< use inertia_full (with products of inertia) instead of inertia
++	SquareMatrix3f inertia_full{};
+ };
+ 
+ struct Excitation {
+@@ -189,8 +191,10 @@ struct Sim {
+ 
+ 		IndiEffectivenessEstimator::Sample s{};
+ 
++		const Vector3f accel = truth.full_inertia ? Vector3f(inv(truth.inertia_full) * torque) : torque.edivide(truth.inertia);
++
+ 		for (int j = 0; j < 3; j++) {
+-			const float raw = torque(j) / truth.inertia(j) + truth.noise * gauss(rng);
++			const float raw = accel(j) + truth.noise * gauss(rng);
+ 			s.rate_dot_f(j) = lpf_rate_dot[j].apply(raw);
+ 		}
+ 
+@@ -715,3 +719,82 @@ TEST(IndiEffectivenessEstimatorTest, NonFiniteInputResets)
+ 	EXPECT_TRUE(sim.est.status().freeze & IndiEffectivenessEstimator::FREEZE_NOT_FINITE);
+ 	EXPECT_FLOAT_EQ(sim.est.status().s(0), 1.f);
+ }
++
++// f450_arm with the arm out sideways: products of inertia, CoM offset (indi_sim aindi_projection.py)
++static SquareMatrix3f armInertia()
++{
++	SquareMatrix3f j = diag(Vector3f(0.0195f, 0.0402f, 0.0388f));
++	j(1, 2) = j(2, 1) = -0.0061f;
++	j(0, 2) = j(2, 0) = 0.0024f;
++	j(0, 1) = j(1, 0) = 0.0009f;
++	return j;
++}
++
++TEST(IndiEffectivenessEstimatorTest, InertiaModelResidual)
++{
++	// J(q) model: the companion's J(q) is 15 % too high (URDF error), CoM known, motor 0 4 % strong.
++	// s takes the residual (target 1.15 inside the J(q) box [1, 1.5]), eta the motor
++	const Vector3f cg{0.03f, -0.025f, 0.01f};
++	Sim sim;
++	sim.params = testParams();
++	sim.params.eta_min = 0.95f;
++	sim.params.eta_max = 1.05f;
++	sim.truth.full_inertia = true;
++	sim.truth.inertia_full = armInertia();
++	sim.truth.cg = cg;
++	sim.truth.eta[0] = 1.04f;
++	sim.setup();
++	ASSERT_TRUE(sim.est.setInertiaModel(true, armInertia() * 1.15f, cg));
++	EXPECT_TRUE(sim.est.inertiaModelValid());
++	EXPECT_NEAR(sim.est.status().s(0), 1.f, 1e-6f);
++	sim.run(60.f);
++	sim.print("J(q) +15 %, motor 0 +4 %");
++
++	for (int j = 0; j < 2; j++) {
++		EXPECT_NEAR(sim.est.status().s(j), 1.15f * 4.04f / 4.f, 0.03f);
++	}
++
++	EXPECT_NEAR(sim.est.status().eta[0], sim.etaTarget(0), 0.01f);
++	EXPECT_NEAR(etaSum(sim.est), 4.f, 1e-4f);
++
++	// the diagonal model cannot represent this plant: its prediction error is larger
++	Sim diag_sim;
++	diag_sim.params = sim.params;
++	diag_sim.truth = sim.truth;
++	diag_sim.setup();
++	diag_sim.run(60.f);
++	EXPECT_GT(diag_sim.est.status().error.norm(), 1.5f * sim.est.status().error.norm());
++
++	// back to the diagonal model: reset to nominal
++	ASSERT_TRUE(sim.est.setInertiaModel(false, SquareMatrix3f(), Vector3f()));
++	EXPECT_FALSE(sim.est.inertiaModelValid());
++	EXPECT_NEAR(sim.est.status().eta[0], 1.f, 1e-6f);
++
++	// singular matrix: refused, model unchanged
++	EXPECT_FALSE(sim.est.setInertiaModel(true, SquareMatrix3f(), cg));
++	EXPECT_FALSE(sim.est.inertiaModelValid());
++}
++
++TEST(IndiEffectivenessEstimatorTest, InertiaModelHeavierObjectNotCompensated)
++{
++	// grasped object heavier than reported: J(q) 15 % too LOW. s would need 0.87 < 1: held at 1 (J_hat = J(q),
++	// G_hat 15 % above G: slower, never the unstable side), and eta is not distorted by that residual
++	Sim sim;
++	sim.params = testParams();
++	sim.params.eta_min = 0.95f;
++	sim.params.eta_max = 1.05f;
++	sim.truth.full_inertia = true;
++	sim.truth.inertia_full = armInertia();
++	sim.setup();
++	ASSERT_TRUE(sim.est.setInertiaModel(true, armInertia() * 0.85f, Vector3f()));
++	sim.run(60.f);
++	sim.print("J(q) -15 %");
++
++	for (int j = 0; j < 2; j++) {
++		EXPECT_NEAR(sim.est.status().s(j), 1.f, 1e-4f);
++	}
++
++	for (int i = 0; i < N; i++) {
++		EXPECT_NEAR(sim.est.status().eta[i], 1.f, 0.01f);
++	}
++}

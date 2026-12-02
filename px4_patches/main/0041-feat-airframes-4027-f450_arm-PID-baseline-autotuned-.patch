@@ -1,0 +1,62 @@
+From 55417cce3cb06f2af7ebba6393696f87d94a0181 Mon Sep 17 00:00:00 2001
+From: luongduy <tranluongduy99@gmail.com>
+Date: Wed, 2 Dec 2026 17:42:24 +0700
+Subject: [PATCH] feat(airframes): 4027 f450_arm PID baseline autotuned on the
+ F450 frame
+
+mc_autotune_attitude_control in SITL on f450_arm (4025 keeps the gains
+of the x500_arm): rate P 0.204 / 0.204 / 0.212, attitude P 4.68 / 4.69 /
+4.51.
+---
+ .../4027_gz_f450_arm_ev_pidtuned_f450         | 29 +++++++++++++++++++
+ .../init.d-posix/airframes/CMakeLists.txt     |  1 +
+ 2 files changed, 30 insertions(+)
+ create mode 100644 ROMFS/px4fmu_common/init.d-posix/airframes/4027_gz_f450_arm_ev_pidtuned_f450
+
+diff --git a/ROMFS/px4fmu_common/init.d-posix/airframes/4027_gz_f450_arm_ev_pidtuned_f450 b/ROMFS/px4fmu_common/init.d-posix/airframes/4027_gz_f450_arm_ev_pidtuned_f450
+new file mode 100644
+index 0000000000..4c4b3afc46
+--- /dev/null
++++ b/ROMFS/px4fmu_common/init.d-posix/airframes/4027_gz_f450_arm_ev_pidtuned_f450
+@@ -0,0 +1,29 @@
++#!/bin/sh
++#
++# @name Gazebo F450 with manipulator (assarm, indi_sim), external vision, PID autotuned on the F450
++#
++# @type Quadrotor
++#
++# 4024 with PID rate / attitude gains from PX4 mc_autotune_attitude_control in SITL (fair PID baseline for the INDI
++# comparison, adaptive INDI step 1 decision: a new airframe, 4025 keeps the x500_arm gains of P7-1).
++# Run on f450_arm 2026-12-02: arm home, hover over the stand, EV 1 cm, MC_RATE_MODE 0, MC_AT_SYSID_AMP 3.0,
++# MC_AT_APPLY 1 (aerial_manip_ws tools/run_p71_campaign.sh autotune, PREFIX=at450 AT_AMP=3.0), indi_sim logs
++# at450_autotune_20261202_173557. INDI (MC_RATE_MODE 1) is unchanged except the attitude gains MC_*_P, which the
++# attitude controller shares: use 4024 for INDI.
++. ${R}etc/init.d-posix/airframes/4024_gz_f450_arm_ev
++
++param set-default MC_ROLLRATE_K 1
++param set-default MC_ROLLRATE_P 0.2042
++param set-default MC_ROLLRATE_I 0.2759
++param set-default MC_ROLLRATE_D 0.0068
++param set-default MC_ROLL_P 4.6762
++param set-default MC_PITCHRATE_K 1
++param set-default MC_PITCHRATE_P 0.2035
++param set-default MC_PITCHRATE_I 0.2749
++param set-default MC_PITCHRATE_D 0.0068
++param set-default MC_PITCH_P 4.6919
++param set-default MC_YAWRATE_K 1
++param set-default MC_YAWRATE_P 0.2119
++param set-default MC_YAWRATE_I 0.2053
++param set-default MC_YAWRATE_D 0.0118
++param set-default MC_YAW_P 4.5066
+diff --git a/ROMFS/px4fmu_common/init.d-posix/airframes/CMakeLists.txt b/ROMFS/px4fmu_common/init.d-posix/airframes/CMakeLists.txt
+index 6c9b1a2821..c314a709cb 100644
+--- a/ROMFS/px4fmu_common/init.d-posix/airframes/CMakeLists.txt
++++ b/ROMFS/px4fmu_common/init.d-posix/airframes/CMakeLists.txt
+@@ -93,6 +93,7 @@ px4_add_romfs_files(
+ 	4024_gz_f450_arm_ev
+ 	4025_gz_f450_arm_ev_pidtuned
+ 	4026_gz_f450
++	4027_gz_f450_arm_ev_pidtuned_f450
+ 
+ 	5001_xplane_cessna172
+ 	5002_xplane_tb2

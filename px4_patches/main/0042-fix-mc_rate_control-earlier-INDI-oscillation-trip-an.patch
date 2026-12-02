@@ -1,0 +1,108 @@
+From 1eadaf99cba2480412722720ddc58639427eaaca Mon Sep 17 00:00:00 2001
+From: luongduy <tranluongduy99@gmail.com>
+Date: Wed, 2 Dec 2026 18:13:58 +0700
+Subject: [PATCH] fix(mc_rate_control): earlier INDI oscillation trip and PID
+ handover on the torque trim
+
+SITL J x 2 divergence: with MC_INDI_OSC_THR 0.2 / MC_INDI_OSC_T 0.2
+the trip came after 0.8 s of motor saturation (height loss 1.1 m), and
+the PID integral took the last, oscillating INDI torque, which kicked
+the vehicle to 3 rad/s and 21 deg.
+
+Defaults 0.12 rad/s / 0.1 s (offline: no trip on the real F450 logs at
+>= 200 Hz nor on stable SITL arm sweeps, largest 0.092). On an
+oscillation fault the PID integral takes the torque setpoint low-passed
+over 0.2 s, P / D start from zero error. Rerun: trip at 0.4 deg, largest
+tilt 1.6 deg, height loss 2 cm.
+---
+ .../MulticopterRateControl.cpp                | 20 +++++++++++++++----
+ .../MulticopterRateControl.hpp                |  1 +
+ .../mc_rate_control/mc_indi_params.yaml       | 11 ++++++----
+ 3 files changed, 24 insertions(+), 8 deletions(-)
+
+diff --git a/src/modules/mc_rate_control/MulticopterRateControl.cpp b/src/modules/mc_rate_control/MulticopterRateControl.cpp
+index 365b38d02e..532fd61cc8 100644
+--- a/src/modules/mc_rate_control/MulticopterRateControl.cpp
++++ b/src/modules/mc_rate_control/MulticopterRateControl.cpp
+@@ -996,10 +996,20 @@ MulticopterRateControl::Run()
+ 
+ 			} else {
+ 				if (_indi_active) {
+-					// INDI -> PID: I = last output - (P + D + FF), yaw LPF and battery scaling accounted for
+-					const Vector3f target = battery_scale_active ? Vector3f(_torque_setpoint_last / _battery_status_scale)
+-								: _torque_setpoint_last;
+-					_rate_control.setIntegralForOutput(rates, _rates_setpoint, angular_accel, target);
++					// INDI -> PID: I = last output - (P + D + FF), yaw LPF and battery scaling accounted for.
++					// Oscillation fault: the last output swings with the oscillation (SITL J x 2: +-0.5 normalized,
++					// the PID integral took that value and the switch kicked the vehicle to 3 rad/s, 21 deg); the
++					// integral takes the low-passed torque (the trim) and P / D start from zero error instead
++					const Vector3f last = _indi_osc_fault ? _torque_trim_lpf.getState() : _torque_setpoint_last;
++					const Vector3f target = battery_scale_active ? Vector3f(last / _battery_status_scale) : last;
++
++					if (_indi_osc_fault) {
++						_rate_control.setIntegralForOutput(_rates_setpoint, _rates_setpoint, Vector3f(), target);
++
++					} else {
++						_rate_control.setIntegralForOutput(rates, _rates_setpoint, angular_accel, target);
++					}
++
+ 					_output_lpf_yaw.reset(target(2));
+ 				}
+ 
+@@ -1054,6 +1064,8 @@ MulticopterRateControl::Run()
+ 			}
+ 
+ 			_torque_setpoint_last = Vector3f(vehicle_torque_setpoint.xyz);
++			_torque_trim_lpf.setParameters(dt, 0.2f);
++			_torque_trim_lpf.update(_torque_setpoint_last);
+ 
+ 			vehicle_thrust_setpoint.timestamp_sample = angular_velocity.timestamp_sample;
+ 			vehicle_thrust_setpoint.timestamp = hrt_absolute_time();
+diff --git a/src/modules/mc_rate_control/MulticopterRateControl.hpp b/src/modules/mc_rate_control/MulticopterRateControl.hpp
+index be3db0652b..a0b5198563 100644
+--- a/src/modules/mc_rate_control/MulticopterRateControl.hpp
++++ b/src/modules/mc_rate_control/MulticopterRateControl.hpp
+@@ -261,6 +261,7 @@ private:
+ 	float _osc_mean_sq{0.f};
+ 	float _osc_above_time{0.f};
+ 	bool _indi_osc_fault{false};
++	AlphaFilter<matrix::Vector3f> _torque_trim_lpf{}; ///< torque setpoint low-passed (0.2 s): PID integral on an oscillation fault
+ 
+ 	// last applied rotor geometry, to detect changes
+ 	int _ca_rotor_count{0};
+diff --git a/src/modules/mc_rate_control/mc_indi_params.yaml b/src/modules/mc_rate_control/mc_indi_params.yaml
+index 03d3e11ff6..9536ac3c8a 100644
+--- a/src/modules/mc_rate_control/mc_indi_params.yaml
++++ b/src/modules/mc_rate_control/mc_indi_params.yaml
+@@ -540,8 +540,11 @@ parameters:
+           the companion holds the arm still before moving it home. Only airborne: not in the landed / takeoff
+           hold, not on ground contact, and at least MC_INDI_OSC_HMIN above the arming altitude (if the local
+           position z is valid). Defaults from indi_sim osc_detector_check.py: no trip on the real F450 PID logs
+-          (all 12 logged at >= 200 Hz: largest RMS 0.071 rad/s), trips on both SITL divergences of fixed INDI
+-          (J x 2, arm diagonal, 12.7 Hz) 0.43 s before the vehicle tilted (0.5 deg at the trip).
++          logged at >= 200 Hz (12 logs, largest RMS 0.071 rad/s; logs below 200 Hz alias the motor vibration
++          and cannot be checked) nor on stable SITL arm sweeps (largest 0.092, arm moving home from sideways,
++          PID and INDI alike), trips on the SITL divergences of fixed INDI (J x 2, arm diagonal, 12.7 Hz,
++          growing x2 every 0.2 s) about 0.9 s before |rate| > 2 rad/s. With 0.2 rad/s / 0.2 s the trip came
++          after 0.8 s of motor saturation and a 1.1 m height loss. A false trip only switches to PID.
+       type: boolean
+       default: 1
+     MC_INDI_OSC_FC:
+@@ -572,7 +575,7 @@ parameters:
+       description:
+         short: INDI oscillation detector threshold
+       type: float
+-      default: 0.2
++      default: 0.12
+       min: 0.01
+       max: 5.0
+       unit: rad/s
+@@ -608,7 +611,7 @@ parameters:
+       description:
+         short: INDI oscillation detector duration
+       type: float
+-      default: 0.2
++      default: 0.1
+       min: 0.0
+       max: 2.0
+       unit: s

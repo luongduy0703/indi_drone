@@ -1,0 +1,707 @@
+From f3fb3d13e38b3d3b5669ba4870a359e44f25cda8 Mon Sep 17 00:00:00 2001
+From: luongduy <tranluongduy99@gmail.com>
+Date: Wed, 2 Dec 2026 17:29:09 +0700
+Subject: [PATCH] feat(mc_rate_control): INDI J(q) feed-forward and adaptive
+ effectiveness estimator
+
+MC_INDI_JQ_EN: the INDI inertia follows the companion's IndiArmModel
+(full matrix, CoM offset of the rotor arms, low-pass 0.1 s). Older than
+MC_INDI_JQ_TOUT or never received: safe diagonal inertia
+MC_INDI_JQ_SJX/Y/Z (1.2 x the smallest true inertia), CoM 0, estimator
+reset and frozen.
+
+MC_INDI_AD_EN: estimator of the inertia scale s and of the rotor
+efficiencies eta on the synchronised thrust filters; s in [1, JQ_SMAX]
+with J(q), projection box from MC_INDI_AD_* otherwise. Frozen on the
+ground, at saturation, on a fault, while the arm moves or its model is
+stale. eta held at its bound longer than MC_INDI_AD_EBT: eta_abnormal
+flag and a warning (hardware fault: a static CoM imbalance is a moment,
+compensated by INDI, not an efficiency).
+
+Both off by default: INDI unchanged.
+---
+ .../MulticopterRateControl.cpp                | 302 ++++++++++++++++++
+ .../MulticopterRateControl.hpp                |  54 +++-
+ .../mc_rate_control/mc_indi_params.yaml       | 216 ++++++++++++-
+ 3 files changed, 569 insertions(+), 3 deletions(-)
+
+diff --git a/src/modules/mc_rate_control/MulticopterRateControl.cpp b/src/modules/mc_rate_control/MulticopterRateControl.cpp
+index ca92eced4d..a2ac1598e4 100644
+--- a/src/modules/mc_rate_control/MulticopterRateControl.cpp
++++ b/src/modules/mc_rate_control/MulticopterRateControl.cpp
+@@ -227,6 +227,55 @@ MulticopterRateControl::updateIndiParameters()
+ 		PX4_INFO("rate controller: %s", _param_mc_rate_mode.get() == 1 ? "INDI" : "PID");
+ 		_indi_mode_requested = _param_mc_rate_mode.get();
+ 	}
++
++	configureIndiEstimator();
++}
++
++void
++MulticopterRateControl::configureIndiEstimator()
++{
++	const bool enabled = _param_mc_indi_ad_en.get() && _indi_geometry_valid;
++	_indi_control.setThrustFiltersEnabled(enabled);
++
++	if (!enabled) {
++		_indi_estimator = IndiEffectivenessEstimator{};
++		return;
++	}
++
++	const Vector3f inertia_nom{_param_mc_indi_jxx.get(), _param_mc_indi_jyy.get(), _param_mc_indi_jzz.get()};
++	IndiEffectivenessEstimator::Params params{};
++	params.window_s = _param_mc_indi_ad_dt.get();
++	params.deadzone = _param_mc_indi_ad_dz.get();
++	params.mu_s = _param_mc_indi_ad_mu_s.get();
++	params.mu_eta = _param_mc_indi_ad_mu_e.get();
++	params.mu_ir = _param_mc_indi_ad_yaw.get() ? _param_mc_indi_ad_mu_s.get() : 0.f;
++	params.mu_cg = _param_mc_indi_ad_cg.get() ? _param_mc_indi_ad_mu_e.get() : 0.f;
++	params.eta_min = _param_mc_indi_ad_emin.get();
++	params.eta_max = _param_mc_indi_ad_emax.get();
++	params.j_hat_max = Vector3f{_param_mc_indi_ad_jxmax.get(), _param_mc_indi_ad_jymax.get(), _param_mc_indi_ad_jzmax.get()};
++	params.adapt_yaw = _param_mc_indi_ad_yaw.get();
++	params.estimate_cg = _param_mc_indi_ad_cg.get();
++	params.s_jq_min = 1.f;
++	params.s_jq_max = _param_mc_indi_jq_smax.get();
++
++	const int n = _indi_control.numRotors();
++	Vector3f moment[IndiRateControl::MAX_ROTORS];
++	Vector3f axis[IndiRateControl::MAX_ROTORS];
++	float arm_length = 0.f;
++
++	for (int i = 0; i < n; i++) {
++		moment[i] = _indi_control.rotorMomentNominal(i);
++		axis[i] = _indi_control.rotorAxis(i);
++		arm_length += Vector2f(_ca_rotor_values[i][0], _ca_rotor_values[i][1]).norm() / n;
++	}
++
++	if (!_indi_estimator.configure(n, moment, axis, inertia_nom, _indi_control.rotorInertia(), arm_length,
++				       _indi_control.getFilterParams().loop_rate_hz, params)) {
++		PX4_ERR("adaptive INDI: invalid configuration (MC_INDI_AD_*), estimator disabled");
++	}
++
++	// the model of the next step selects the J(q) or the diagonal regression again
++	_indi_jq_state = indi_adapt_status_s::JQ_OFF;
+ }
+ 
+ void
+@@ -262,6 +311,7 @@ MulticopterRateControl::updateIndiFilterRates(float dt)
+ 			_indi_control.setFilterParams(filter);
+ 			PX4_INFO("INDI filters: loop %.0f Hz, gyro %.0f Hz", (double)filter.loop_rate_hz, (double)filter.gyro_rate_hz);
+ 			checkIndiActuatorDelay();
++			configureIndiEstimator(); // window in samples
+ 		}
+ 	}
+ }
+@@ -429,6 +479,254 @@ MulticopterRateControl::updateIndiLandedHold(const hrt_abstime &now)
+ 	return _indi_takeoff_hold;
+ }
+ 
++void
++MulticopterRateControl::updateIndiInertiaModel(const hrt_abstime &now, float dt)
++{
++	const bool jq_enabled = _param_mc_indi_jq_en.get();
++	const bool adapt = _param_mc_indi_ad_en.get() && _indi_estimator.configured();
++
++	if (_indi_arm_model_sub.update(&_indi_arm_model)) {
++		// age from the reception time: independent of the timesync of the companion
++		_indi_arm_model_received = now;
++	}
++
++	const bool arm_model_fresh = _indi_arm_model_received != 0
++				     && (now - _indi_arm_model_received) < static_cast<hrt_abstime>(_param_mc_indi_jq_tout.get() * 1e6f);
++
++	if (!jq_enabled && !adapt) {
++		if (_indi_model_active) {
++			// back to the MC_INDI_J* diagonal, frame centre, equal motors
++			_indi_control.clearInertiaMatrix();
++			_indi_control.setInertia(Vector3f(_param_mc_indi_jxx.get(), _param_mc_indi_jyy.get(), _param_mc_indi_jzz.get()));
++			_indi_control.setCog(Vector3f());
++			_indi_control.setRotorEfficiency(nullptr, 0);
++			_indi_model_active = false;
++		}
++
++		_indi_jq_state = indi_adapt_status_s::JQ_OFF;
++		return;
++	}
++
++	_indi_model_active = true;
++	const Vector3f inertia_nom{_param_mc_indi_jxx.get(), _param_mc_indi_jyy.get(), _param_mc_indi_jzz.get()};
++
++	// inertia and CoM target: J(q), the safe inertia while it is stale, or the nominal diagonal
++	SquareMatrix3f inertia_target = diag(inertia_nom);
++	Vector3f cog_target{};
++	uint8_t jq_state = indi_adapt_status_s::JQ_OFF;
++
++	if (jq_enabled) {
++		jq_state = indi_adapt_status_s::JQ_STALE;
++
++		if (arm_model_fresh) {
++			SquareMatrix3f j;
++			const float *in = _indi_arm_model.inertia;
++			j(0, 0) = in[0];
++			j(1, 1) = in[1];
++			j(2, 2) = in[2];
++			j(0, 1) = j(1, 0) = in[3];
++			j(0, 2) = j(2, 0) = in[4];
++			j(1, 2) = j(2, 1) = in[5];
++			const Vector3f cog{_indi_arm_model.cog};
++			SquareMatrix3f j_inv;
++
++			// plausible: finite, positive diagonal, invertible, CoM within the rotor radius
++			if (j.isAllFinite() && in[0] > 0.f && in[1] > 0.f && in[2] > 0.f && inv(j, j_inv) && cog.isAllFinite()
++			    && cog.norm() < 0.5f) {
++				inertia_target = j;
++				cog_target = cog;
++				jq_state = indi_adapt_status_s::JQ_VALID;
++			}
++		}
++
++		if (jq_state == indi_adapt_status_s::JQ_STALE) {
++			const Vector3f safe{_param_mc_indi_jq_sjx.get() > 0.f ? _param_mc_indi_jq_sjx.get() : inertia_nom(0),
++					    _param_mc_indi_jq_sjy.get() > 0.f ? _param_mc_indi_jq_sjy.get() : inertia_nom(1),
++					    _param_mc_indi_jq_sjz.get() > 0.f ? _param_mc_indi_jq_sjz.get() : inertia_nom(2)};
++			inertia_target = diag(safe);
++		}
++
++		if (jq_state != _indi_jq_state) {
++			PX4_INFO("INDI inertia: %s", jq_state == indi_adapt_status_s::JQ_VALID ? "J(q) from the companion"
++				 : "safe inertia (indi_arm_model stale)");
++		}
++	}
++
++	// the regression model follows (a change of model resets the estimate)
++	if (adapt) {
++		if (jq_state == indi_adapt_status_s::JQ_VALID) {
++			_indi_estimator.setInertiaModel(true, inertia_target, cog_target);
++
++		} else if (jq_state != _indi_jq_state) {
++			_indi_estimator.setInertiaModel(false, SquareMatrix3f(), Vector3f());
++			_indi_estimator.reset();
++		}
++	}
++
++	_indi_jq_state = jq_state;
++
++	// low-pass 0.1 s: no step in the INDI gain at a model switch or a jump of J(q)
++	if (!_indi_jq_filter_init) {
++		_indi_jq_inertia_f = inertia_target;
++		_indi_jq_cog_f = cog_target;
++		_indi_jq_filter_init = true;
++
++	} else {
++		const float alpha = 1.f - expf(-dt / 0.1f);
++		_indi_jq_inertia_f += (inertia_target - _indi_jq_inertia_f) * alpha;
++		_indi_jq_cog_f += (cog_target - _indi_jq_cog_f) * alpha;
++	}
++
++	// adaptive estimate on top: J_hat = J diag(1 / s), eta, CoM offset; not while J(q) is stale
++	Vector3f s{1.f, 1.f, 1.f};
++	Vector3f cog = _indi_jq_cog_f;
++	const bool apply_estimate = adapt && (jq_state != indi_adapt_status_s::JQ_STALE);
++
++	if (apply_estimate) {
++		const IndiEffectivenessEstimator::Status &est = _indi_estimator.status();
++		s = est.s;
++		cog += Vector3f(est.cg(0), est.cg(1), 0.f);
++		_indi_control.setRotorEfficiency(est.eta, _indi_control.numRotors());
++
++	} else {
++		_indi_control.setRotorEfficiency(nullptr, 0);
++	}
++
++	SquareMatrix3f inertia_ctrl = _indi_jq_inertia_f;
++
++	for (int k = 0; k < 3; k++) {
++		inertia_ctrl.col(k) /= s(k);
++	}
++
++	if (jq_enabled) {
++		_indi_control.setInertiaMatrix(inertia_ctrl);
++
++	} else {
++		_indi_control.clearInertiaMatrix();
++		_indi_control.setInertia(Vector3f(inertia_ctrl(0, 0), inertia_ctrl(1, 1), inertia_ctrl(2, 2)));
++	}
++
++	_indi_control.setCog(cog);
++}
++
++void
++MulticopterRateControl::updateIndiAdaptation(const hrt_abstime &now, float dt, bool landed_hold)
++{
++	const bool armed = _vehicle_control_mode.flag_armed;
++	const bool adapt = _param_mc_indi_ad_en.get() && _indi_estimator.configured();
++
++	if (armed && !_indi_was_armed_adapt) {
++		// every flight starts from the nominal effectiveness
++		_indi_estimator.reset();
++	}
++
++	if (!armed) {
++		_indi_eta_abnormal = 0;
++
++		for (int i = 0; i < IndiRateControl::MAX_ROTORS; i++) {
++			_indi_eta_bound_time[i] = 0.f;
++		}
++	}
++
++	_indi_was_armed_adapt = armed;
++	const int n = _indi_control.numRotors();
++
++	if (adapt) {
++		const IndiRateControl::Status &status = _indi_control.status();
++		IndiEffectivenessEstimator::Sample sample{};
++		sample.rate_dot_f = status.rate_dot_f;
++		const float ir = _indi_control.rotorInertia();
++		sample.g2_yaw_f = (ir > 0.f) ? status.tau_g2_f(2) / ir : 0.f;
++
++		for (int i = 0; i < n; i++) {
++			sample.thrust_rp_f[i] = _indi_control.thrustFilteredRollPitch()[i];
++			sample.thrust_yaw_f[i] = _indi_control.thrustFilteredYaw()[i];
++		}
++
++		uint16_t freeze = 0;
++		freeze |= landed_hold ? IndiEffectivenessEstimator::FREEZE_LANDED_HOLD : 0;
++		freeze |= _indi_fault_latched ? IndiEffectivenessEstimator::FREEZE_FAULT : 0;
++		freeze |= (status.delta_limited != 0) ? IndiEffectivenessEstimator::FREEZE_DELTA_LIMITED : 0;
++
++		for (int i = 0; i < n; i++) {
++			const float u = _actuator_motors.control[i];
++
++			if (!PX4_ISFINITE(u) || u > 0.98f || u < 0.02f) {
++				freeze |= IndiEffectivenessEstimator::FREEZE_SATURATION;
++			}
++		}
++
++		const bool arm_model_fresh = _indi_arm_model_received != 0
++					     && (now - _indi_arm_model_received) < static_cast<hrt_abstime>(_param_mc_indi_jq_tout.get() * 1e6f);
++
++		if (!arm_model_fresh || _indi_jq_state == indi_adapt_status_s::JQ_STALE) {
++			freeze |= IndiEffectivenessEstimator::FREEZE_ARM_TIMEOUT;
++
++		} else if (_indi_arm_model.arm_moving) {
++			freeze |= IndiEffectivenessEstimator::FREEZE_ARM_MOVING;
++		}
++
++		_indi_estimator.update(sample, freeze);
++
++		// eta at a bound continuously while airborne: hardware fault (a static imbalance does not move eta)
++		const IndiEffectivenessEstimator::Status &est = _indi_estimator.status();
++		_indi_eta_at_bound = 0;
++
++		for (int i = 0; i < n; i++) {
++			const bool at_bound = (est.eta[i] <= _param_mc_indi_ad_emin.get() + 1e-3f)
++					      || (est.eta[i] >= _param_mc_indi_ad_emax.get() - 1e-3f);
++
++			if (at_bound) {
++				_indi_eta_at_bound |= (1u << i);
++			}
++
++			_indi_eta_bound_time[i] = (at_bound && armed && !landed_hold) ? _indi_eta_bound_time[i] + dt : 0.f;
++
++			if (_indi_eta_bound_time[i] > _param_mc_indi_ad_ebt.get() && !(_indi_eta_abnormal & (1u << i))) {
++				_indi_eta_abnormal |= (1u << i);
++				PX4_WARN("adaptive INDI: motor %d efficiency abnormal (eta %.3f at its bound for %.1f s)", i + 1,
++					 (double)est.eta[i], (double)_indi_eta_bound_time[i]);
++				mavlink_log_warning(&_mavlink_log_pub, "INDI: motor %d efficiency abnormal (eta %.2f)\t", i + 1,
++						    (double)est.eta[i]);
++			}
++		}
++	}
++
++	// 20 Hz (logger and uXRCE-DDS)
++	if (!(_param_mc_indi_ad_en.get() || _param_mc_indi_jq_en.get()) || (now - _indi_adapt_status_last) < 50_ms) {
++		return;
++	}
++
++	_indi_adapt_status_last = now;
++	const IndiEffectivenessEstimator::Status &est = _indi_estimator.status();
++	indi_adapt_status_s msg{};
++	msg.adapt_enabled = adapt;
++	msg.jq_state = _indi_jq_state;
++	msg.arm_model_age = (_indi_arm_model_received != 0) ? (now - _indi_arm_model_received) * 1e-6f : -1.f;
++	const SquareMatrix3f inertia = _indi_control.inertia();
++	msg.inertia_diag[0] = inertia(0, 0);
++	msg.inertia_diag[1] = inertia(1, 1);
++	msg.inertia_diag[2] = inertia(2, 2);
++	_indi_control.cog().copyTo(msg.cog);
++	est.s.copyTo(msg.s);
++
++	for (int i = 0; i < 8; i++) {
++		msg.eta[i] = (i < n) ? est.eta[i] : NAN;
++	}
++
++	msg.rotor_inertia = est.rotor_inertia;
++	msg.cg_offset[0] = est.cg(0);
++	msg.cg_offset[1] = est.cg(1);
++	est.error.copyTo(msg.error);
++	msg.freeze = est.freeze;
++	msg.updates = est.updates;
++	msg.projection_hits = est.projection_hits;
++	msg.eta_at_bound = _indi_eta_at_bound;
++	msg.eta_abnormal = _indi_eta_abnormal;
++	msg.timestamp = hrt_absolute_time();
++	_indi_adapt_status_pub.publish(msg);
++}
++
+ void
+ MulticopterRateControl::publishIndiStatus(const hrt_abstime &timestamp_sample, bool rpm_feedback)
+ {
+@@ -614,6 +912,8 @@ MulticopterRateControl::Run()
+ 					_indi_reset_needed = false;
+ 				}
+ 
++				updateIndiInertiaModel(now, dt);
++
+ 				torque_indi = _indi_control.update(rates, _rates_setpoint, Vector3f(), _actuator_motors.control,
+ 								   actuator_motors_s::NUM_CONTROLS, rotor_speed, dt, landed_hold);
+ 
+@@ -625,6 +925,8 @@ MulticopterRateControl::Run()
+ 						mavlink_log_critical(&_mavlink_log_pub, "INDI fault, rate control fallback to PID\t");
+ 					}
+ 				}
++
++				updateIndiAdaptation(now, dt, landed_hold);
+ 			}
+ 
+ 			const bool use_indi = (_param_mc_rate_mode.get() == 1) && _indi_geometry_valid && !_indi_fault_latched;
+diff --git a/src/modules/mc_rate_control/MulticopterRateControl.hpp b/src/modules/mc_rate_control/MulticopterRateControl.hpp
+index 396629348d..7bea0fadbc 100644
+--- a/src/modules/mc_rate_control/MulticopterRateControl.hpp
++++ b/src/modules/mc_rate_control/MulticopterRateControl.hpp
+@@ -35,6 +35,7 @@
+ 
+ #include <lib/rate_control/rate_control.hpp>
+ #include <lib/rate_control/indi_rate_control.hpp>
++#include <lib/rate_control/indi_effectiveness_estimator.hpp>
+ #include <lib/mathlib/math/filter/AlphaFilter.hpp>
+ #include <lib/matrix/matrix/math.hpp>
+ #include <lib/perf/perf_counter.h>
+@@ -54,6 +55,8 @@
+ #include <uORB/topics/control_allocator_status.h>
+ #include <uORB/topics/esc_status.h>
+ #include <uORB/topics/hover_thrust_estimate.h>
++#include <uORB/topics/indi_adapt_status.h>
++#include <uORB/topics/indi_arm_model.h>
+ #include <uORB/topics/indi_status.h>
+ #include <uORB/topics/manual_control_setpoint.h>
+ #include <uORB/topics/parameter_update.h>
+@@ -131,8 +134,21 @@ private:
+ 	/** warn if MC_INDI_ACT_DLY exceeds the delay buffer at the current loop rate */
+ 	void checkIndiActuatorDelay();
+ 
++	/** (re)configure the adaptive INDI estimator from MC_INDI_AD_*, the rotor geometry and the loop rate */
++	void configureIndiEstimator();
++
++	/**
++	 * Inertia model of INDI before its update: J(q) / safe inertia (MC_INDI_JQ_EN), adaptive estimate
++	 * (MC_INDI_AD_EN). Both off: nothing is changed (the MC_INDI_J* diagonal of updateIndiParameters()).
++	 */
++	void updateIndiInertiaModel(const hrt_abstime &now, float dt);
++
++	/** adaptive INDI estimator step after the INDI update, eta diagnostic, indi_adapt_status */
++	void updateIndiAdaptation(const hrt_abstime &now, float dt, bool landed_hold);
++
+ 	RateControl _rate_control; ///< class for rate control calculations
+ 	IndiRateControl _indi_control; ///< INDI rate control, runs continuously to stay initialized
++	IndiEffectivenessEstimator _indi_estimator; ///< adaptive INDI (MC_INDI_AD_EN)
+ 
+ 	uORB::Subscription _actuator_motors_sub{ORB_ID(actuator_motors)};
+ 	uORB::Subscription _battery_status_sub{ORB_ID(battery_status)};
+@@ -141,6 +157,7 @@ private:
+ 	uORB::Subscription _manual_control_setpoint_sub{ORB_ID(manual_control_setpoint)};
+ 	uORB::Subscription _esc_status_sub{ORB_ID(esc_status)};
+ 	uORB::Subscription _hover_thrust_estimate_sub{ORB_ID(hover_thrust_estimate)};
++	uORB::Subscription _indi_arm_model_sub{ORB_ID(indi_arm_model)};
+ 	uORB::Subscription _vehicle_control_mode_sub{ORB_ID(vehicle_control_mode)};
+ 	uORB::Subscription _vehicle_imu_status_sub{ORB_ID(vehicle_imu_status)};
+ 	uORB::Subscription _vehicle_land_detected_sub{ORB_ID(vehicle_land_detected)};
+@@ -155,6 +172,7 @@ private:
+ 	uORB::Publication<actuator_controls_status_s>	_actuator_controls_status_pub{ORB_ID(actuator_controls_status_0)};
+ 	uORB::PublicationMulti<rate_ctrl_status_s>	_controller_status_pub{ORB_ID(rate_ctrl_status)};
+ 	uORB::Publication<indi_status_s>		_indi_status_pub{ORB_ID(indi_status)};
++	uORB::Publication<indi_adapt_status_s>		_indi_adapt_status_pub{ORB_ID(indi_adapt_status)};
+ 	uORB::Publication<vehicle_rates_setpoint_s>	_vehicle_rates_setpoint_pub{ORB_ID(vehicle_rates_setpoint)};
+ 	uORB::Publication<vehicle_thrust_setpoint_s>	_vehicle_thrust_setpoint_pub;
+ 	uORB::Publication<vehicle_torque_setpoint_s>	_vehicle_torque_setpoint_pub;
+@@ -212,6 +230,21 @@ private:
+ 	int _loop_dt_count{0};
+ 	float _gyro_rate_hz{0.f};
+ 
++	// J(q) feed-forward and adaptive INDI
++	indi_arm_model_s _indi_arm_model{};
++	hrt_abstime _indi_arm_model_received{0};   ///< reception time of the last indi_arm_model (0: none)
++	uint8_t _indi_jq_state{indi_adapt_status_s::JQ_OFF};
++	bool _indi_model_active{false};             ///< J(q) or adaptation changed the INDI inertia model
++	bool _indi_jq_filter_init{false};
++	matrix::SquareMatrix3f _indi_jq_inertia_f{}; ///< filtered inertia target (J(q) or safe inertia)
++	matrix::Vector3f _indi_jq_cog_f{};           ///< filtered CoM target
++	float _indi_eta_bound_time[IndiRateControl::MAX_ROTORS] {};
++	uint8_t _indi_eta_at_bound{0};
++	uint8_t _indi_eta_abnormal{0};
++	bool _indi_was_armed_adapt{false};
++	hrt_abstime _indi_adapt_status_last{0};
++
++
+ 	// last applied rotor geometry, to detect changes
+ 	int _ca_rotor_count{0};
+ 	float _ca_rotor_values[IndiRateControl::MAX_ROTORS][8] {};
+@@ -274,6 +307,25 @@ private:
+ 		(ParamFloat<px4::params::MC_INDI_DTN_MAX>) _param_mc_indi_dtn_max,
+ 		(ParamFloat<px4::params::MC_INDI_ACT_DLY>) _param_mc_indi_act_dly,
+ 		(ParamBool<px4::params::MC_INDI_BAT_EN>) _param_mc_indi_bat_en,
+-		(ParamFloat<px4::params::MC_INDI_V_NOM>) _param_mc_indi_v_nom
++		(ParamFloat<px4::params::MC_INDI_V_NOM>) _param_mc_indi_v_nom,
++		(ParamBool<px4::params::MC_INDI_JQ_EN>) _param_mc_indi_jq_en,
++		(ParamFloat<px4::params::MC_INDI_JQ_TOUT>) _param_mc_indi_jq_tout,
++		(ParamFloat<px4::params::MC_INDI_JQ_SJX>) _param_mc_indi_jq_sjx,
++		(ParamFloat<px4::params::MC_INDI_JQ_SJY>) _param_mc_indi_jq_sjy,
++		(ParamFloat<px4::params::MC_INDI_JQ_SJZ>) _param_mc_indi_jq_sjz,
++		(ParamFloat<px4::params::MC_INDI_JQ_SMAX>) _param_mc_indi_jq_smax,
++		(ParamBool<px4::params::MC_INDI_AD_EN>) _param_mc_indi_ad_en,
++		(ParamFloat<px4::params::MC_INDI_AD_DT>) _param_mc_indi_ad_dt,
++		(ParamFloat<px4::params::MC_INDI_AD_DZ>) _param_mc_indi_ad_dz,
++		(ParamFloat<px4::params::MC_INDI_AD_MU_S>) _param_mc_indi_ad_mu_s,
++		(ParamFloat<px4::params::MC_INDI_AD_MU_E>) _param_mc_indi_ad_mu_e,
++		(ParamFloat<px4::params::MC_INDI_AD_EMIN>) _param_mc_indi_ad_emin,
++		(ParamFloat<px4::params::MC_INDI_AD_EMAX>) _param_mc_indi_ad_emax,
++		(ParamFloat<px4::params::MC_INDI_AD_JXMAX>) _param_mc_indi_ad_jxmax,
++		(ParamFloat<px4::params::MC_INDI_AD_JYMAX>) _param_mc_indi_ad_jymax,
++		(ParamFloat<px4::params::MC_INDI_AD_JZMAX>) _param_mc_indi_ad_jzmax,
++		(ParamBool<px4::params::MC_INDI_AD_YAW>) _param_mc_indi_ad_yaw,
++		(ParamBool<px4::params::MC_INDI_AD_CG>) _param_mc_indi_ad_cg,
++		(ParamFloat<px4::params::MC_INDI_AD_EBT>) _param_mc_indi_ad_ebt
+ 	)
+ };
+diff --git a/src/modules/mc_rate_control/mc_indi_params.yaml b/src/modules/mc_rate_control/mc_indi_params.yaml
+index d9e2f8af2e..cfaff77117 100644
+--- a/src/modules/mc_rate_control/mc_indi_params.yaml
++++ b/src/modules/mc_rate_control/mc_indi_params.yaml
+@@ -307,8 +307,8 @@ parameters:
+         short: INDI nominal battery voltage
+         long: |-
+           Battery voltage at which MC_INDI_WMIN / MC_INDI_WMAX were identified (thrust stand, measured under
+-          load at the pack terminals, same pack type as in flight). The real drone uses a 6S pack: set the
+-          voltage of that measurement (around 22-24 V), not a cell count times a nominal cell voltage.
++          load at the pack terminals, same pack type as in flight). The F450 uses a 3S pack: set the voltage of
++          that measurement (around 11.1-11.4 V), not a cell count times a nominal cell voltage.
+           0 (default) = not set: with MC_INDI_BAT_EN the compensation stays off and an error is reported.
+           Only used with MC_INDI_BAT_EN.
+       type: float
+@@ -318,3 +318,215 @@ parameters:
+       unit: V
+       decimal: 2
+       increment: 0.1
++    MC_INDI_JQ_EN:
++      description:
++        short: INDI inertia from the companion (J(q))
++        long: |-
++          Use the full inertia matrix and CoM of indi_arm_model (companion: arm URDF and joint angles) instead of
++          MC_INDI_JXX/JYY/JZZ: delta_tau = J(q) (nu - rate_dot_f), rotor moments about the CoM. Inertia and CoM are
++          low-pass filtered (0.1 s). If the message is older than MC_INDI_JQ_TOUT (or was never received) INDI
++          uses the safe inertia MC_INDI_JQ_SJX/SJY/SJZ with the CoM at the frame centre, and the adaptive estimate
++          is reset and frozen. 0: unchanged behaviour (diagonal MC_INDI_J*).
++      type: boolean
++      default: 0
++    MC_INDI_JQ_TOUT:
++      description:
++        short: INDI J(q) message timeout
++        long: |-
++          indi_arm_model older than this: safe inertia, adaptation frozen (also the timeout of its arm_moving flag
++          for MC_INDI_AD_EN without MC_INDI_JQ_EN).
++      type: float
++      default: 0.3
++      min: 0.05
++      max: 2.0
++      unit: s
++      decimal: 2
++      increment: 0.05
++    MC_INDI_JQ_SJX:
++      description:
++        short: INDI safe roll inertia without J(q)
++        long: |-
++          Inertia used while MC_INDI_JQ_EN is set and indi_arm_model is stale. Must not exceed 1.2 x the smallest
++          true inertia of the axis over all arm poses (indi_sim aindi_projection.py: 1.5 x gives eigenvalues up to
++          2.05 with the arm out sideways, 1.2 x at most 1.65). 0: MC_INDI_JXX.
++      type: float
++      default: 0.0
++      min: 0.0
++      max: 10.0
++      unit: kg m^2
++      decimal: 4
++      increment: 0.0001
++    MC_INDI_JQ_SJY:
++      description:
++        short: INDI safe pitch inertia without J(q)
++        long: See MC_INDI_JQ_SJX. 0 = MC_INDI_JYY.
++      type: float
++      default: 0.0
++      min: 0.0
++      max: 10.0
++      unit: kg m^2
++      decimal: 4
++      increment: 0.0001
++    MC_INDI_JQ_SJZ:
++      description:
++        short: INDI safe yaw inertia without J(q)
++        long: See MC_INDI_JQ_SJX. 0 = MC_INDI_JZZ.
++      type: float
++      default: 0.0
++      min: 0.0
++      max: 10.0
++      unit: kg m^2
++      decimal: 4
++      increment: 0.0001
++    MC_INDI_JQ_SMAX:
++      description:
++        short: Adaptive INDI upper bound of s with J(q)
++        long: |-
++          With J(q) the estimated inertia is J(q) / s, s in [1, MC_INDI_JQ_SMAX]: never above J(q). A grasped object
++          heavier than the companion reports (J(q) too low) is not compensated (s >= 1): the response is slower,
++          the loop stays on the stable side.
++      type: float
++      default: 1.5
++      min: 1.0
++      max: 3.0
++      decimal: 2
++      increment: 0.05
++    MC_INDI_AD_EN:
++      description:
++        short: Adaptive INDI
++        long: |-
++          Online estimate of the control effectiveness (per axis factor s, relative motor efficiency eta) used by
++          INDI. Frozen on ground, during saturation, INDI increment limit or fault, while the companion reports arm
++          motion (indi_arm_model.arm_moving) and while that message is older than MC_INDI_JQ_TOUT.
++          HARDWARE GATE: enable only once MC_INDI_ACT_DLY has been identified on the vehicle with an error of at
++          most 8 ms. A wrong delay biases s low in both directions (-1.5 % at 8 ms, -6 % at 16 ms, the unstable
++          side), and the eta box (MC_INDI_AD_EMIN/EMAX) is sized for that bias. Also identify MC_INDI_TAU_M /
++          MC_INDI_TAU_MD first. 0: unchanged INDI behaviour.
++      type: boolean
++      default: 0
++    MC_INDI_AD_DT:
++      description:
++        short: Adaptive INDI increment window
++      type: float
++      default: 0.02
++      min: 0.005
++      max: 0.05
++      unit: s
++      decimal: 3
++      increment: 0.001
++    MC_INDI_AD_DZ:
++      description:
++        short: Adaptive INDI dead zone
++        long: Minimum norm of the rotor thrust increments over the window for an update.
++      type: float
++      default: 0.2
++      min: 0.0
++      max: 5.0
++      unit: N
++      decimal: 2
++      increment: 0.05
++    MC_INDI_AD_MU_S:
++      description:
++        short: Adaptive INDI step size of s
++      type: float
++      default: 0.002
++      min: 0.0
++      max: 0.1
++      decimal: 4
++      increment: 0.0005
++    MC_INDI_AD_MU_E:
++      description:
++        short: Adaptive INDI step size of eta
++      type: float
++      default: 0.002
++      min: 0.0
++      max: 0.1
++      decimal: 4
++      increment: 0.0005
++    MC_INDI_AD_EMIN:
++      description:
++        short: Adaptive INDI lower bound of eta
++        long: |-
++          Box of the relative motor efficiencies. A static imbalance (CoM offset, fixed yaw trim) is a constant
++          torque that INDI rejects, it does not move eta; a real efficiency difference beyond 5 % is a hardware
++          fault (MC_INDI_AD_EBT reports it). +-5 % keeps the eigenvalues of G G_hat^-1 below 2 with a 20 % J(q)
++          error and a 6 % bias of s (aindi_projection.py).
++      type: float
++      default: 0.95
++      min: 0.5
++      max: 1.0
++      decimal: 3
++      increment: 0.01
++    MC_INDI_AD_EMAX:
++      description:
++        short: Adaptive INDI upper bound of eta
++        long: See MC_INDI_AD_EMIN.
++      type: float
++      default: 1.05
++      min: 1.0
++      max: 1.5
++      decimal: 3
++      increment: 0.01
++    MC_INDI_AD_JXMAX:
++      description:
++        short: Adaptive INDI upper bound of the roll inertia without J(q)
++        long: |-
++          Largest estimated inertia without J(q) (diagonal model). Must not exceed 1.5 x the smallest true inertia
++          over all arm poses. 0: MC_INDI_JXX. The lower bound is 0.5 MC_INDI_JXX (only slower).
++      type: float
++      default: 0.0
++      min: 0.0
++      max: 10.0
++      unit: kg m^2
++      decimal: 4
++      increment: 0.0001
++    MC_INDI_AD_JYMAX:
++      description:
++        short: Adaptive INDI upper bound of the pitch inertia without J(q)
++        long: See MC_INDI_AD_JXMAX. 0 = MC_INDI_JYY.
++      type: float
++      default: 0.0
++      min: 0.0
++      max: 10.0
++      unit: kg m^2
++      decimal: 4
++      increment: 0.0001
++    MC_INDI_AD_JZMAX:
++      description:
++        short: Adaptive INDI upper bound of the yaw inertia without J(q)
++        long: See MC_INDI_AD_JXMAX. 0 = MC_INDI_JZZ.
++      type: float
++      default: 0.0
++      min: 0.0
++      max: 10.0
++      unit: kg m^2
++      decimal: 4
++      increment: 0.0001
++    MC_INDI_AD_YAW:
++      description:
++        short: Adaptive INDI yaw row
++        long: Also estimate s of the yaw axis and the rotor inertia (MC_INDI_IR). Off by default.
++      type: boolean
++      default: 0
++    MC_INDI_AD_CG:
++      description:
++        short: Adaptive INDI CoM offset estimate
++        long: |-
++          Also estimate a CoM offset x, y (step MC_INDI_AD_MU_E, at most 5 cm). Without collective thrust or yaw
++          excitation it cannot be separated from a left / right or front / back eta pattern.
++      type: boolean
++      default: 0
++    MC_INDI_AD_EBT:
++      description:
++        short: Adaptive INDI abnormal motor efficiency time
++        long: |-
++          eta of a rotor at MC_INDI_AD_EMIN / EMAX continuously for this time while airborne: warning
++          "motor i efficiency abnormal" and the rotor flagged in indi_adapt_status.eta_abnormal (until disarm).
++          Check the motor, propeller and ESC calibration.
++      type: float
++      default: 5.0
++      min: 0.5
++      max: 60.0
++      unit: s
++      decimal: 1
++      increment: 0.5

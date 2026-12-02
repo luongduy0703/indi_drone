@@ -1,0 +1,132 @@
+From bdc1cb01bb90cfdc68b4117025ae55b178173e7d Mon Sep 17 00:00:00 2001
+From: luongduy <tranluongduy99@gmail.com>
+Date: Wed, 2 Dec 2026 17:29:09 +0700
+Subject: [PATCH] feat(msg): IndiArmModel (companion J(q)) and IndiAdaptStatus
+
+IndiArmModel: full inertia about the total CoM and the CoM offset of
+drone + arm (+ grasped object) computed by the companion from the arm
+URDF and the joint angles, subscribed over uXRCE-DDS
+(/fmu/in/indi_arm_model). IndiAdaptStatus: state of the adaptive INDI
+estimator and of the J(q) feed-forward, published at 10 Hz over DDS.
+Both logged at 50 Hz.
+---
+ msg/CMakeLists.txt                           |  2 ++
+ msg/IndiAdaptStatus.msg                      | 27 ++++++++++++++++++++
+ msg/IndiArmModel.msg                         | 21 +++++++++++++++
+ src/modules/logger/logged_topics.cpp         |  2 ++
+ src/modules/uxrce_dds_client/dds_topics.yaml |  7 +++++
+ 5 files changed, 59 insertions(+)
+ create mode 100644 msg/IndiAdaptStatus.msg
+ create mode 100644 msg/IndiArmModel.msg
+
+diff --git a/msg/CMakeLists.txt b/msg/CMakeLists.txt
+index 4e52329908..a5d817422f 100644
+--- a/msg/CMakeLists.txt
++++ b/msg/CMakeLists.txt
+@@ -121,6 +121,8 @@ set(msg_files
+ 	HealthReport.msg
+ 	HeaterStatus.msg
+ 	HoverThrustEstimate.msg
++	IndiAdaptStatus.msg
++	IndiArmModel.msg
+ 	IndiStatus.msg
+ 	InputRc.msg
+ 	InternalCombustionEngineControl.msg
+diff --git a/msg/IndiAdaptStatus.msg b/msg/IndiAdaptStatus.msg
+new file mode 100644
+index 0000000000..8398568d95
+--- /dev/null
++++ b/msg/IndiAdaptStatus.msg
+@@ -0,0 +1,27 @@
++# Adaptive INDI effectiveness estimate and J(q) feed-forward state (mc_rate_control, MC_INDI_AD_EN, MC_INDI_JQ_EN)
++
++uint64 timestamp                # [us] Time since system start
++
++bool adapt_enabled              # MC_INDI_AD_EN
++
++uint8 JQ_OFF = 0                # MC_INDI_JQ_EN 0: diagonal MC_INDI_JXX/JYY/JZZ
++uint8 JQ_VALID = 1              # inertia and CoM from indi_arm_model
++uint8 JQ_STALE = 2              # indi_arm_model older than MC_INDI_JQ_TOUT (or none yet): safe inertia, estimate frozen at nominal
++uint8 jq_state                  # [@enum JQ] Inertia model used by INDI
++float32 arm_model_age           # [s] Age of the last indi_arm_model, -1 if none received
++
++float32[3] inertia_diag         # [kg m^2] Diagonal of the inertia INDI uses (J(q) or nominal, divided by s)
++float32[3] cog                  # [m] CoM INDI takes the rotor moments about (J(q), plus the estimated offset)
++
++float32[3] s                    # [-] Per axis effectiveness factor (estimated inertia = J / s)
++float32[8] eta                  # [-] Relative thrust efficiency per rotor (sum = number of rotors)
++float32 rotor_inertia           # [kg m^2] Rotor inertia estimate (G2)
++float32[2] cg_offset            # [m] Estimated CoM offset x, y (MC_INDI_AD_CG)
++float32[3] error                # [rad/s^2] Prediction error of the angular acceleration increment
++
++uint16 freeze                   # [-] Freeze reasons, bitmask (IndiEffectivenessEstimator::FreezeReason)
++uint32 updates                  # [-] Samples that updated the estimate
++uint32 projection_hits          # [-] Updates that ended on a bound of the estimate box
++
++uint8 eta_at_bound              # [-] Rotors with eta at MC_INDI_AD_EMIN / EMAX, bitmask
++uint8 eta_abnormal              # [-] Rotors with eta at a bound for more than MC_INDI_AD_EBT, bitmask (latched until disarm)
+diff --git a/msg/IndiArmModel.msg b/msg/IndiArmModel.msg
+new file mode 100644
+index 0000000000..e575d1d8ca
+--- /dev/null
++++ b/msg/IndiArmModel.msg
+@@ -0,0 +1,21 @@
++# Mass properties of the vehicle with its manipulator, from the companion (J(q) feed-forward of INDI, MC_INDI_JQ_EN)
++#
++# Computed on the companion from the arm URDF and the joint angles (measured, or commanded until a measurement
++# exists), plus the fixed parts of the frame and the grasped object. Body frame FRD, about the total CoM.
++# Replaces a separate arm-motion hint: arm_moving freezes the adaptive INDI estimate.
++
++uint64 timestamp                # [us] Time since system start (PX4 time, uXRCE-DDS timesync)
++uint64 timestamp_sample         # [us] Time of the joint angles the model was computed from
++
++float32[6] inertia              # [kg m^2] Jxx Jyy Jzz Jxy Jxz Jyz about the total CoM, body FRD (NaN: not available)
++float32[3] cog                  # [m] Total CoM from the frame centre (thrust centre, CA_ROTOR origin), body FRD
++float32 mass                    # [kg] Total mass
++
++float32 payload_mass            # [kg] Grasped object included in inertia / cog, 0 if none
++float32[3] payload_position     # [m] CoM of the grasped object from the frame centre, body FRD
++
++uint8 SOURCE_COMMANDED = 0      # joint angles commanded to the servos
++uint8 SOURCE_MEASURED = 1       # joint angles measured (servo potentiometer ADC)
++uint8 source                    # [@enum SOURCE] Origin of the joint angles
++
++bool arm_moving                 # Arm in motion (or about to move): adaptive INDI estimate frozen
+diff --git a/src/modules/logger/logged_topics.cpp b/src/modules/logger/logged_topics.cpp
+index 5bae2d5893..893c6d1453 100644
+--- a/src/modules/logger/logged_topics.cpp
++++ b/src/modules/logger/logged_topics.cpp
+@@ -139,6 +139,8 @@ void LoggedTopics::add_default_topics()
+ 	add_topic("vehicle_air_data", 200);
+ 	add_topic("vehicle_angular_velocity", 20);
+ 	add_optional_topic("indi_status", 0);
++	add_optional_topic("indi_adapt_status", 20);
++	add_optional_topic("indi_arm_model", 20);
+ 	add_topic("vehicle_attitude", 50);
+ 	add_topic("vehicle_attitude_setpoint", 50);
+ 	add_topic("vehicle_command");
+diff --git a/src/modules/uxrce_dds_client/dds_topics.yaml b/src/modules/uxrce_dds_client/dds_topics.yaml
+index d7f8d77749..1e1bd5b25f 100644
+--- a/src/modules/uxrce_dds_client/dds_topics.yaml
++++ b/src/modules/uxrce_dds_client/dds_topics.yaml
+@@ -26,6 +26,10 @@ publications:
+     type: px4_msgs::msg::IndiStatus
+     rate_limit: 50.
+ 
++  - topic: /fmu/out/indi_adapt_status
++    type: px4_msgs::msg::IndiAdaptStatus
++    rate_limit: 10.
++
+   - topic: /fmu/out/hover_thrust_estimate
+     type: px4_msgs::msg::HoverThrustEstimate
+     rate_limit: 10.
+@@ -137,6 +141,9 @@ publications:
+ 
+ # Create uORB::Publication
+ subscriptions:
++  - topic: /fmu/in/indi_arm_model
++    type: px4_msgs::msg::IndiArmModel
++
+   - topic: /fmu/in/register_ext_component_request
+     type: px4_msgs::msg::RegisterExtComponentRequest
+ 

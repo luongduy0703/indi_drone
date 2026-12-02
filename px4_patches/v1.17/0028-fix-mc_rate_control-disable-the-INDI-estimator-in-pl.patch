@@ -1,0 +1,51 @@
+From b9b7a0455670693b95bfd89f3086c2e596b3db20 Mon Sep 17 00:00:00 2001
+From: luongduy <tranluongduy99@gmail.com>
+Date: Wed, 2 Dec 2026 18:15:39 +0700
+Subject: [PATCH] fix(mc_rate_control): disable the INDI estimator in place
+
+Assigning a default-constructed IndiEffectivenessEstimator put the
+estimator with its window buffer on the stack (4.7 KB frame, NuttX
+build error -Wframe-larger-than=2048).
+---
+ .../rate_control/indi_effectiveness_estimator.hpp  | 14 ++++++++++++++
+ .../mc_rate_control/MulticopterRateControl.cpp     |  2 +-
+ 2 files changed, 15 insertions(+), 1 deletion(-)
+
+diff --git a/src/lib/rate_control/indi_effectiveness_estimator.hpp b/src/lib/rate_control/indi_effectiveness_estimator.hpp
+index b122042b1d..5c2e563e28 100644
+--- a/src/lib/rate_control/indi_effectiveness_estimator.hpp
++++ b/src/lib/rate_control/indi_effectiveness_estimator.hpp
+@@ -188,6 +188,20 @@ public:
+ 	/** back to the nominal effectiveness (projected into the box), clears the window */
+ 	void reset();
+ 
++	/**
++	 * Adaptation off until the next configure() (in place: the estimator with its window buffer is too large
++	 * for a temporary on the NuttX stack)
++	 */
++	void disable()
++	{
++		_configured = false;
++		_jq_valid = false;
++		_head = 0;
++		_count = 0;
++		_status = Status{};
++		_status.freeze = FREEZE_DISABLED;
++	}
++
+ 	/**
+ 	 * Inertia model of the regression.
+ 	 * @param valid true: full inertia J(q) and CoM offset c(q) (body FRD, from the frame centre), s box with the
+diff --git a/src/modules/mc_rate_control/MulticopterRateControl.cpp b/src/modules/mc_rate_control/MulticopterRateControl.cpp
+index 1073064ff8..4cb697d042 100644
+--- a/src/modules/mc_rate_control/MulticopterRateControl.cpp
++++ b/src/modules/mc_rate_control/MulticopterRateControl.cpp
+@@ -236,7 +236,7 @@ MulticopterRateControl::configureIndiEstimator()
+ 	_indi_control.setThrustFiltersEnabled(enabled);
+ 
+ 	if (!enabled) {
+-		_indi_estimator = IndiEffectivenessEstimator{};
++		_indi_estimator.disable();
+ 		return;
+ 	}
+ 

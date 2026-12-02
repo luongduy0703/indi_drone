@@ -1,0 +1,423 @@
+From d2580a451bd117ab8f329a47873ce5a0f3af3ed4 Mon Sep 17 00:00:00 2001
+From: luongduy <tranluongduy99@gmail.com>
+Date: Wed, 2 Dec 2026 17:08:05 +0700
+Subject: [PATCH] feat(rate_control): INDI full inertia matrix, CoM offset,
+ rotor efficiencies
+
+Inertia model for the J(q) feed-forward of a manipulator and adaptive INDI:
+setInertiaMatrix (full J replaces the diagonal), setCog (rotor moments about the
+CoM), setRotorEfficiency (per rotor thrust efficiency in the effectiveness and
+the model torque), per rotor thrust filters on the roll / pitch and yaw chains
+(estimator regressors). Defaults are bitwise the previous output (test).
+---
+ src/lib/rate_control/indi_rate_control.cpp    | 104 ++++++++++++-
+ src/lib/rate_control/indi_rate_control.hpp    |  55 ++++++-
+ .../rate_control/indi_rate_control_test.cpp   | 139 ++++++++++++++++++
+ 3 files changed, 293 insertions(+), 5 deletions(-)
+
+diff --git a/src/lib/rate_control/indi_rate_control.cpp b/src/lib/rate_control/indi_rate_control.cpp
+index c3e0f26f90..abbc477864 100644
+--- a/src/lib/rate_control/indi_rate_control.cpp
++++ b/src/lib/rate_control/indi_rate_control.cpp
+@@ -64,6 +64,20 @@ void IndiRateControl::setFilterParams(const FilterParams &params)
+ 		_lpf_rate_dot[i].set_cutoff_frequency(params.loop_rate_hz, (i == 2) ? cutoff_yaw_hz : params.cutoff_hz);
+ 	}
+ 
++	for (int i = 0; i < MAX_ROTORS; i++) {
++		_lpf_thrust_rp[i].set_cutoff_frequency(params.loop_rate_hz, params.cutoff_hz);
++		_lpf_thrust_yaw[i].set_cutoff_frequency(params.loop_rate_hz, cutoff_yaw_hz);
++		_lpf_gyro_mirror_thrust[i].set_cutoff_frequency(params.gyro_rate_hz, params.gyro_cutoff_hz);
++
++		if (params.gyro_nf0_hz > 0.f) {
++			_nf0_gyro_mirror_thrust[i].setParameters(params.gyro_rate_hz, params.gyro_nf0_hz, params.gyro_nf0_bw);
++		}
++
++		if (params.gyro_nf1_hz > 0.f) {
++			_nf1_gyro_mirror_thrust[i].setParameters(params.gyro_rate_hz, params.gyro_nf1_hz, params.gyro_nf1_bw);
++		}
++	}
++
+ 	for (int i = 0; i < NUM_TORQUE_CHANNELS; i++) {
+ 		_lpf_tau[i].set_cutoff_frequency(params.loop_rate_hz, (i % 3 == 2) ? cutoff_yaw_hz : params.cutoff_hz);
+ 		_lpf_gyro_mirror[i].set_cutoff_frequency(params.gyro_rate_hz, params.gyro_cutoff_hz);
+@@ -104,6 +118,7 @@ bool IndiRateControl::setRotorGeometry(int num_rotors, const Vector3f position[]
+ 		}
+ 
+ 		_rotor_arm[i] = position[i].cross(a);
++		_cog_arm[i] = _cog.cross(a);
+ 		_rotor_axis[i] = a;
+ 		_rotor_dir[i] = (km[i] > 0.f) ? 1.f : ((km[i] < 0.f) ? -1.f : 0.f);
+ 	}
+@@ -193,7 +208,79 @@ void IndiRateControl::updateHoverEffectiveness()
+ 
+ Vector3f IndiRateControl::rotorMoment(int i) const
+ {
+-	return _rotor_arm[i] - _motor.km * _rotor_dir[i] * _rotor_axis[i];
++	// about the CoM: (p_i - cog) x a_i, _cog_arm is exactly 0 without an offset
++	return (_rotor_arm[i] - _cog_arm[i]) - _motor.km * _rotor_dir[i] * _rotor_axis[i];
++}
++
++void IndiRateControl::setCog(const Vector3f &cog)
++{
++	_cog = isFiniteVector(cog) ? cog : Vector3f{};
++
++	for (int i = 0; i < MAX_ROTORS; i++) {
++		_cog_arm[i] = _cog.cross(_rotor_axis[i]);
++	}
++}
++
++void IndiRateControl::setRotorEfficiency(const float eta[], int num)
++{
++	for (int i = 0; i < MAX_ROTORS; i++) {
++		const float e = (eta != nullptr && i < num) ? eta[i] : 1.f;
++		_eta[i] = (PX4_ISFINITE(e) && e > 0.f) ? e : 1.f;
++	}
++}
++
++void IndiRateControl::setThrustFiltersEnabled(bool enabled)
++{
++	if (enabled && !_thrust_filters) {
++		_thrust_filters = true;
++		resetThrustFilters();
++
++	} else if (!enabled) {
++		_thrust_filters = false;
++	}
++}
++
++void IndiRateControl::resetThrustFilters()
++{
++	for (int i = 0; i < MAX_ROTORS; i++) {
++		const float thrust = (i < _num_rotors) ? _motor.kf * _rotor_speed[i] * _rotor_speed[i] : 0.f;
++		_thrust_raw_prev[i] = thrust;
++		_nf0_gyro_mirror_thrust[i].reset(thrust);
++		_nf1_gyro_mirror_thrust[i].reset(thrust);
++		_lpf_gyro_mirror_thrust[i].reset(thrust);
++		_lpf_thrust_rp[i].reset(thrust);
++		_lpf_thrust_yaw[i].reset(thrust);
++		_thrust_rp_f[i] = thrust;
++		_thrust_yaw_f[i] = thrust;
++	}
++}
++
++void IndiRateControl::filterThrust()
++{
++	// same chain as the torque channels: half-sample average, gyro mirror (notch 0, notch 1, LPF), INDI LPF
++	for (int i = 0; i < _num_rotors; i++) {
++		const float thrust = _motor.kf * _rotor_speed[i] * _rotor_speed[i];
++		const float input = 0.5f * (thrust + _thrust_raw_prev[i]);
++		_thrust_raw_prev[i] = thrust;
++		float value = input;
++
++		for (int n = 0; n < _gyro_substeps; n++) {
++			value = input;
++
++			if (_nf0_enabled) {
++				value = _nf0_gyro_mirror_thrust[i].apply(value);
++			}
++
++			if (_nf1_enabled) {
++				value = _nf1_gyro_mirror_thrust[i].apply(value);
++			}
++
++			value = _lpf_gyro_mirror_thrust[i].apply(value);
++		}
++
++		_thrust_rp_f[i] = _lpf_thrust_rp[i].apply(value);
++		_thrust_yaw_f[i] = _lpf_thrust_yaw[i].apply(value);
++	}
+ }
+ 
+ float IndiRateControl::rotorSpeedCommand(float actuator) const
+@@ -230,7 +317,7 @@ Vector3f IndiRateControl::physicalTorque(const float rotor_speed[]) const
+ 	Vector3f torque{};
+ 
+ 	for (int i = 0; i < _num_rotors; i++) {
+-		torque += _motor.kf * rotor_speed[i] * rotor_speed[i] * rotorMoment(i);
++		torque += _eta[i] * _motor.kf * rotor_speed[i] * rotor_speed[i] * rotorMoment(i);
+ 	}
+ 
+ 	return torque;
+@@ -299,7 +386,7 @@ SquareMatrix3f IndiRateControl::effectiveness(const float rotor_speed[]) const
+ 	for (int i = 0; i < _num_rotors; i++) {
+ 		// a stopped rotor still gets the effectiveness of the idle speed, keeps M invertible on the ground
+ 		const float w = math::max(rotor_speed[i], idleRotorSpeed());
+-		const float dthrust_du = 2.f * _motor.kf * w * rotorSpeedDerivative(w);
++		const float dthrust_du = _eta[i] * 2.f * _motor.kf * w * rotorSpeedDerivative(w);
+ 		const Vector3f moment = rotorMoment(i) * dthrust_du;
+ 
+ 		for (int j = 0; j < 3; j++) {
+@@ -445,6 +532,10 @@ void IndiRateControl::reset(const Vector3f &rate, const float actuators[], int n
+ 	_tau_n_raw_prev = normalizedTorque(_rotor_speed);
+ 	resetFilters(_tau_raw_prev, _tau_n_raw_prev);
+ 
++	if (_thrust_filters) {
++		resetThrustFilters();
++	}
++
+ 	_rate_prev = isFiniteVector(rate) ? rate : Vector3f{};
+ 	_status.nu.zero();
+ 	_status.tau_cmd = _status.tau_f;
+@@ -487,6 +578,10 @@ Vector3f IndiRateControl::update(const Vector3f &rate, const Vector3f &rate_sp,
+ 	_tau_raw_prev = tau_raw;
+ 	_tau_n_raw_prev = tau_n_raw;
+ 
++	if (_thrust_filters) {
++		filterThrust();
++	}
++
+ 	// angular acceleration estimate, same final filter as the torque
+ 	const Vector3f rate_dot_raw = (rate - _rate_prev) / dt;
+ 	_rate_prev = rate;
+@@ -501,7 +596,8 @@ Vector3f IndiRateControl::update(const Vector3f &rate, const Vector3f &rate_sp,
+ 
+ 	// on ground the measured acceleration stays 0 whatever the torque, integrating increments on the
+ 	// achieved torque would wind up: use the memoryless proportional part only
+-	const Vector3f delta_tau = landed_hold ? _inertia.emult(_status.nu) : _inertia.emult(_status.nu - _status.rate_dot_f);
++	const Vector3f accel_error = landed_hold ? _status.nu : Vector3f(_status.nu - _status.rate_dot_f);
++	const Vector3f delta_tau = _full_inertia ? Vector3f(_inertia_matrix * accel_error) : _inertia.emult(accel_error);
+ 	const Vector3f tau_base = landed_hold ? Vector3f{} : _status.tau_f;
+ 	const Vector3f tau_n_base = landed_hold ? Vector3f{} : _status.tau_n_f;
+ 	_status.tau_cmd = tau_base + delta_tau;
+diff --git a/src/lib/rate_control/indi_rate_control.hpp b/src/lib/rate_control/indi_rate_control.hpp
+index 10ed40ff3d..8663dcc1d3 100644
+--- a/src/lib/rate_control/indi_rate_control.hpp
++++ b/src/lib/rate_control/indi_rate_control.hpp
+@@ -57,6 +57,14 @@
+  *   G2 = I_r / dt * sum(-dir_i axis_i dw_i/du_i) * mix: torque of a command change within one step;
+  *   tau_n_prev is the normalized torque of the actuators applied in the last step (whoever computed them).
+  *
++ * Inertia model (optional, J(q) of a manipulator and adaptive INDI, defaults keep the behaviour above bitwise):
++ *   J        diagonal (setInertia) or a full matrix (setInertiaMatrix): delta_tau = J (nu - rate_dot_f)
++ *   cog      CoM offset from the frame centre (setCog): rotor moments (p_i - cog) x a_i - km dir_i a_i
++ *   eta_i    relative thrust efficiency of rotor i (setRotorEfficiency): dT_i/du_i and the model torque scaled by eta_i
++ * The landed hold keeps the effectiveness at the hover point computed at the last setHoverActuator / voltage change.
++ * Rotor thrust filters (setThrustFiltersEnabled): kf w_i^2 of the motor model through the roll / pitch and the yaw
++ * filter chains (identical to the torque channels), regressors of the effectiveness estimator.
++ *
+  * References: Smeur, Chu, de Croon, "Adaptive Incremental Nonlinear Dynamic Inversion for Attitude
+  * Control of Micro Air Vehicles", JGCD 2016; Tal, Karaman, IEEE TCST 2021; Paparazzi stabilization_indi.
+  */
+@@ -121,9 +129,36 @@ public:
+ 	IndiRateControl() = default;
+ 	~IndiRateControl() = default;
+ 
+-	/** diagonal inertia [kg m^2] */
++	/** diagonal inertia [kg m^2], used while no full inertia matrix is set */
+ 	void setInertia(const matrix::Vector3f &inertia) { _inertia = inertia; }
+ 
++	/** full inertia matrix [kg m^2] (J(q) of the companion, MC_INDI_JQ_EN), replaces the diagonal until cleared */
++	void setInertiaMatrix(const matrix::SquareMatrix3f &inertia) { _inertia_matrix = inertia; _full_inertia = true; }
++	void clearInertiaMatrix() { _full_inertia = false; }
++	bool fullInertia() const { return _full_inertia; }
++
++	/** inertia used by the control law (diagonal as a matrix if no full matrix is set) */
++	matrix::SquareMatrix3f inertia() const { return _full_inertia ? _inertia_matrix : matrix::SquareMatrix3f(matrix::diag(_inertia)); }
++
++	/** CoM offset from the frame centre, body FRD [m]: rotor moments are taken about it (0: frame centre) */
++	void setCog(const matrix::Vector3f &cog);
++	const matrix::Vector3f &cog() const { return _cog; }
++
++	/** relative thrust efficiency per rotor (adaptive INDI), nullptr resets all to 1 */
++	void setRotorEfficiency(const float eta[], int num);
++
++	/** per rotor thrust filters for the effectiveness estimator (off by default, no cost when off) */
++	void setThrustFiltersEnabled(bool enabled);
++
++	/** filtered rotor thrusts kf w^2 [N] of the motor model, roll / pitch (yaw) filter chain, valid if enabled */
++	const float *thrustFilteredRollPitch() const { return _thrust_rp_f; }
++	const float *thrustFilteredYaw() const { return _thrust_yaw_f; }
++
++	/** rotor moment about the frame centre p_i x a_i - km dir_i a_i [m], thrust axis */
++	matrix::Vector3f rotorMomentNominal(int i) const { return _rotor_arm[i] - _motor.km * _rotor_dir[i] * _rotor_axis[i]; }
++	const matrix::Vector3f &rotorAxis(int i) const { return _rotor_axis[i]; }
++	float rotorInertia() const { return _motor.rotor_inertia; }
++
+ 	/** angular rate gains K [1/s] */
+ 	void setGains(const matrix::Vector3f &gains) { _gains = gains; }
+ 
+@@ -238,6 +273,10 @@ private:
+ 
+ 	// configuration
+ 	matrix::Vector3f _inertia{0.02389f, 0.02389f, 0.04400f};
++	matrix::SquareMatrix3f _inertia_matrix{};
++	bool _full_inertia{false};
++	matrix::Vector3f _cog{};
++	float _eta[MAX_ROTORS] {1.f, 1.f, 1.f, 1.f, 1.f, 1.f, 1.f, 1.f};
+ 	matrix::Vector3f _gains{25.f, 25.f, 12.f};
+ 	float _delta_limit{1.f};
+ 	float _hover_actuator{0.6f};
+@@ -252,6 +291,7 @@ private:
+ 
+ 	int _num_rotors{0};
+ 	matrix::Vector3f _rotor_arm[MAX_ROTORS] {};      ///< position x axis
++	matrix::Vector3f _cog_arm[MAX_ROTORS] {};        ///< cog x axis (0 without a CoM offset)
+ 	matrix::Vector3f _rotor_axis[MAX_ROTORS] {};     ///< unit thrust axis
+ 	float _rotor_dir[MAX_ROTORS] {};                 ///< sign(CA_ROTORn_KM), spin direction
+ 	matrix::Matrix<float, 3, MAX_ROTORS> _B_torque{}; ///< allocator effectiveness, torque rows
+@@ -284,5 +324,18 @@ private:
+ 	math::NotchFilter<float> _nf0_gyro_mirror[NUM_TORQUE_CHANNELS];
+ 	math::NotchFilter<float> _nf1_gyro_mirror[NUM_TORQUE_CHANNELS];
+ 
++	// rotor thrust filters (estimator regressors): gyro mirror shared, final LPF per chain
++	void filterThrust();
++	void resetThrustFilters();
++	bool _thrust_filters{false};
++	float _thrust_raw_prev[MAX_ROTORS] {};
++	float _thrust_rp_f[MAX_ROTORS] {};
++	float _thrust_yaw_f[MAX_ROTORS] {};
++	math::LowPassFilter2p<float> _lpf_thrust_rp[MAX_ROTORS];
++	math::LowPassFilter2p<float> _lpf_thrust_yaw[MAX_ROTORS];
++	math::LowPassFilter2p<float> _lpf_gyro_mirror_thrust[MAX_ROTORS];
++	math::NotchFilter<float> _nf0_gyro_mirror_thrust[MAX_ROTORS];
++	math::NotchFilter<float> _nf1_gyro_mirror_thrust[MAX_ROTORS];
++
+ 	Status _status{};
+ };
+diff --git a/src/lib/rate_control/indi_rate_control_test.cpp b/src/lib/rate_control/indi_rate_control_test.cpp
+index 906ed6716e..b37acafded 100644
+--- a/src/lib/rate_control/indi_rate_control_test.cpp
++++ b/src/lib/rate_control/indi_rate_control_test.cpp
+@@ -1328,3 +1328,142 @@ TEST(IndiRateControlTest, ActuatorDelayRotorInertiaYaw)
+ 		EXPECT_GT(no_g2.overshoot, 50.f);
+ 	}
+ }
++
++// drive two controllers with the same varying inputs, return the max abs difference of the outputs
++static float outputDifference(IndiRateControl &a, IndiRateControl &b, int steps = 400)
++{
++	float diff = 0.f;
++	float u[NUM_ROTORS];
++
++	for (int k = 0; k < steps; k++) {
++		const float t = k * DT;
++		const Vector3f rate{0.3f * sinf(5.f * t), -0.2f * sinf(3.f * t + 1.f), 0.1f * sinf(2.f * t)};
++		const Vector3f rate_sp{0.5f * sinf(2.f * t), 0.f, 0.2f};
++
++		for (int i = 0; i < NUM_ROTORS; i++) {
++			u[i] = U_HOVER + 0.05f * sinf(7.f * t + i);
++		}
++
++		const Vector3f ta = a.update(rate, rate_sp, Vector3f(), u, NUM_ROTORS, nullptr, DT);
++		const Vector3f tb = b.update(rate, rate_sp, Vector3f(), u, NUM_ROTORS, nullptr, DT);
++		diff = fmaxf(diff, (ta - tb).abs().max());
++	}
++
++	return diff;
++}
++
++TEST(IndiRateControlTest, InertiaModelDefaultsUnchanged)
++{
++	// a diagonal inertia matrix, a zero CoM offset, unit efficiencies and the thrust filters on: bitwise the
++	// output of the diagonal model
++	IndiRateControl reference;
++	IndiRateControl model;
++	setupIndi(reference, INERTIA);
++	setupIndi(model, INERTIA);
++	model.setInertiaMatrix(SquareMatrix3f(diag(INERTIA)));
++	model.setCog(Vector3f());
++	const float eta[NUM_ROTORS] {1.f, 1.f, 1.f, 1.f};
++	model.setRotorEfficiency(eta, NUM_ROTORS);
++	model.setThrustFiltersEnabled(true);
++	EXPECT_EQ(outputDifference(reference, model), 0.f);
++
++	// off-diagonal inertia changes the output, clearing it restores the diagonal model
++	IndiRateControl coupled;
++	IndiRateControl reference2;
++	setupIndi(coupled, INERTIA);
++	setupIndi(reference2, INERTIA);
++	SquareMatrix3f j = diag(INERTIA);
++	j(0, 2) = j(2, 0) = -0.004f;
++	coupled.setInertiaMatrix(j);
++	EXPECT_GT(outputDifference(reference2, coupled), 1e-4f);
++	coupled.clearInertiaMatrix();
++	coupled.reset(Vector3f(), nullptr, 0);
++	reference2.reset(Vector3f(), nullptr, 0);
++	EXPECT_EQ(outputDifference(reference2, coupled), 0.f);
++}
++
++TEST(IndiRateControlTest, InertiaModelCogAndEfficiency)
++{
++	IndiRateControl indi;
++	setupIndi(indi, INERTIA);
++	float w[NUM_ROTORS];
++
++	for (int i = 0; i < NUM_ROTORS; i++) {
++		w[i] = W_MIN + (W_MAX - W_MIN) * U_HOVER;
++	}
++
++	const float thrust = KF * w[0] * w[0];
++	EXPECT_LT(indi.physicalTorque(w).abs().max(), 1e-5f);
++
++	// equal thrusts about a CoM offset c: torque = sum (p_i - c) x (-T e_z) = (4 T c_y, -4 T c_x, 0) (FRD)
++	const Vector3f cog{0.02f, -0.01f, 0.03f};
++	indi.setCog(cog);
++	const Vector3f tau = indi.physicalTorque(w);
++	EXPECT_NEAR(tau(0), 4.f * thrust * cog(1), 1e-5f);
++	EXPECT_NEAR(tau(1), -4.f * thrust * cog(0), 1e-5f);
++	EXPECT_NEAR(tau(2), 0.f, 1e-5f);
++
++	// the local effectiveness is the derivative of that torque: finite difference of a roll command
++	const SquareMatrix3f m = indi.effectiveness(w);
++	float w_plus[NUM_ROTORS];
++	const float du = 1e-3f;
++
++	for (int i = 0; i < NUM_ROTORS; i++) {
++		w_plus[i] = w[i] + (W_MAX - W_MIN) * du * indi.mix()(i, 0);
++	}
++
++	const Vector3f fd = (indi.physicalTorque(w_plus) - tau) / du;
++
++	for (int j = 0; j < 3; j++) {
++		EXPECT_NEAR(fd(j), m(j, 0), 0.02f * fabsf(m(0, 0)));
++	}
++
++	// rotor efficiency: torque of rotor 0 scaled, others unchanged
++	indi.setCog(Vector3f());
++	const float eta[NUM_ROTORS] {1.1f, 0.9f, 1.f, 1.f};
++	indi.setRotorEfficiency(eta, NUM_ROTORS);
++	const Vector3f tau_eta = indi.physicalTorque(w);
++	Vector3f expected{};
++
++	for (int i = 0; i < NUM_ROTORS; i++) {
++		expected += eta[i] * thrust * (POSITION[i].cross(AXIS[i]) - KM * (CA_KM[i] > 0.f ? 1.f : -1.f) * AXIS[i]);
++	}
++
++	EXPECT_LT((tau_eta - expected).abs().max(), 1e-5f);
++	indi.setRotorEfficiency(nullptr, 0);
++	EXPECT_LT(indi.physicalTorque(w).abs().max(), 1e-5f);
++}
++
++TEST(IndiRateControlTest, ThrustFiltersSynchronized)
++{
++	// the rotor thrust channels follow the torque channels: sum of the filtered thrusts times the rotor moments
++	// equals the filtered physical torque (linear filters, same chain)
++	IndiRateControl indi;
++	setupIndi(indi, INERTIA, 40.f, GAINS_DEFAULT, 0.f, 10.f);
++	indi.setThrustFiltersEnabled(true);
++	float u[NUM_ROTORS] {U_HOVER, U_HOVER, U_HOVER, U_HOVER};
++	indi.reset(Vector3f(), u, NUM_ROTORS);
++	const float w_hover = W_MIN + (W_MAX - W_MIN) * U_HOVER;
++	EXPECT_NEAR(indi.thrustFilteredRollPitch()[0], KF * w_hover * w_hover, 1e-4f);
++
++	for (int k = 0; k < 300; k++) {
++		const float t = k * DT;
++
++		for (int i = 0; i < NUM_ROTORS; i++) {
++			u[i] = U_HOVER + 0.1f * sinf(9.f * t + 2.f * i);
++		}
++
++		indi.update(Vector3f(), Vector3f(), Vector3f(), u, NUM_ROTORS, nullptr, DT);
++		Vector3f tau_rp{};
++		Vector3f tau_yaw{};
++
++		for (int i = 0; i < NUM_ROTORS; i++) {
++			tau_rp += indi.thrustFilteredRollPitch()[i] * indi.rotorMomentNominal(i);
++			tau_yaw += indi.thrustFilteredYaw()[i] * indi.rotorMomentNominal(i);
++		}
++
++		EXPECT_NEAR(tau_rp(0), indi.status().tau_f(0), 1e-4f);
++		EXPECT_NEAR(tau_rp(1), indi.status().tau_f(1), 1e-4f);
++		EXPECT_NEAR(tau_yaw(2), indi.status().tau_f(2), 1e-5f);
++	}
++}
