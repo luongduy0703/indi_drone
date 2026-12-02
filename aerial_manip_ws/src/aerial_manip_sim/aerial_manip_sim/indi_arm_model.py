@@ -18,6 +18,8 @@ estimator window and the servo settling).
 The model (yaml, indi_sim/export_arm_mass_model.py): fixed composite of the frame (mass, com, inertia; base_link FLU
 about its com), arm mount (yaw, xyz of the arm root in base_link) and the URDF. Output in body FRD, CoM from the frame
 centre (base_link origin = rotor plane centre).
+
+Test hook: std_msgs/Bool on ~/suspend (true) stops publishing, as a lost companion link (SITL J(q) dropout tests).
 """
 
 import math
@@ -30,7 +32,7 @@ from px4_msgs.msg import IndiArmModel
 from rclpy.node import Node
 from rclpy.qos import DurabilityPolicy, HistoryPolicy, QoSProfile, ReliabilityPolicy
 from sensor_msgs.msg import JointState
-from std_msgs.msg import Float32
+from std_msgs.msg import Bool, Float32
 
 from aerial_manip_sim.arm_model import ArmModel, composite, rot_axis
 
@@ -101,6 +103,8 @@ class IndiArmModelNode(Node):
         if self.get_parameter("commanded_topic").value:
             self.create_subscription(JointState, self.get_parameter("commanded_topic").value, self.on_commanded, 10)
         self.create_subscription(Float32, "~/payload_mass", self.on_payload, 10)
+        self.suspended = False
+        self.create_subscription(Bool, "~/suspend", lambda m: setattr(self, "suspended", bool(m.data)), 10)
         px4 = QoSProfile(depth=1, reliability=ReliabilityPolicy.BEST_EFFORT, durability=DurabilityPolicy.VOLATILE,
                          history=HistoryPolicy.KEEP_LAST)
         self.pub = self.create_publisher(IndiArmModel, self.get_parameter("output_topic").value, px4)
@@ -169,7 +173,8 @@ class IndiArmModelNode(Node):
         msg.payload_position = [float(v) for v in p_obj]
         msg.source = source
         msg.arm_moving = bool(moving)
-        self.pub.publish(msg)
+        if not self.suspended:
+            self.pub.publish(msg)
 
 
 def main():
