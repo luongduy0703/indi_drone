@@ -45,6 +45,7 @@ POSES = {  # name -> J1..J4 [rad]
 def thrust_cfg(cfg, t_max_n, v_ref, v, trim=0.0, object_mass=None):
     return {"mass": cfg["mass"], "t_max": t_max_n, "v_ref": v_ref, "v_land": v, "t_min": cfg["t_min"],
             "rotor_xy": cfg["rotor_xy"], "km": cfg["km"], "mount_yaw": cfg["arm"]["mount_yaw"],
+            "mount_xy": cfg["arm"].get("mount_xy", [0.0, 0.0]),
             "object_mass": cfg["arm"]["object_mass"] if object_mass is None else object_mass, "hover_trim": trim}
 
 

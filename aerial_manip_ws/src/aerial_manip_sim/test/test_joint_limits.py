@@ -15,8 +15,12 @@ HOME = [0.0, 0.524, -1.571, 0.0]
 STRETCHED = [0.0, 1.5708, 0.0, 0.0]
 
 
-def lim():
-    return JointLimits(URDF.read_text(), yaml.safe_load(CFG.read_text()))
+def lim(thrust=False):
+    """thrust False: the fixed capacity_nm (the approved P7-0 / P7-1 tables), True: the T/W model of the config"""
+    cfg = yaml.safe_load(CFG.read_text())
+    if not thrust:
+        cfg.pop("thrust", None)
+    return JointLimits(URDF.read_text(), cfg)
 
 
 @needs_model
@@ -185,3 +189,38 @@ def test_j1_inertia_table_is_conservative():
         assert exact * 0.999 <= table <= exact * 1.25 + 2e-4
     assert m.joint_inertia("Revolute_Joint_1", [0, -0.3, 0.2, 0]) == pytest.approx(
         m.inertia("Revolute_Joint_1", [0, -0.3, 0.2, 0]))  # outside the table: computed
+
+
+@needs_model
+def test_thrust_model_capacity_and_static_moment():
+    """F450 T/W review 2026-12-02: capacity from T/W at the landing voltage, the static moment takes its share"""
+    m = lim(thrust=True)
+    th = m.thrust
+    assert th.tw == pytest.approx(1.36, abs=0.01)                 # 0.90 kgf at 11.1 V -> 10.8 V, 2.5 kg
+    assert m.capacity["pitch"] == pytest.approx(1.26, abs=0.01)
+    assert m.static_utilisation(HOME) < 0.05
+    u_fwd = m.static_utilisation(STRETCHED)
+    assert 0.6 < u_fwd < 0.8                                      # horizontal forward: ~2/3 of the margin
+    assert m.static_utilisation([0.785, 1.5708, 0.0, 0.0]) > u_fwd  # diagonal: roll and pitch on the same motor
+    assert m.reach_ok(HOME) and not m.reach_ok(STRETCHED)
+    # the reaction budget shrinks with the static moment
+    v_home, a_home = m.limits(HOME)
+    v_str, a_str = m.limits(STRETCHED)
+    assert a_str[1] == pytest.approx(a_home[1] * (1 - u_fwd) / (1 - m.static_utilisation(HOME)), rel=1e-6)
+
+
+@needs_model
+def test_thrust_model_trim_and_voltage():
+    cfg = yaml.safe_load(CFG.read_text())
+    base = JointLimits(URDF.read_text(), cfg)
+    cfg["thrust"]["hover_trim"] = 0.23                            # the real drone's logs 867-933
+    trimmed = JointLimits(URDF.read_text(), cfg)
+    assert trimmed.static_utilisation(HOME) > 0.5 and not trimmed.reach_ok([0.0, 0.785, -0.785, 0.0])
+    cfg["thrust"]["hover_trim"] = 0.0
+    cfg["thrust"]["v_land"] = 12.6
+    full = JointLimits(URDF.read_text(), cfg)
+    assert full.capacity["roll"] > 2 * base.capacity["roll"]
+    assert full.static_utilisation(STRETCHED) < base.static_utilisation(STRETCHED)
+    cfg["thrust"]["mass"] = 5.0                                   # T/W 0.95 at 12.6 V: no margin
+    with pytest.raises(ValueError):
+        JointLimits(URDF.read_text(), cfg)

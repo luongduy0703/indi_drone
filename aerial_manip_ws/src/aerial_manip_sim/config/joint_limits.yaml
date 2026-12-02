@@ -1,8 +1,26 @@
 # Arm joint limits from a reaction torque budget (aerial_manip_sim/joint_limits.py; P7-0 decision 4, approved
 # 2026-10-27; indi_sim results/P70_REPORT.md 6.3). Used by drone_task_manager (trajectory profiles) and arm_servo
 # (output limiter): one set of numbers.
-# Drone torque capacity at hover thrust, f450_arm (indi_sim gz/f450_arm/make_f450_arm.py report). Real drone: replace.
-capacity_nm: {roll: 3.70, pitch: 3.70, yaw: 0.419}   # x500_arm was 3.00 / 3.00 / 0.276
+# Drone torque capacity from the thrust-to-weight (F450 T/W review 2026-12-02, joint_limits.py ThrustBudget,
+# indi_sim tw_budget.py): replaces capacity_nm. Real drone: t_max / v_ref from the thrust stand, hover_trim from the
+# flight logs (indi_sim ulog_tw_estimate.py), nothing else changes.
+thrust:
+  mass: 2.5               # kg take-off with the arm (user)
+  t_max: 8.83             # N per motor at v_ref: 0.90 kgf, SunnySky X2212-13 datasheet (1045 between APC1038 / APC1047)
+  v_ref: 11.1             # V
+  v_land: 10.8            # V loaded: capacity at the landing voltage (T_max ~ V^2), T/W 1.36
+  t_min: 0.25             # N at idle, estimate
+  rotor_xy: 0.1414        # m
+  km: 0.016               # m, estimate
+  mount_yaw: 1.570796     # arm root -> body (indi_sim config/f450_arm.yaml)
+  mount_xy: [-0.0108, 0.0]  # arm root in the body frame (make_f450_arm.py report)
+  object_mass: 0.03       # kg at the finger pads (sim ball)
+  hover_trim: 0.0         # sim; the real drone 0.23 (most loaded / mean motor - 1, logs 867-933): fix it first
+  # reach limit: static moment (+ trim) <= static_max of the per motor margin. T/W at v_land 1.25..1.35 class
+  # (restricted): 0.5 keeps the horizontal arm out (forward 68 %, sideways 66 %, diagonal 93 % at 10.8 V)
+  static_max: 0.5
+# fixed capacity, used only without `thrust` (x500_arm was 3.00 / 3.00 / 0.276, F450 at 2.07 kg 3.70 / 3.70 / 0.419)
+capacity_nm: {roll: 3.70, pitch: 3.70, yaw: 0.419}
 budget: 0.5             # share of the capacity the arm's reaction may take per axis
 rise_time: 0.035        # s, servo speed step (sim estimate, P7-0 6.3); measure the real servos on the bench
 servo_speed: 6.98       # rad/s, MG996R 0.15 s/60 deg (servo_model max_speed)

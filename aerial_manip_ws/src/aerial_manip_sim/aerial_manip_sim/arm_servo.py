@@ -645,6 +645,13 @@ class ArmServo(Node):
             info["limited"] = round(float(np.max(np.abs(q - q_des))), 4)
         else:
             q = np.array(q_des, float)
+        # reach limit of the thrust budget: no step further out than the limit (moving back in is always allowed)
+        lim = self.limiter.lim if self.limiter is not None else None
+        if lim is not None and lim.thrust is not None and not lim.reach_ok(q) and \
+                lim.static_utilisation(q) > lim.static_utilisation(self.q_out):
+            info["reach"] = round(lim.static_utilisation(q), 3)
+            q = np.array(self.q_out, float)
+            self.limiter.reset(q)
         q, projected = self.clear_of_drone(self.q_out, q, info)
         if projected:
             info["obstacle"] = True

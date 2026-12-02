@@ -313,6 +313,17 @@ class TaskManager(Node):
         # homed by arm_motion); not otherwise: with arm_servo the joints carry the compensation, the plan does not
         if start is None or (None not in measured and np.max(np.abs(np.subtract(start, measured))) > 0.5):
             start = measured
+        if group == 'arm' and self.limits is not None:
+            # reach limit of the thrust budget (joint_limits thrust.static_max): the path is piecewise linear in the
+            # joints, its ends and middles are checked (the same points as the speed limits)
+            pts = ([start] if None not in start else []) + targets
+            checks = pts + [list((np.array(a) + np.array(b)) / 2) for a, b in zip(pts, pts[1:])]
+            far = [q for q in checks if not self.limits.reach_ok(q)]
+            if far:
+                u = max(self.limits.static_utilisation(q) for q in far)
+                self.get_logger().error(f'arm move refused: out of reach (static moment {u:.0%} of the motor '
+                                        f'margin > {self.limits.thrust.static_max:.0%}, joint_limits thrust)')
+                return False
         if group == 'arm' and self.limits is not None and None not in start:
             times, targets = profile(self.limits, [start] + targets, dt=0.02, min_time=duration)
             duration = times[-1]
