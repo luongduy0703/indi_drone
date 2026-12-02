@@ -157,6 +157,12 @@ def main():
     ap.add_argument("--jq-s-box", type=float, nargs=2, default=[0.8, 1.5],
                     help="residual s box with J(q): J_hat = J(q) / s, s_min > 0.67 x J(q) / J_true keeps the 1.5 rule")
     ap.add_argument("--jq-eta-widths", type=float, nargs="+", default=[0.1, 0.2])
+    ap.add_argument("--jq-safe", type=float, default=1.2,
+                    help="stale J(q): safe J_hat = jq_safe x J_true_min (MC_INDI_JQ_SJX/Y/Z, approved 2026-12-02)")
+    ap.add_argument("--jq-smax", type=float, default=1.5, help="MC_INDI_JQ_SMAX: s box [1, smax] with J(q)")
+    ap.add_argument("--hw-eta", type=float, default=0.05, help="worst case W: eta_hat box (MC_INDI_AD_EMIN/EMAX)")
+    ap.add_argument("--s-bias", type=float, default=-0.06,
+                    help="worst case W: relative bias of s_hat (ACT_DLY 16 ms wrong: -6 %%; 8 ms: -1.5 %%)")
     ap.add_argument("--out", default=str(SIM / "results" / "aindi_projection.json"))
     args = ap.parse_args()
 
@@ -276,6 +282,28 @@ def main():
         verts = eta_vertices(1 - w, 1 + w) if w > 0 else [np.ones(4)]
         results[f"S stale J(q): safe J_hat = margin x J_true_min, eta_hat frozen in [{1 - w:g}, {1 + w:g}]"] = summary(
             [(p, et, s_rule_fixed, eh) for p in key for et in true_etas for eh in verts])
+
+    # worst case of the hardware gate (2026-12-02 review, item 4): J(q) with the URDF +-jq_error per axis, the
+    # estimator converged on the residual (s_exact = 1 / (1 + j_err)) but biased by s_bias (wrong ACT_DLY: s_hat
+    # low = J_hat high = the dangerous direction), true eta and eta_hat anywhere in the +-hw_eta box (beyond it: a
+    # hardware fault, eta_abnormal). (a) bias before the projection [1, jq_smax], (b) bias after it (conservative).
+    hw = args.hw_eta
+    hw_verts = eta_vertices(1 - hw, 1 + hw)
+    hw_true = [np.ones(4)] + hw_verts
+    for tag, biased in (("a", lambda s0: np.clip((1 + args.s_bias) * s0, 1.0, args.jq_smax)),
+                        ("b", lambda s0: (1 + args.s_bias) * np.clip(s0, 1.0, args.jq_smax))):
+        results[f"W{tag} J(q) +-{e:g} error, s_hat {100 * args.s_bias:+g} % "
+                f"({'before' if tag == 'a' else 'after'} the [1, {args.jq_smax:g}] box), eta true / hat in "
+                f"[{1 - hw:g}, {1 + hw:g}]"] = summary(
+            [(p, et, biased(1 / (1 + je)), eh, True, je) for p in key for et in hw_true for eh in hw_verts
+             for je in j_errs])
+    s_safe = J_nom / (args.jq_safe * J_min)
+    results[f"Ws stale J(q): safe J_hat = {args.jq_safe:g} x J_true_min, eta true / hat in [{1 - hw:g}, {1 + hw:g}]"] = \
+        summary([(p, et, s_safe, eh) for p in key for et in hw_true for eh in hw_verts])
+    results[f"Wf J(q) +-{e:g}, s_hat {100 * args.s_bias:+g} %, eta_hat in [{1 - hw:g}, {1 + hw:g}], true eta_1 "
+            f"{args.eta[0]:g} / {args.eta[1]:g} (motor fault beyond the box)"] = summary(
+        [(p, et, (1 + args.s_bias) * np.clip(1 / (1 + je), 1.0, args.jq_smax), eh, True, je) for p in key
+         for et in true_etas[1:] for eh in hw_verts for je in j_errs])
 
     out = {"airframe": Path(args.airframe).name, "joint_ranges_deg": {j: np.degrees(limits[j]).round(1).tolist()
                                                                        for j in JOINTS}, "J_nom": J_nom.tolist(), "poses": len(poses),
