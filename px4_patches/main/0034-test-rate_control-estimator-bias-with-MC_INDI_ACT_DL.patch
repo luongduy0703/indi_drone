@@ -1,0 +1,84 @@
+From 3b8fdb39a72f51e32da7e4968fe67173e66e8329 Mon Sep 17 00:00:00 2001
+From: luongduy <tranluongduy99@gmail.com>
+Date: Wed, 2 Dec 2026 16:16:21 +0700
+Subject: [PATCH] test(rate_control): estimator bias with MC_INDI_ACT_DLY set
+ wrong by +-8 / +-16 ms
+
+---
+ .../indi_effectiveness_estimator_test.cpp     | 44 +++++++++++++++++--
+ 1 file changed, 40 insertions(+), 4 deletions(-)
+
+diff --git a/src/lib/rate_control/indi_effectiveness_estimator_test.cpp b/src/lib/rate_control/indi_effectiveness_estimator_test.cpp
+index e9b27d3750..dd6a802d41 100644
+--- a/src/lib/rate_control/indi_effectiveness_estimator_test.cpp
++++ b/src/lib/rate_control/indi_effectiveness_estimator_test.cpp
+@@ -92,6 +92,7 @@ struct Sim {
+ 	Excitation exc{};
+ 	IndiEffectivenessEstimator est{};
+ 	IndiEffectivenessEstimator::Params params{};
++	int model_delay_steps{0};                ///< delay of the motor model input (MC_INDI_ACT_DLY) [samples]
+ 
+ 	math::LowPassFilter2p<float> lpf_rate_dot[3];
+ 	math::LowPassFilter2p<float> lpf_t_rp[N];
+@@ -193,15 +194,17 @@ struct Sim {
+ 			s.rate_dot_f(j) = lpf_rate_dot[j].apply(raw);
+ 		}
+ 
+-		// model side: kf w^2 of the motor model (no delay), same filters
++		// model side: kf w^2 of the motor model delayed by MC_INDI_ACT_DLY (model_delay_steps), same filters
+ 		float g2_model = 0.f;
++		const int md = model_delay_steps;
+ 
+ 		for (int i = 0; i < N; i++) {
+-			const float thrust = KF * w[i] * w[i];
++			const float wm = w_hist[md][i];
++			const float thrust = KF * wm * wm;
+ 			s.thrust_rp_f[i] = lpf_t_rp[i].apply(thrust);
+ 			s.thrust_yaw_f[i] = lpf_t_y[i].apply(thrust);
+-			g2_model += -DIR[i] * (w[i] - w_prev[i]) / dt;
+-			w_prev[i] = w[i];
++			g2_model += -DIR[i] * (wm - w_prev[i]) / dt;
++			w_prev[i] = wm;
+ 		}
+ 
+ 		s.g2_yaw_f = lpf_g2.apply(g2_model);
+@@ -471,6 +474,39 @@ TEST(IndiEffectivenessEstimatorTest, UnmodelledDelayBias)
+ 	}
+ }
+ 
++TEST(IndiEffectivenessEstimatorTest, WrongActuatorDelay)
++{
++	// true actuator delay 16 ms (4 cycles at 250 Hz), MC_INDI_ACT_DLY set 0 / 8 / 16 / 24 / 32 ms: error -16 / -8 /
++	// 0 / +8 / +16 ms. A misaligned regressor attenuates the fit: s biased LOW (G_hat < G, the dangerous direction)
++	// for both signs, eta distorted. Reported for the adaptive INDI report (bias per ms of ACT_DLY error).
++	float bias[5] {};
++	const int errs[5] {-4, -2, 0, 2, 4};
++
++	for (int k = 0; k < 5; k++) {
++		Sim sim;
++		sim.params = testParams();
++		sim.truth.delay_steps = 4;
++		sim.model_delay_steps = 4 + errs[k];
++		sim.truth.eta[0] = 1.1f;
++		sim.truth.inertia = Vector3f{J_NOM(0) * 0.9f, J_NOM(1) * 1.1f, J_NOM(2)};
++		sim.setup();
++		sim.run(90.f);
++		char label[48];
++		snprintf(label, sizeof(label), "ACT_DLY error %+d ms", errs[k] * 4);
++		sim.print(label);
++		const auto &st = sim.est.status();
++		bias[k] = 0.5f * (st.s(0) / sim.sTarget(0) + st.s(1) / sim.sTarget(1)) - 1.f;
++		printf("  s bias (roll / pitch mean) %+.1f %%, eta1 %.3f (target %.3f)\n", (double)(100.f * bias[k]),
++		       (double)st.eta[0], (double)sim.etaTarget(0));
++	}
++
++	EXPECT_NEAR(bias[2], 0.f, 0.01f);           // ACT_DLY right: no bias
++	EXPECT_LT(bias[0], bias[1]);                // the larger the error, the lower s
++	EXPECT_LT(bias[4], bias[3]);
++	EXPECT_LT(bias[0], -0.02f);                 // 16 ms either way: biased low, the dangerous direction
++	EXPECT_LT(bias[4], -0.02f);
++}
++
+ TEST(IndiEffectivenessEstimatorTest, DeadZone)
+ {
+ 	// excitation far below the dead zone: no update, estimate stays nominal
