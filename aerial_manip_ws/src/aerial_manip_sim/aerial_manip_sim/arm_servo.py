@@ -68,6 +68,12 @@ reach every command from the same side (OneSidedApproach: overshoot against d th
 the servos leaves a repeatable offset instead of +-half a band; one_sided_offset_deg removes it. d is chosen at the
 start so that the overshoot raises the tool point; while the fingers close only the offset is applied (no overshoot).
 
+INDI oscillation fault (2026-12-02): PX4 sets indi_status.osc_fault when its oscillation detector switched the rate
+control from INDI to PID (MC_INDI_OSC_*). The arm then takes over from the plan: held where it is for osc_hold s
+(moving the CoM while the controller changes adds a disturbance; in SITL a 2 s arm move during the oscillation tipped
+the drone to 47-61 deg), then moved home linearly in osc_home_time s through the joint limiter, and held there until
+the fault clears (PX4 clears it at disarm). The plan of task_manager is ignored meanwhile.
+
 /servo/state (String JSON, every sample): t, truth age, compute time, compensated or why not, base offset, weight,
 held (IK failed), limited (rad, largest limiter cut), clearance_mm and obstacle (projected)
 /servo/command (JointState): the joints sent (latency analysis against /joint_states)
@@ -88,7 +94,7 @@ from rclpy.action import ActionServer, CancelResponse, GoalResponse
 from rclpy.callback_groups import MutuallyExclusiveCallbackGroup, ReentrantCallbackGroup
 from rclpy.executors import MultiThreadedExecutor
 from rclpy.node import Node
-from px4_msgs.msg import VehicleOdometry
+from px4_msgs.msg import IndiStatus, VehicleOdometry
 from rclpy.qos import DurabilityPolicy, HistoryPolicy, QoSProfile, ReliabilityPolicy
 from sensor_msgs.msg import JointState
 from std_msgs.msg import Bool, String
@@ -298,6 +304,9 @@ class ArmServo(Node):
         p("vision_timeout", 0.2)                # s, pose_source vision: pose age before the EV fallback
         p("grasp_radius", 0.04)                 # m, planned tool point to planned object: ball record shift
         p("max_shift", 0.02)                    # m, per correction (record shift, residual)
+        p("osc_hold", 2.0)                      # s, INDI oscillation fault: arm held still
+        p("osc_home_time", 4.0)                 # s, then moved home in this time
+        p("osc_home", [0.0, 0.523599, -1.570796, 0.0])  # rad, home (rest on the drone)
         p("residual_alpha", 0.3)                # low-pass of the gripper marker residual
         p("object_height", 0.025)               # m, task_manager's
         p("fusion_tau", 0.5)                    # s, pose_source vision: the vision pulls the odometry offset (step 2)
@@ -371,6 +380,9 @@ class ArmServo(Node):
         sub(JointState, "/joint_states", lambda msg: self.q_meas.update(zip(msg.name, msg.position)), 10,
             callback_group=inputs)
         sub(String, "/task/state", self.on_task_state, 10, callback_group=inputs)
+        self.osc_t0, self.osc_q0 = None, None
+        sub(IndiStatus, px4_topic(IndiStatus, "/fmu/out/indi_status"), self.on_indi_status, PX4_QOS,
+            callback_group=inputs)
         sub(Bool, "/manip/arm_unlocked", lambda msg: setattr(self, "unlocked", msg.data), LATCHED, callback_group=inputs)
         sub(Bool, "/manip/arm_home_request", lambda msg: setattr(self, "home_req", msg.data), LATCHED,
             callback_group=inputs)
@@ -618,8 +630,38 @@ class ArmServo(Node):
         self.checked = None
         return q, True
 
+    def on_indi_status(self, msg):
+        if msg.osc_fault and self.osc_t0 is None:
+            self.osc_t0 = self.now()
+            self.get_logger().error("INDI oscillation fault (PX4 fell back to PID): arm held, then home")
+        elif not msg.osc_fault and self.osc_t0 is not None:
+            self.osc_t0, self.osc_q0 = None, None
+            self.get_logger().info("INDI oscillation fault cleared")
+
+    def osc_reaction(self, t):
+        """hold the arm still, then home (linear, through the limiter); returns the joints sent"""
+        if self.osc_q0 is None:
+            q_now = self.q_out if self.q_out is not None else \
+                np.array([self.q_meas.get(j, h) for j, h in zip(ARM_JOINTS, self.get_parameter("osc_home").value)])
+            self.osc_q0 = np.array(q_now, float)
+            if self.limiter is not None:
+                self.limiter.reset(self.osc_q0)
+        hold, move = float(self.get_parameter("osc_hold").value), float(self.get_parameter("osc_home_time").value)
+        s = min(max((t - self.osc_t0 - hold) / move, 0.0), 1.0) if move > 0 else float(t - self.osc_t0 >= hold)
+        q_des = self.osc_q0 + s * (np.array(self.get_parameter("osc_home").value, float) - self.osc_q0)
+        q = self.limiter.step(q_des, self.dt) if self.limiter is not None else q_des
+        self.q_out = q
+        msg = JointTrajectory(joint_names=ARM_JOINTS)
+        msg.points.append(JointTrajectoryPoint(positions=[float(v) for v in q], time_from_start=duration(2 * self.dt)))
+        self.pub_traj.publish(msg)
+        self.pub_state.publish(String(data=json.dumps({"t": round(t, 3), "comp": False, "why": "indi_osc",
+                                                       "osc_phase": "hold" if s <= 0 else "home"})))
+
     def tick(self):
         t = self.now()
+        if self.osc_t0 is not None:
+            self.osc_reaction(t)
+            return
         with self.lock:
             plan = self.plan
             active = plan is not None and self.unlocked and not self.home_req and \
