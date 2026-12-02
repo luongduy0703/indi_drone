@@ -6,6 +6,8 @@ Source env/harmonic.sh first (gz_ros2_control overlay, ROS_DOMAIN_ID, GZ_PARTITI
                                                      # hover, altitude relative to the stand top), stop
     python3 f450_arm_sitl.py sweep --mode 1          # same, arm home -> extended -> home while hovering
     python3 f450_arm_sitl.py cycle --mode 1 [--land-offset 0 0.05]   # A1 takeoff / landing on the stand
+    python3 f450_arm_sitl.py calib --mode 1 --airframe 4023 [--param SIM_GZ_EC_MAX1=747 ...]
+                                                     # calibration sweep: reach levels, auto stop (f450_arm_flight.py)
     python3 f450_arm_sitl.py start [--gui]           # start only, stop with: python3 f450_arm_sitl.py stop
 """
 
@@ -143,7 +145,7 @@ def start(gui=False, params=None, stand="a1", airframe="4022"):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("action", choices=["start", "stop", "hover", "sweep", "cycle"])
+    ap.add_argument("action", choices=["start", "stop", "hover", "sweep", "cycle", "calib"])
     ap.add_argument("--stand", default="a1", choices=["a1", "test", "none"],
                     help="a1: landing stand world (default), test: Part A rails, none: on the floor")
     ap.add_argument("--mode", type=int, default=0, choices=[0, 1])
@@ -156,6 +158,8 @@ def main():
     ap.add_argument("--airframe", default="4022",
                     help="PX4_SYS_AUTOSTART: 4022 flow (no GNSS: no global position, which the MAVSDK flights here wait "
                          "for; use sim.launch.py), 4023 GNSS (the hover / sweep / cycle flights of this script)")
+    ap.add_argument("--hold-time", type=float, default=5.0, help="sweep / calib: seconds in each pose")
+    ap.add_argument("--stop-rms", type=float, default=0.1, help="calib: auto stop rate RMS [rad/s]")
     ap.add_argument("--tag")
     ap.add_argument("--param", action="append", default=[], metavar="NAME=VALUE")
     args = ap.parse_args()
@@ -170,7 +174,8 @@ def main():
     try:
         code = subprocess.run([sys.executable, "f450_arm_flight.py", args.action, "--mode", str(args.mode),
                                "--altitude", f"{args.altitude - takeoff_height:.3f}", "--hover-time", str(args.hover_time),
-                               "--land-offset", *map(str, args.land_offset),
+                               "--land-offset", *map(str, args.land_offset), "--hold-time", str(args.hold_time),
+                               "--stop-rms", str(args.stop_rms),
                                "--tag", args.tag or f"f450_arm_{args.action}_{'indi' if args.mode else 'pid'}"],
                               cwd=sitl.SIM_DIR).returncode
     finally:
