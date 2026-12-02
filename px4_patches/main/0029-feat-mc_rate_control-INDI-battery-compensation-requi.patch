@@ -1,4 +1,4 @@
-From 91da54fa6bbc9b789cbef7117d9f843abd0512f0 Mon Sep 17 00:00:00 2001
+From ece89d9d0e9fa525428ab8c0104e3154b03668d6 Mon Sep 17 00:00:00 2001
 From: luongduy <tranluongduy99@gmail.com>
 Date: Mon, 16 Nov 2026 16:34:07 +0700
 Subject: [PATCH] feat(mc_rate_control): INDI battery compensation requires

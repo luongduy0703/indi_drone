@@ -1,4 +1,4 @@
-From 05e867edaeb75ccd75ec8042b6793a47cbc318d2 Mon Sep 17 00:00:00 2001
+From 9ab195af3352602141cb82580b172d6381edea43 Mon Sep 17 00:00:00 2001
 From: luongduy <tranluongduy99@gmail.com>
 Date: Tue, 27 Oct 2026 07:42:52 +0700
 Subject: [PATCH] feat(airframes): 4023 gz_x500_arm_gps reads the distance

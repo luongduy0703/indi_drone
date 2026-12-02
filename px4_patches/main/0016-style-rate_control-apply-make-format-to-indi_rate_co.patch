@@ -1,4 +1,4 @@
-From 5a8cbc1cf4ac0f5805a77f1df640f3ce84dfe340 Mon Sep 17 00:00:00 2001
+From d3105f80194099d9606986e5f8bee0fb754b8f61 Mon Sep 17 00:00:00 2001
 From: luongduy <tranluongduy99@gmail.com>
 Date: Mon, 26 Oct 2026 20:37:15 +0700
 Subject: [PATCH] style(rate_control): apply make format to

@@ -1,4 +1,4 @@
-From c61ef5688081d212c6cd770844420fb01d05fe48 Mon Sep 17 00:00:00 2001
+From 4a1d26c1b28ebfdd8943b9b004ad0190aeca7cf7 Mon Sep 17 00:00:00 2001
 From: luongduy <tranluongduy99@gmail.com>
 Date: Tue, 20 Oct 2026 18:41:19 +0700
 Subject: [PATCH] mc_rate_control: MC_INDI_KR / MC_INDI_KP default 25
@@ -11,8 +11,6 @@ A/B in SITL against 20, 3 runs each:
 - hover motor vibration unchanged (0.00040 -> 0.00041)
 Unit test overshoot bounds raised for the new default (its plant has a
 1 sample transport delay, 14.6 % at K 25).
-
-Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 ---
  src/lib/rate_control/indi_rate_control.hpp      |  2 +-
  src/lib/rate_control/indi_rate_control_test.cpp |  7 ++++---

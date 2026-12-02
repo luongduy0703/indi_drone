@@ -1,4 +1,4 @@
-From 7295b4cb15c8078b7143f69501e88eb07e09ee31 Mon Sep 17 00:00:00 2001
+From a95f14fa4e16a2ad3bd81a52f816cdbc4d94fabd Mon Sep 17 00:00:00 2001
 From: luongduy <tranluongduy99@gmail.com>
 Date: Mon, 16 Nov 2026 16:30:31 +0700
 Subject: [PATCH] test(rate_control): INDI G2 with actuator delay, yaw with 12"

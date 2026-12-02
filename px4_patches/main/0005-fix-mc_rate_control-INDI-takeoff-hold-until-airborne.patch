@@ -1,4 +1,4 @@
-From b629ab14eb940100da811d40bf6d0a20cd3858f8 Mon Sep 17 00:00:00 2001
+From 3e7b48024ff362ed105868c6873ddee1301f2f46 Mon Sep 17 00:00:00 2001
 From: luongduy <tranluongduy99@gmail.com>
 Date: Tue, 20 Oct 2026 16:59:46 +0700
 Subject: [PATCH] fix(mc_rate_control): INDI takeoff hold until airborne
@@ -15,8 +15,6 @@ landed / maybe_landed re-engage it in flight. indi_status.takeoff_hold.
 gz SITL: hold released 0.22 s after liftoff (ground truth), torque
 setpoint before liftoff 0.001, takeoff attitude error 2.0/2.4 deg
 (PID 3.2/3.6 deg).
-
-Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 ---
  msg/IndiStatus.msg                            |  3 +-
  .../MulticopterRateControl.cpp                | 37 ++++++++++++++++++-

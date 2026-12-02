@@ -1,4 +1,4 @@
-From ea6d794d6148c83cce36837ff69b7c5e7baf2492 Mon Sep 17 00:00:00 2001
+From 2477d37c3436af3c7987276837ab8b0d47ea5f17 Mon Sep 17 00:00:00 2001
 From: luongduy <tranluongduy99@gmail.com>
 Date: Wed, 2 Dec 2026 00:52:36 +0700
 Subject: [PATCH] feat(airframes): 4022-4025 gz_x500_arm -> gz_f450_arm, F450

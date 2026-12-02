@@ -1,4 +1,4 @@
-From 600efe28588e7d86283b6b016395e6783493e630 Mon Sep 17 00:00:00 2001
+From 19c46cceda5a479903e55d8e64075bcd7762b2b9 Mon Sep 17 00:00:00 2001
 From: luongduy <tranluongduy99@gmail.com>
 Date: Wed, 28 Oct 2026 15:23:41 +0700
 Subject: [PATCH] feat(airframes): 4024 EV loss: EKF2_NOAID_TOUT 2 s,

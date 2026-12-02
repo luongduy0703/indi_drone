@@ -1,4 +1,4 @@
-From 0019acda819a122003f5068f56192eaff6f6c97c Mon Sep 17 00:00:00 2001
+From 2c3ebeec4c95159b33b263dcfa6d5fad3ca6abe3 Mon Sep 17 00:00:00 2001
 From: luongduy <tranluongduy99@gmail.com>
 Date: Tue, 20 Oct 2026 17:23:06 +0700
 Subject: [PATCH] fix(mc_rate_control): INDI takeoff hold timeout after ground
@@ -12,8 +12,6 @@ maybe_landed, ground_contact) and raise MC_INDI_TO_TMO to 5 s (liftoff
 
 indi_status.takeoff_release_reason (altitude / climb rate / timeout) and
 an info message on release.
-
-Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 ---
  msg/IndiStatus.msg                                |  4 ++++
  .../mc_rate_control/MulticopterRateControl.cpp    | 15 +++++++++++++--

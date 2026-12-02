@@ -1,4 +1,4 @@
-From ec5c9d05a6e8588eca81238b0cb36575d8cf8281 Mon Sep 17 00:00:00 2001
+From 157a63a87996746cf31961dc9f0c3565e5702aa1 Mon Sep 17 00:00:00 2001
 From: luongduy <tranluongduy99@gmail.com>
 Date: Tue, 20 Oct 2026 15:45:23 +0700
 Subject: [PATCH] feat(mc_rate_control): selectable INDI rate controller
@@ -20,8 +20,6 @@ Subject: [PATCH] feat(mc_rate_control): selectable INDI rate controller
   IMU_GYRO_DNF_EN != 0 with INDI.
 - Optional measured rotor speed feedback from esc_status (MC_INDI_RPM_FB).
 - New indi_status topic, logged by default and exposed over uXRCE-DDS.
-
-Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 ---
  msg/CMakeLists.txt                            |   1 +
  msg/IndiStatus.msg                            |  24 ++

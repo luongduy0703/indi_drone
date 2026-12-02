@@ -1,4 +1,4 @@
-From 06b16223d3dbd455a9578504720752d8af1e18fa Mon Sep 17 00:00:00 2001
+From 1162a67fdd2257f2a78e7080a899d63745cb0f84 Mon Sep 17 00:00:00 2001
 From: luongduy <tranluongduy99@gmail.com>
 Date: Mon, 16 Nov 2026 16:27:57 +0700
 Subject: [PATCH] feat(rate_control): INDI motor model battery voltage

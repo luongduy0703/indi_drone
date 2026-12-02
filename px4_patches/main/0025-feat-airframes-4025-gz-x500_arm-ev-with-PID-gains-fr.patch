@@ -1,4 +1,4 @@
-From ca3b8546dbe247ea2ca5c906f0189d283134d37c Mon Sep 17 00:00:00 2001
+From 53c08ee99f95fb8f197fb085562ed4eeb7b6bb16 Mon Sep 17 00:00:00 2001
 From: luongduy <tranluongduy99@gmail.com>
 Date: Thu, 29 Oct 2026 12:05:08 +0700
 Subject: [PATCH] feat(airframes): 4025 gz x500_arm ev with PID gains from

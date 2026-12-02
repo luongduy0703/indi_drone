@@ -1,4 +1,4 @@
-From 90d7e1d8ddcfcfcec7de036bc11c4299bbc16e9e Mon Sep 17 00:00:00 2001
+From 28b53dfe0b74ddf7abe6302ba097a78f02bc7a83 Mon Sep 17 00:00:00 2001
 From: luongduy <tranluongduy99@gmail.com>
 Date: Mon, 26 Oct 2026 20:37:05 +0700
 Subject: [PATCH] fix(airframes): gz_x500_arm offboard loss failsafe to Hold

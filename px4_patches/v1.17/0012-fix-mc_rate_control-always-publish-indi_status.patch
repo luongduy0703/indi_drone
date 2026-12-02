@@ -1,4 +1,4 @@
-From 0bc64aef722636a051d4de52a7d127e6f5f4235a Mon Sep 17 00:00:00 2001
+From a5de14c9149fe90b5f99792129047db77f6e07cd Mon Sep 17 00:00:00 2001
 From: luongduy <tranluongduy99@gmail.com>
 Date: Tue, 27 Oct 2026 00:41:02 +0700
 Subject: [PATCH] fix(mc_rate_control): always publish indi_status

@@ -1,4 +1,4 @@
-From caaf15ee3a7fe19a55a79005dd0916561f038d99 Mon Sep 17 00:00:00 2001
+From c63bb01630a3d91f3859e5dcafabc6195c248364 Mon Sep 17 00:00:00 2001
 From: luongduy <tranluongduy99@gmail.com>
 Date: Tue, 20 Oct 2026 15:17:02 +0700
 Subject: [PATCH] feat(rate_control): add IndiRateControl torque-level INDI
@@ -24,8 +24,6 @@ RateControl gets setIntegralForOutput() for bumpless transfer.
 
 Unit tests compare against the real allocator, check M^-1, filter
 synchronization, fault handling and a closed loop with model mismatch.
-
-Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 ---
  src/lib/rate_control/CMakeLists.txt           |  10 +
  src/lib/rate_control/indi_rate_control.cpp    | 405 ++++++++++++

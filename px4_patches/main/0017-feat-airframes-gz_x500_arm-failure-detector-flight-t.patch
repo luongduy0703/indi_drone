@@ -1,4 +1,4 @@
-From 7f77a66740293d68759efb11af9f01f18fa62317 Mon Sep 17 00:00:00 2001
+From 37b3ad9dc5a30fb07594108ac2cc59bec9121731 Mon Sep 17 00:00:00 2001
 From: luongduy <tranluongduy99@gmail.com>
 Date: Tue, 27 Oct 2026 00:41:02 +0700
 Subject: [PATCH] feat(airframes): gz_x500_arm failure detector flight

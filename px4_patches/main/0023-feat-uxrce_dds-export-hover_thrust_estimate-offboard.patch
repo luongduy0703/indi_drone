@@ -1,4 +1,4 @@
-From 9a07db571cda262b6316c1815c8768bb3607b9f2 Mon Sep 17 00:00:00 2001
+From 39a266d7927f58298fb3dadb1e4899776bba8351 Mon Sep 17 00:00:00 2001
 From: luongduy <tranluongduy99@gmail.com>
 Date: Wed, 28 Oct 2026 15:23:41 +0700
 Subject: [PATCH] feat(uxrce_dds): export hover_thrust_estimate

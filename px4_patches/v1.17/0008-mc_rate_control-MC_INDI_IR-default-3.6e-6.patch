@@ -1,4 +1,4 @@
-From 6d1d32002ee1f97d28d1e5d26d4abb1552522ddd Mon Sep 17 00:00:00 2001
+From f89f742d34f23683bb9e791a259239080874e308 Mon Sep 17 00:00:00 2001
 From: luongduy <tranluongduy99@gmail.com>
 Date: Tue, 20 Oct 2026 18:10:03 +0700
 Subject: [PATCH] mc_rate_control: MC_INDI_IR default 3.6e-6
@@ -8,8 +8,6 @@ yaw motor vibration in hover 0.00128 -> 0.00101 (-21 %), yaw doublet
 delta_limited 268 -> 243 samples, roll / yaw step response unchanged.
 The yaw fits put I_r between 1.1e-6 and 5.7e-6 depending on the assumed
 motor timing, the value is chosen on the closed loop result.
-
-Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 ---
  src/modules/mc_rate_control/mc_indi_params.yaml | 8 +++++---
  1 file changed, 5 insertions(+), 3 deletions(-)

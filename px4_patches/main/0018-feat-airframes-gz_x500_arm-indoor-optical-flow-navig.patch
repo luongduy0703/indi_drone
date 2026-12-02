@@ -1,4 +1,4 @@
-From 67cdc884a50c105cedc03b62597d2df14ced5e45 Mon Sep 17 00:00:00 2001
+From 52b35d7b2ddd3ede1d26b2f062f5b52a0b0d72dd Mon Sep 17 00:00:00 2001
 From: luongduy <tranluongduy99@gmail.com>
 Date: Tue, 27 Oct 2026 00:41:02 +0700
 Subject: [PATCH] feat(airframes): gz_x500_arm indoor optical flow navigation,

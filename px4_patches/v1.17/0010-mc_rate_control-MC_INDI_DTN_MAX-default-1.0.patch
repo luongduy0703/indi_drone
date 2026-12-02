@@ -1,4 +1,4 @@
-From 5e6739d78169bcb9a6d849c5d35efc7f21458ace Mon Sep 17 00:00:00 2001
+From b63bb1f6202f1bd208b7e635aa0e726b0f396d72 Mon Sep 17 00:00:00 2001
 From: luongduy <tranluongduy99@gmail.com>
 Date: Wed, 21 Oct 2026 00:37:15 +0700
 Subject: [PATCH] mc_rate_control: MC_INDI_DTN_MAX default 1.0
@@ -8,8 +8,6 @@ delayed motor saturation by about 80 ms and made a 2.5 Nm roll pulse
 worse than PID (57 vs 37 deg). With 1.0 it is 32 deg, no limit activity
 in normal flight and unchanged hover vibration. The description states
 the limit is a numerical fault guard, not response shaping.
-
-Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 ---
  src/lib/rate_control/indi_rate_control.hpp      |  2 +-
  src/lib/rate_control/indi_rate_control_test.cpp |  5 +++--
