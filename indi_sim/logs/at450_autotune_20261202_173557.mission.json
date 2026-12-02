@@ -1,0 +1,303 @@
+{
+ "what": "autotune",
+ "rate_mode": 0,
+ "gains_before": {
+  "MC_ROLLRATE_K": 1.0,
+  "MC_ROLLRATE_P": 0.15,
+  "MC_ROLLRATE_I": 0.2,
+  "MC_ROLLRATE_D": 0.003,
+  "MC_ROLL_P": 4.0,
+  "MC_PITCHRATE_K": 1.0,
+  "MC_PITCHRATE_P": 0.15,
+  "MC_PITCHRATE_I": 0.2,
+  "MC_PITCHRATE_D": 0.003,
+  "MC_PITCH_P": 4.0,
+  "MC_YAWRATE_K": 1.0,
+  "MC_YAWRATE_P": 0.2,
+  "MC_YAWRATE_I": 0.1,
+  "MC_YAWRATE_D": 0.0,
+  "MC_YAW_P": 2.8
+ },
+ "autotune_states": [
+  [
+   1.0,
+   1
+  ],
+  [
+   4.1,
+   3
+  ],
+  [
+   9.2,
+   4
+  ],
+  [
+   12.2,
+   6
+  ],
+  [
+   16.3,
+   7
+  ],
+  [
+   19.4,
+   9
+  ],
+  [
+   24.5,
+   10
+  ],
+  [
+   26.5,
+   16
+  ]
+ ],
+ "autotune_ok": true,
+ "gains_after": {
+  "MC_ROLLRATE_K": 1.0,
+  "MC_ROLLRATE_P": 0.2042,
+  "MC_ROLLRATE_I": 0.2759,
+  "MC_ROLLRATE_D": 0.0068,
+  "MC_ROLL_P": 4.6762,
+  "MC_PITCHRATE_K": 1.0,
+  "MC_PITCHRATE_P": 0.2035,
+  "MC_PITCHRATE_I": 0.2749,
+  "MC_PITCHRATE_D": 0.0068,
+  "MC_PITCH_P": 4.6919,
+  "MC_YAWRATE_K": 1.0,
+  "MC_YAWRATE_P": 0.2119,
+  "MC_YAWRATE_I": 0.2053,
+  "MC_YAWRATE_D": 0.0118,
+  "MC_YAW_P": 4.5066
+ },
+ "autotune_final": "\nTOPIC: autotune_attitude_control_status\n autotune_attitude_control_status\n    timestamp: 78980000 (3.124000 seconds ago)\n    coeff: [0.00000, 0.00000, 0.00000, 0.00000, 0.00000]\n    coeff_var: [10000.00000, 10000.00000, 10000.00000, 10000.00000, 10000.00000]\n    fitness: 10.00000\n    innov: 0.00000\n    dt_model: 0.00800\n    kc: -0.00000\n    ki: -inf\n    kd: -nan\n    kff: 0.00000\n    att_p: 2.00000\n    rate_sp: [0.00000, 0.00000, 0.00000]\n    u_filt: 0.00000\n    y_filt: 0.00000\n    state: 0\n\n",
+ "landed_on_stand": true,
+ "events": [
+  {
+   "t": 0.052,
+   "event": "home",
+   "reason": "lock"
+  },
+  {
+   "t": 5.052,
+   "event": "home",
+   "reason": "retry"
+  },
+  {
+   "t": 13.196,
+   "event": "nav_state",
+   "nav_state": 4,
+   "failsafe": false
+  },
+  {
+   "t": 13.2,
+   "event": "bridge_state",
+   "state": "IDLE"
+  },
+  {
+   "t": 13.356,
+   "event": "service",
+   "name": "/offboard_bridge/set_indi",
+   "ok": true
+  },
+  {
+   "t": 13.356,
+   "event": "rate_mode",
+   "value": 0
+  },
+  {
+   "t": 14.36,
+   "event": "range_on_stand",
+   "range": 0.36211585998535156
+  },
+  {
+   "t": 14.36,
+   "event": "service",
+   "name": "/offboard_bridge/takeoff",
+   "ok": true
+  },
+  {
+   "t": 14.4,
+   "event": "bridge_state",
+   "state": "TAKEOFF / TAKEOFF"
+  },
+  {
+   "t": 14.908,
+   "event": "nav_state",
+   "nav_state": 14,
+   "failsafe": false
+  },
+  {
+   "t": 18.6,
+   "event": "bridge_state",
+   "state": "TAKEOFF / AIRBORNE"
+  },
+  {
+   "t": 18.652,
+   "event": "unlocked"
+  },
+  {
+   "t": 23.152,
+   "event": "bridge_state",
+   "state": "FOLLOW / AIRBORNE"
+  },
+  {
+   "t": 23.152,
+   "event": "airborne"
+  },
+  {
+   "t": 27.376,
+   "event": "hover_settled"
+  },
+  {
+   "t": 33.596,
+   "event": "autotune_state",
+   "state": 1
+  },
+  {
+   "t": 36.664,
+   "event": "autotune_state",
+   "state": 3
+  },
+  {
+   "t": 41.768,
+   "event": "autotune_state",
+   "state": 4
+  },
+  {
+   "t": 44.828,
+   "event": "autotune_state",
+   "state": 6
+  },
+  {
+   "t": 48.916,
+   "event": "autotune_state",
+   "state": 7
+  },
+  {
+   "t": 51.976,
+   "event": "autotune_state",
+   "state": 9
+  },
+  {
+   "t": 57.088,
+   "event": "autotune_state",
+   "state": 10
+  },
+  {
+   "t": 59.128,
+   "event": "autotune_state",
+   "state": 16
+  },
+  {
+   "t": 62.152,
+   "event": "service",
+   "name": "/offboard_bridge/land",
+   "ok": true
+  },
+  {
+   "t": 62.2,
+   "event": "bridge_state",
+   "state": "LANDING / ALIGN"
+  },
+  {
+   "t": 62.2,
+   "event": "locked"
+  },
+  {
+   "t": 63.252,
+   "event": "bridge_state",
+   "state": "LANDING / DESCEND"
+  },
+  {
+   "t": 64.152,
+   "event": "bridge_state",
+   "state": "LANDING / REALIGN"
+  },
+  {
+   "t": 64.4,
+   "event": "bridge_state",
+   "state": "LANDING / ALIGN"
+  },
+  {
+   "t": 65.4,
+   "event": "bridge_state",
+   "state": "LANDING / DESCEND"
+  },
+  {
+   "t": 69.9,
+   "event": "bridge_state",
+   "state": "LANDING / REALIGN"
+  },
+  {
+   "t": 70.1,
+   "event": "bridge_state",
+   "state": "LANDING / ALIGN"
+  },
+  {
+   "t": 72.052,
+   "event": "bridge_state",
+   "state": "LANDING / DESCEND"
+  },
+  {
+   "t": 72.652,
+   "event": "bridge_state",
+   "state": "LANDING / COMMIT"
+  },
+  {
+   "t": 72.676,
+   "event": "nav_state",
+   "nav_state": 18,
+   "failsafe": false
+  },
+  {
+   "t": 76.756,
+   "event": "nav_state",
+   "nav_state": 14,
+   "failsafe": false
+  },
+  {
+   "t": 76.8,
+   "event": "bridge_state",
+   "state": "IDLE"
+  },
+  {
+   "t": 76.8,
+   "event": "landed"
+  },
+  {
+   "t": 76.956,
+   "event": "nav_state",
+   "nav_state": 18,
+   "failsafe": false
+  },
+  {
+   "t": 78.804,
+   "event": "landing_verdict",
+   "land_detected": true,
+   "disarmed": true,
+   "tilt_deg": 0.1,
+   "max_tilt_deg": 35.8,
+   "terminated": false,
+   "est_xy_from_stand": 0.0147,
+   "est_dz": -0.0027,
+   "range": 0.36211633682250977,
+   "range_median": 0.36211633682250977,
+   "range_on_stand": 0.36211585998535156,
+   "attitude_ok": true,
+   "flipped": false,
+   "votes": {
+    "range": "on",
+    "ev": "on"
+   },
+   "off_stand": false,
+   "uncertain": false,
+   "on_stand": true
+  }
+ ],
+ "meta": {
+  "launch_args": "mode:=idle rate_mode:=0 nav:=ev mocap_noise:=0.01 arm_actuator:=servo px4_params:=MC_AT_EN=1,MC_AT_SYSID_AMP=3.0 mocap_seed:=100",
+  "mission_args": "autotune --pid",
+  "seed": 100
+ }
+}

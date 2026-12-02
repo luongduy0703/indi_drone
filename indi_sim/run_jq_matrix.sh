@@ -21,6 +21,8 @@ RUNS=(
   "jq_indijq_dly16_v114|--mode 1 $JQ --param MC_INDI_ACT_DLY=0.016"
   "jq_indijqad_dly16_v114|--mode 1 $JQ $AD --param MC_INDI_ACT_DLY=0.016"
   "jq_indij2_osc_v114|--mode 1 --jq $J2 --stop-rms 5"
+  "jq_indij2_osc3_v114|--mode 1 --jq $J2 --stop-rms 5"
+  "jq_indij2_osc2_v108|--mode 1 --jq $J2 --stop-rms 5 $V108"
   "jq_pidat_v108|--mode 0 $PIDAT $V108"
   "jq_indijq_v108|--mode 1 $JQ $V108"
   "jq_indijqad_v108|--mode 1 $JQ $AD $V108"

@@ -1,0 +1,194 @@
+{
+ "arm": [
+  {
+   "t_sim": 25.924,
+   "event": "hover",
+   "altitude": 1.091
+  },
+  {
+   "t_sim": 25.924,
+   "event": "phase",
+   "phase": "home_before"
+  },
+  {
+   "t_sim": 30.944,
+   "event": "phase",
+   "phase": "L1 J2 30 J3 -60"
+  },
+  {
+   "t_sim": 30.944,
+   "event": "move",
+   "pose": "L1 J2 30 J3 -60",
+   "duration": 3.0
+  },
+  {
+   "t_sim": 34.456,
+   "event": "hold",
+   "pose": "L1 J2 30 J3 -60"
+  },
+  {
+   "t_sim": 39.492,
+   "event": "phase",
+   "phase": "L2 J2 45 J3 -45"
+  },
+  {
+   "t_sim": 39.492,
+   "event": "move",
+   "pose": "L2 J2 45 J3 -45",
+   "duration": 3.0
+  },
+  {
+   "t_sim": 43.004,
+   "event": "hold",
+   "pose": "L2 J2 45 J3 -45"
+  },
+  {
+   "t_sim": 48.04,
+   "event": "phase",
+   "phase": "L3 J2 60 J3 -30"
+  },
+  {
+   "t_sim": 48.04,
+   "event": "move",
+   "pose": "L3 J2 60 J3 -30",
+   "duration": 3.0
+  },
+  {
+   "t_sim": 51.552,
+   "event": "hold",
+   "pose": "L3 J2 60 J3 -30"
+  },
+  {
+   "t_sim": 56.584,
+   "event": "phase",
+   "phase": "L4 forward horizontal"
+  },
+  {
+   "t_sim": 56.584,
+   "event": "move",
+   "pose": "L4 forward horizontal",
+   "duration": 3.0
+  },
+  {
+   "t_sim": 60.096,
+   "event": "hold",
+   "pose": "L4 forward horizontal"
+  },
+  {
+   "t_sim": 65.12,
+   "event": "phase",
+   "phase": "L5 diagonal horizontal"
+  },
+  {
+   "t_sim": 65.12,
+   "event": "move",
+   "pose": "L5 diagonal horizontal",
+   "duration": 3.0
+  },
+  {
+   "t_sim": 68.632,
+   "event": "hold",
+   "pose": "L5 diagonal horizontal"
+  },
+  {
+   "t_sim": 73.672,
+   "event": "phase",
+   "phase": "L6 sideways horizontal"
+  },
+  {
+   "t_sim": 73.672,
+   "event": "move",
+   "pose": "L6 sideways horizontal",
+   "duration": 3.0
+  },
+  {
+   "t_sim": 77.184,
+   "event": "hold",
+   "pose": "L6 sideways horizontal"
+  },
+  {
+   "t_sim": 82.216,
+   "event": "move",
+   "pose": "home",
+   "duration": 3.0
+  },
+  {
+   "t_sim": 85.264,
+   "event": "phase",
+   "phase": "home_after"
+  },
+  {
+   "t_sim": 88.316,
+   "event": "phase",
+   "phase": "end"
+  },
+  {
+   "t_sim": 88.316,
+   "event": "land"
+  }
+ ],
+ "levels": [
+  {
+   "name": "L1 J2 30 J3 -60",
+   "q_deg": [
+    0,
+    30,
+    -60,
+    0
+   ],
+   "rate_rms_max": 0.01
+  },
+  {
+   "name": "L2 J2 45 J3 -45",
+   "q_deg": [
+    0,
+    45,
+    -45,
+    0
+   ],
+   "rate_rms_max": 0.01
+  },
+  {
+   "name": "L3 J2 60 J3 -30",
+   "q_deg": [
+    0,
+    60,
+    -30,
+    0
+   ],
+   "rate_rms_max": 0.01
+  },
+  {
+   "name": "L4 forward horizontal",
+   "q_deg": [
+    0,
+    90,
+    0,
+    0
+   ],
+   "rate_rms_max": 0.01
+  },
+  {
+   "name": "L5 diagonal horizontal",
+   "q_deg": [
+    45,
+    90,
+    0,
+    0
+   ],
+   "rate_rms_max": 0.006
+  },
+  {
+   "name": "L6 sideways horizontal",
+   "q_deg": [
+    90,
+    90,
+    0,
+    0
+   ],
+   "rate_rms_max": 0.028
+  }
+ ],
+ "stopped": null,
+ "stop_rms": 5.0
+}

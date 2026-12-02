@@ -1,0 +1,182 @@
+{
+ "arm": [
+  {
+   "t_sim": 25.732,
+   "event": "hover",
+   "altitude": 1.07
+  },
+  {
+   "t_sim": 25.732,
+   "event": "phase",
+   "phase": "home_before"
+  },
+  {
+   "t_sim": 30.764,
+   "event": "phase",
+   "phase": "L1 J2 30 J3 -60"
+  },
+  {
+   "t_sim": 30.764,
+   "event": "move",
+   "pose": "L1 J2 30 J3 -60",
+   "duration": 3.0
+  },
+  {
+   "t_sim": 34.272,
+   "event": "hold",
+   "pose": "L1 J2 30 J3 -60"
+  },
+  {
+   "t_sim": 39.3,
+   "event": "phase",
+   "phase": "L2 J2 45 J3 -45"
+  },
+  {
+   "t_sim": 39.3,
+   "event": "move",
+   "pose": "L2 J2 45 J3 -45",
+   "duration": 3.0
+  },
+  {
+   "t_sim": 42.792,
+   "event": "hold",
+   "pose": "L2 J2 45 J3 -45"
+  },
+  {
+   "t_sim": 47.82,
+   "event": "phase",
+   "phase": "L3 J2 60 J3 -30"
+  },
+  {
+   "t_sim": 47.82,
+   "event": "move",
+   "pose": "L3 J2 60 J3 -30",
+   "duration": 3.0
+  },
+  {
+   "t_sim": 51.336,
+   "event": "hold",
+   "pose": "L3 J2 60 J3 -30"
+  },
+  {
+   "t_sim": 56.364,
+   "event": "phase",
+   "phase": "L4 forward horizontal"
+  },
+  {
+   "t_sim": 56.364,
+   "event": "move",
+   "pose": "L4 forward horizontal",
+   "duration": 3.0
+  },
+  {
+   "t_sim": 59.868,
+   "event": "hold",
+   "pose": "L4 forward horizontal"
+  },
+  {
+   "t_sim": 64.904,
+   "event": "phase",
+   "phase": "L5 diagonal horizontal"
+  },
+  {
+   "t_sim": 64.904,
+   "event": "move",
+   "pose": "L5 diagonal horizontal",
+   "duration": 3.0
+  },
+  {
+   "t_sim": 68.408,
+   "event": "hold",
+   "pose": "L5 diagonal horizontal"
+  },
+  {
+   "t_sim": 69.428,
+   "event": "stop",
+   "pose": "L5 diagonal horizontal",
+   "reason": "PX4 INDI oscillation fault (osc_rms 0.23), tilt 0.9 deg"
+  },
+  {
+   "t_sim": 69.428,
+   "event": "rate_mode",
+   "mode": 0
+  },
+  {
+   "t_sim": 71.456,
+   "event": "move",
+   "pose": "home",
+   "duration": 4.0
+  },
+  {
+   "t_sim": 77.504,
+   "event": "phase",
+   "phase": "home_after"
+  },
+  {
+   "t_sim": 80.548,
+   "event": "phase",
+   "phase": "end"
+  },
+  {
+   "t_sim": 80.548,
+   "event": "land"
+  }
+ ],
+ "levels": [
+  {
+   "name": "L1 J2 30 J3 -60",
+   "q_deg": [
+    0,
+    30,
+    -60,
+    0
+   ],
+   "rate_rms_max": 0.011
+  },
+  {
+   "name": "L2 J2 45 J3 -45",
+   "q_deg": [
+    0,
+    45,
+    -45,
+    0
+   ],
+   "rate_rms_max": 0.012
+  },
+  {
+   "name": "L3 J2 60 J3 -30",
+   "q_deg": [
+    0,
+    60,
+    -30,
+    0
+   ],
+   "rate_rms_max": 0.01
+  },
+  {
+   "name": "L4 forward horizontal",
+   "q_deg": [
+    0,
+    90,
+    0,
+    0
+   ],
+   "rate_rms_max": 0.01
+  },
+  {
+   "name": "L5 diagonal horizontal",
+   "q_deg": [
+    45,
+    90,
+    0,
+    0
+   ],
+   "rate_rms_max": 0.269
+  }
+ ],
+ "stopped": {
+  "level": "L5 diagonal horizontal",
+  "reason": "PX4 INDI oscillation fault (osc_rms 0.23), tilt 0.9 deg"
+ },
+ "stop_rms": 5.0
+}
