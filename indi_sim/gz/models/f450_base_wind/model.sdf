@@ -7,15 +7,15 @@
     <static>false</static>
     <link name="base_link">
       <inertial>
-        <pose>-2.39934091e-18 -1.19967045e-18 -0.000303859508 0 0 0</pose>
-        <mass>1.446</mass>
+        <pose>-1.84741584e-18 -9.23707921e-19 0.00206635738 0 0 0</pose>
+        <mass>1.878</mass>
         <inertia>
-          <ixx>0.0125487428</ixx>
+          <ixx>0.0135704576</ixx>
           <ixy>0</ixy>
-          <ixz>5.90524515e-20</ixz>
-          <iyy>0.0117504761</iyy>
+          <ixz>2.49487772e-20</ixz>
+          <iyy>0.0127721909</iyy>
           <iyz>0</iyz>
-          <izz>0.0180958717</izz>
+          <izz>0.0197158717</izz>
         </inertia>
       </inertial>
       <gravity>true</gravity>

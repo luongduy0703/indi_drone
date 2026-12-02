@@ -17,3 +17,4 @@ gz_harmonic_ws/build/
 gz_harmonic_ws/install/
 gz_harmonic_ws/log/
 *.log
+/firmware/*.px4

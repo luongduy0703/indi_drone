@@ -6,11 +6,16 @@
 # Sources: user 2026-11-26 (takeoff 2.05 kg with the 0.55 kg arm, quad X, motors 0.20 m +-2 cm from the CoG,
 # SunnySky X2212 KV980, 1045 two-blade props 15 g, 3S, hover throttle ~0.60), results/HW_F450_PARAMS.md (motor model
 # anchored at that hover point, component inertia model). Everything marked ASSUMED is not measured: replace it.
+# 2026-12-02 (user): take-off mass 2.5 kg WITH the arm (f450_arm), motors unchanged; thrust from the SunnySky
+# X2212-13 datasheet (tw_budget.py, config/f450_tw.yaml, results/AINDI_TW_REPORT.md).
 
-# mass of the drone without the arm: 2.05 - 0.55 = 1.50 kg (rotor links included). The base_link inertia is the sum
+# mass of the drone without the arm: 2.5 - 0.562 (arm, bracket, flow sensor of f450_arm) = 1.938 kg (rotor links
+# included; was 1.50 kg for the 2.05 kg take-off). The base_link inertia is the sum
 # of these components (box: solid box, point: point mass), CoM and inertia computed by make_f450.py.
 components:
-  centre:   {mass: 0.870, box: [0.15, 0.15, 0.07], xyz: [0.0, 0.0, 0.010]}   # plates, battery 3S, FC, Pi 4, wiring (ASSUMED layout)
+  # plates, battery 3S, FC, Pi 4, wiring (ASSUMED layout); 0.870 + 0.432 for the 2.5 kg take-off (2026-12-02), the extra
+  # ASSUMED at the centre (larger battery / wiring: where it really is, is not known -> no CoM offset in the sim)
+  centre:   {mass: 1.302, box: [0.15, 0.15, 0.07], xyz: [0.0, 0.0, 0.010]}
   booms:    {mass: 0.042, box: [0.17, 0.04, 0.02], r: 0.135, z: 0.0}          # x4 along the diagonals, r 0.05 .. 0.22
   escs:     {mass: 0.025, point: true, r: 0.10, z: -0.015}                    # x4 under the booms
   motors:   {mass: 0.057, point: true, r: 0.20, z: 0.025}                     # x4, X2212 (datasheet ~57 g)
@@ -34,10 +39,13 @@ rotors:
 # MulticopterMotorModel. Thrust = motorConstant w^2, w in rad/s. PX4 maps the motor command u linearly to
 # w = SIM_GZ_EC_MIN + u (SIM_GZ_EC_MAX - SIM_GZ_EC_MIN) (= MC_INDI_WMIN / WMAX in the airframes).
 motor:
-  motor_constant: 1.5e-05          # KF: 2.05 kg g / 4 / w_hover^2, w_hover 580 rad/s at u 0.6 (+-12 %)
+  motor_constant: 1.5e-05          # KF: 2.05 kg g / 4 / w_hover^2, w_hover 580 rad/s at u 0.6 (+-12 %); kept 2026-12-02
   moment_constant: 0.016           # KM, typical 10 in prop (+-25 %)
   w_min: 130.0                     # rad/s at u = 0 (idle, PWM 1100), estimate
-  w_max: 880.0                     # rad/s at u = 1 (KV980 x 11.1 V loaded), estimate
+  # rad/s at u = 1: T_max = KF w_max^2 = 9.31 N = 0.949 kgf at 11.4 V loaded (datasheet ~0.90 kgf at 11.1 V for a
+  # 1045, T_max ~ V^2), T/W 1.52 at 2.5 kg. Was 880 (1.18 kgf, KV980 x 11.1 V loaded x 0.77, too optimistic).
+  # Landing voltage 10.8 V: SIM_GZ_EC_MAX1..4 747 (= 788 x 10.8 / 11.4), T/W 1.36, the model's w_max unchanged.
+  w_max: 788.0
   time_constant_up: 0.04           # s, PLACEHOLDER (HW_F450_PARAMS.md MC_INDI_TAU_M), identify from a log
   time_constant_down: 0.06         # s, PLACEHOLDER (MC_INDI_TAU_MD)
   rotor_drag_coefficient: 8.06428e-05   # PX4 x500 value (no F450 data)

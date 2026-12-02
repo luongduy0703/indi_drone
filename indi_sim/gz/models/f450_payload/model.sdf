@@ -11,7 +11,7 @@
       <turningDirection>ccw</turningDirection>
       <timeConstantUp>0.04</timeConstantUp>
       <timeConstantDown>0.06</timeConstantDown>
-      <maxRotVelocity>880</maxRotVelocity>
+      <maxRotVelocity>788</maxRotVelocity>
       <motorConstant>1.5e-05</motorConstant>
       <momentConstant>0.016</momentConstant>
       <commandSubTopic>command/motor_speed</commandSubTopic>
@@ -27,7 +27,7 @@
       <turningDirection>ccw</turningDirection>
       <timeConstantUp>0.04</timeConstantUp>
       <timeConstantDown>0.06</timeConstantDown>
-      <maxRotVelocity>880</maxRotVelocity>
+      <maxRotVelocity>788</maxRotVelocity>
       <motorConstant>1.5e-05</motorConstant>
       <momentConstant>0.016</momentConstant>
       <commandSubTopic>command/motor_speed</commandSubTopic>
@@ -43,7 +43,7 @@
       <turningDirection>cw</turningDirection>
       <timeConstantUp>0.04</timeConstantUp>
       <timeConstantDown>0.06</timeConstantDown>
-      <maxRotVelocity>880</maxRotVelocity>
+      <maxRotVelocity>788</maxRotVelocity>
       <motorConstant>1.5e-05</motorConstant>
       <momentConstant>0.016</momentConstant>
       <commandSubTopic>command/motor_speed</commandSubTopic>
@@ -59,7 +59,7 @@
       <turningDirection>cw</turningDirection>
       <timeConstantUp>0.04</timeConstantUp>
       <timeConstantDown>0.06</timeConstantDown>
-      <maxRotVelocity>880</maxRotVelocity>
+      <maxRotVelocity>788</maxRotVelocity>
       <motorConstant>1.5e-05</motorConstant>
       <momentConstant>0.016</momentConstant>
       <commandSubTopic>command/motor_speed</commandSubTopic>
