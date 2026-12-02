@@ -19,6 +19,16 @@ First order estimate (no force from the arm's centre of mass moving, no Coriolis
     vmax, amax = lim.limits(q)                           # q: joint vector (ARM_JOINTS order) or dict
     times, points = profile(lim, [start, via..., goal])  # trapezoidal speed along the path, every dt
     rl = RateLimiter(lim); rl.reset(q0); q = rl.step(target, dt)
+
+Capacity from the thrust-to-weight (F450 T/W review, 2026-12-02; config `thrust:`, replaces `capacity_nm`): per motor
+margin dT = min(T_max(V) - T_hover, T_hover - T_min) at the voltage `v_land` (T_max ~ V^2 from `t_max` at `v_ref`),
+quad X capacity C_rp = 4 dT a (a = rotor x / y distance), C_y = 4 dT km. One motor carries roll, pitch and yaw at
+once: |tau_r| / C_rp + |tau_p| / C_rp + |tau_y| / C_y <= 1. The arm's static moment (arm + object at the finger pads,
+weight times the horizontal offset from the thrust centre) and the measured hover trim (`hover_trim`) take
+u_static(q) of that, the reaction budget is
+budget x C x (1 - u_static(q)) at the pose, and a pose is within reach while u_static(q) <= `static_max`:
+    lim.static_utilisation(q); lim.reach_ok(q)
+Measured thrust (thrust stand, flight logs: indi_sim ulog_tw_estimate.py): change `thrust.t_max` / `v_ref` only.
 """
 
 import itertools
@@ -29,6 +39,58 @@ import numpy as np
 from aerial_manip_sim.arm_model import ArmModel, _vec, rpy_matrix
 
 ARM_JOINTS = ("Revolute_Joint_1", "Revolute_Joint_2", "Revolute_Joint_3", "Revolute_Joint_4")
+G0 = 9.80665
+# object held between the finger pads (assarm_task/kinematics.py _FINGER_PAD), link frames
+FINGER_PADS = {"Gripper_Left_1": (0.0035, 0.0032, -0.04455), "Gripper_Right_1": (-0.0035, 0.0032, -0.04455)}
+
+
+class ThrustBudget:
+    """drone torque capacity from the thrust-to-weight and the arm's static moment (see the module docstring)"""
+
+    def __init__(self, fk, cfg):
+        self.fk = fk
+        self.mass = float(cfg["mass"])
+        self.v_ref = float(cfg["v_ref"])
+        self.v = float(cfg.get("v_land", self.v_ref))
+        self.t_max = float(cfg["t_max"]) * (self.v / self.v_ref) ** 2
+        self.t_min = float(cfg.get("t_min", 0.0))
+        self.t_hover = self.mass * G0 / 4
+        self.tw = 4 * self.t_max / (self.mass * G0)
+        self.margin = min(self.t_max - self.t_hover, self.t_hover - self.t_min)
+        if self.margin <= 0:
+            raise ValueError(f"no thrust margin: T/W {self.tw:.2f} at {self.v} V")
+        a, km = float(cfg["rotor_xy"]), float(cfg["km"])
+        self.capacity = {"roll": 4 * self.margin * a, "pitch": 4 * self.margin * a, "yaw": 4 * self.margin * km}
+        yaw = float(cfg.get("mount_yaw", 0.0))
+        self.R = np.array([[np.cos(yaw), -np.sin(yaw)], [np.sin(yaw), np.cos(yaw)]])  # arm root -> body (x, y)
+        self.mount_xy = np.array(cfg.get("mount_xy", [0.0, 0.0]), float)
+        self.cg_xy = np.array(cfg.get("cg_offset_xy", [0.0, 0.0]), float)  # drone without the arm, body frame
+        self.object_mass = float(cfg.get("object_mass", 0.0))
+        self.static_max = float(cfg.get("static_max", 1.0))
+        # hover trim of the real drone: most loaded motor / mean motor - 1 at hover (flight logs, ulog_tw_estimate.py):
+        # CoM offset, motor tilt, yaw trim; the same thrust share at any weight, takes it of the margin
+        self.trim = float(cfg.get("hover_trim", 0.0)) * self.t_hover / self.margin
+
+    def static_moment(self, q):
+        """(roll, pitch) static moment [N m] of the arm + object (+ the drone's own CoM offset) about the thrust
+        centre, body frame magnitudes"""
+        T = self.fk.frames(q)
+        m = self.fk.mass
+        c = m * self.fk.com(q)
+        if self.object_mass > 0:
+            pads = [T[k][1] + T[k][0] @ np.array(p) for k, p in FINGER_PADS.items() if k in T]
+            if pads:
+                c = c + self.object_mass * np.mean(pads, axis=0)
+                m += self.object_mass
+        xy = self.mount_xy * m + self.R @ c[:2]
+        drone = (self.mass - m) * self.cg_xy
+        x, y = xy + drone
+        return abs(G0 * y), abs(G0 * x)
+
+    def utilisation(self, q):
+        """share of the per motor margin taken at the pose q by the static moment and the hover trim"""
+        r, p = self.static_moment(q)
+        return self.trim + r / self.capacity["roll"] + p / self.capacity["pitch"]
 
 
 class JointLimits:
@@ -53,7 +115,9 @@ class JointLimits:
         self.budget = float(cfg["budget"])
         self.rise_time = float(cfg["rise_time"])
         self.servo_speed = float(cfg["servo_speed"])
-        self.capacity = {k: float(v) for k, v in cfg["capacity_nm"].items()}
+        self.thrust = ThrustBudget(self.fk, cfg["thrust"]) if cfg.get("thrust") else None
+        self.capacity = dict(self.thrust.capacity) if self.thrust else \
+            {k: float(v) for k, v in cfg["capacity_nm"].items()}
         self.spec = {j: cfg["joints"][j] for j in self.joints if j in cfg.get("joints", {})}
         # J2 / J3: the largest inertia over the workspace grid (J1 at 0: J2 / J3 inertia does not depend on J1)
         ws = cfg.get("workspace", {})
@@ -124,14 +188,25 @@ class JointLimits:
                 return float(self.table[joint][i:i + 2, k:k + 2].max())
         return self.inertia(joint, q)
 
+    def static_utilisation(self, q):
+        """share of the motor margin the static moment takes at the pose q (0 without a thrust model)"""
+        return self.thrust.utilisation(self._q(q)) if self.thrust else 0.0
+
+    def reach_ok(self, q):
+        """the pose is within the reach limit (static moment <= static_max of the capacity)"""
+        return self.thrust is None or self.static_utilisation(q) <= self.thrust.static_max
+
     def limits(self, q):
         """(speed, acceleration) limits per joint (ARM_JOINTS order) at the pose q"""
         v = np.full(len(self.joints), self.servo_speed)
         a = np.full(len(self.joints), np.inf)
+        # what the static moment leaves of the margin (floor: the planner divides by the limits; poses out of reach
+        # are rejected by reach_ok, not here)
+        left = max(0.02, 1.0 - self.static_utilisation(q))
         for k, j in enumerate(self.joints):
             if j not in self.spec:
                 continue
-            c = self.budget * self.capacity[self.spec[j]["axis"]] * self.share[j]
+            c = self.budget * self.capacity[self.spec[j]["axis"]] * self.share[j] * left
             inertia = self.joint_inertia(j, q)
             a[k] = c / inertia
             v[k] = min(self.servo_speed, c * self.rise_time / inertia)
