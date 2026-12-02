@@ -9,6 +9,17 @@ import xml.etree.ElementTree as ET
 import numpy as np
 
 
+def composite(bodies):
+    """total mass, CoM and inertia about the CoM of [(mass, com, inertia about the com)] (parallel axis)"""
+    m = sum(b[0] for b in bodies)
+    com = sum(b[0] * b[1] for b in bodies) / m
+    inertia = np.zeros((3, 3))
+    for mi, c, ic in bodies:
+        d = c - com
+        inertia += ic + mi * (np.dot(d, d) * np.eye(3) - np.outer(d, d))
+    return m, com, inertia
+
+
 def _vec(s, default="0 0 0"):
     return np.array([float(x) for x in (s or default).split()])
 
@@ -85,6 +96,23 @@ class ArmModel:
             m_sum += m
             c_sum += m * (t + R @ _vec(o.get("xyz") if o is not None else None))
         return c_sum / m_sum
+
+    def bodies(self, q):
+        """[(mass, com, inertia about the com)] of the links in the root frame (J(q) of the INDI feed-forward)"""
+        out = []
+        for name, (R, t) in self.frames(q).items():
+            i = self.links[name].find("inertial")
+            if i is None:
+                continue
+            o = i.find("origin")
+            c = t + R @ _vec(o.get("xyz") if o is not None else None)
+            Ro = R @ rpy_matrix(_vec(o.get("rpy") if o is not None else None))
+            a = i.find("inertia").attrib
+            inertia = np.array([[float(a["ixx"]), float(a.get("ixy", 0)), float(a.get("ixz", 0))],
+                                [float(a.get("ixy", 0)), float(a["iyy"]), float(a.get("iyz", 0))],
+                                [float(a.get("ixz", 0)), float(a.get("iyz", 0)), float(a["izz"])]])
+            out.append((float(i.find("mass").get("value")), c, Ro @ inertia @ Ro.T))
+        return out
 
     def with_world_root(self, urdf_xml, xyz, rpy=(0.0, 0.0, 0.0), world="world"):
         """the URDF with a new root link `world` and a fixed joint world -> current root (like assarm.urdf.xacro)"""

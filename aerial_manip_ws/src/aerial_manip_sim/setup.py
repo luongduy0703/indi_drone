@@ -29,6 +29,7 @@ setup(
             "mission = aerial_manip_sim.mission:main",
             "wait_topic = aerial_manip_sim.wait_topic:main",
             "arm_servo = aerial_manip_sim.arm_servo:main",
+            "indi_arm_model = aerial_manip_sim.indi_arm_model:main",
             "onboard_vision = aerial_manip_sim.onboard_vision:main",
             "joint_step_test = aerial_manip_sim.joint_step_test:main",
             "servo_model = aerial_manip_sim.servo_model:main",
